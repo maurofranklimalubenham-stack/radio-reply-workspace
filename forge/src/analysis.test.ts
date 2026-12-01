@@ -22,7 +22,7 @@ vi.mock("@forge/api", () => ({
 }));
 
 import { analyseRequest, extractJson, escapeDelimiters } from "./analysis";
-import { analyseIssueFromData } from "./jira";
+import { analyseIssueFromData, buildReplyAdf, postReply } from "./jira";
 
 function fakeIssue(overrides: { summary?: string; description?: string } = {}) {
   return {
@@ -179,5 +179,45 @@ describe("analyseRequest — invalid LLM output falls back", () => {
     expect(result.mode).toBe("fallback");
     expect(typeof result.intent).toBe("string");
     expect(typeof result.draft).toBe("string");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Posted reply: approver attribution
+// ---------------------------------------------------------------------------
+describe("buildReplyAdf", () => {
+  it("adds an 'Approved by' mention when the approver is known", () => {
+    const doc = buildReplyAdf("Hello\n\nSecond paragraph", "acc-123");
+    expect(doc.content).toHaveLength(3);
+    expect(doc.content[2]).toEqual({
+      type: "paragraph",
+      content: [
+        { type: "text", text: "Approved by ", marks: [{ type: "em" }] },
+        { type: "mention", attrs: { id: "acc-123" } },
+      ],
+    });
+  });
+
+  it("adds no attribution line when the approver is unknown", () => {
+    const doc = buildReplyAdf("Hello");
+    expect(doc.content).toHaveLength(1);
+    expect(JSON.stringify(doc)).not.toContain("mention");
+  });
+});
+
+describe("postReply", () => {
+  it("sends the approver mention in the comment body", async () => {
+    mocks.requestJira.mockResolvedValue({ ok: true });
+    await postReply("IT-1", "Thanks for waiting.", "acc-123");
+    const init = mocks.requestJira.mock.calls[0][1] as { body: string };
+    expect(JSON.parse(init.body).body.content.at(-1).content[1]).toEqual({
+      type: "mention",
+      attrs: { id: "acc-123" },
+    });
+  });
+
+  it("refuses an empty reply without calling Jira", async () => {
+    await expect(postReply("IT-1", "   ", "acc-123")).rejects.toThrow("The reply is empty.");
+    expect(mocks.requestJira).not.toHaveBeenCalled();
   });
 });

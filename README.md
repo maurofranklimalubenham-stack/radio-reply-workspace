@@ -20,7 +20,7 @@ Built on Atlassian Forge for Codegeist 2026 (category: Apps for Business Teams).
 
 1. **Open a request** in your Jira Service Management space.
 2. **Open SupportPilot** from the row of buttons under the request title: either the Atlassian "A" icon (tooltip "SupportPilot Copilot") or **Apps → View app actions → SupportPilot Copilot**, depending on your site.
-3. **Review the analysis and the draft** (intent, urgency, sentiment, summary, why this draft, cited articles), edit the reply if you like, and click **Approve and post reply**. It is added to the request as a comment. Nothing is posted before you click.
+3. **Review the analysis and the draft** (intent, urgency, sentiment, summary, why this draft, cited articles), edit the reply if you like, and click **Approve and post reply**. It is added to the request as a comment ending with **"Approved by @you"**, so every reply records which agent approved it. Nothing is posted before you click.
 
 You can also ask the **SupportPilot Agent** in Rovo to analyse a request; Rovo asks you to confirm before it posts anything.
 
