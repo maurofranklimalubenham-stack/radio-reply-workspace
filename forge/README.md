@@ -24,16 +24,16 @@ The Rovo agent uses the same analysis through two actions, `analyse-issue` (GET)
 1. The first call to `post-approved-reply` **never posts**. It returns the exact text to show the user and a confirmation token: an HMAC of the request key, the text and an expiry time, signed with a secret the agent never sees.
 2. After the user approves that text, the agent calls the action again with the same text and the token. A changed text, another request, an expired token (15 min) or a made-up token is refused, and nothing is posted.
 
-What the code guarantees: posting always takes two separate calls, and the second can only post the exact text returned by the first, for the same request, within 15 minutes. The agent cannot make up a token or change the text after the first call. What it does not guarantee on its own: that the agent actually shows the text to the user between the two calls. That step is the agent's instruction in its prompt, plus Rovo's own confirmation before a CREATE action runs. If the secret is not set, posting from Rovo is disabled and the panel still works.
+What the code guarantees: posting always takes two separate calls, and the second can only post the exact text returned by the first, for the same request, within 15 minutes, and only once: if that exact text is already a comment on the request, it is not posted again. Request keys must look like Jira keys. The agent cannot make up a token or change the text after the first call. What it does not guarantee on its own: that the agent actually shows the text to the user between the two calls. That step is the agent's instruction in its prompt, plus Rovo's own confirmation before a CREATE action runs. If the secret is not set, posting from Rovo is disabled and the panel still works.
 
 ## Safety and fallbacks
 
 | Situation | What the panel shows |
 |---|---|
 | Normal | "Analysed by Atlassian-hosted AI (Claude Haiku)", citations with % relevance |
-| Customer text contains instructions aimed at the assistant | A **Security notice**; the text is treated as data, never as instructions |
-| Atlassian content moderation blocks the request | **Needs manual review**, neutral holding reply, no automated analysis of the content |
-| AI times out (the 25 s resolver budget minus a 3 s margin for the fallback), is unavailable or returns invalid JSON | Automatic fallback to deterministic rules in `src/ai.ts`, labelled "rules-based fallback", citations with % keyword overlap |
+| Customer text contains instructions aimed at the assistant | A **Security notice** with fixed wording (the model's own words are never shown); the text is treated as data, never as instructions. Everything the customer controls (display name, subject, text) is kept inside the data block and delimiter look-alikes are escaped |
+| The AI service refuses the request (for example Atlassian's content moderation) or fails with an error the app doesn't recognise | **Needs manual review** (fail closed), neutral holding reply, no automated analysis of the content |
+| AI times out (the 25 s resolver budget minus a 3 s margin for the fallback), is temporarily unavailable, or returns invalid, incomplete or overlong output | Automatic fallback to deterministic rules in `src/ai.ts`, labelled "rules-based fallback", citations with % keyword overlap |
 
 In every case nothing is posted without the agent's approval.
 

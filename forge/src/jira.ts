@@ -57,10 +57,12 @@ export function analyseIssueFromData(issue: IssueResponse): AnalysisResult & { i
  * scope is needed.
  */
 export function buildReplyAdf(text: string, approverAccountId?: string) {
-  const content: Record<string, unknown>[] = text.split(/\n{2,}/).map((p) => ({
-    type: "paragraph",
-    content: [{ type: "text", text: p.replace(/\n/g, " ") }],
-  }));
+  const content: Record<string, unknown>[] = text
+    .replace(/\r\n?/g, "\n")
+    .split(/\n\s*\n/)
+    .map((p) => p.replace(/\s*\n\s*/g, " ").trim())
+    .filter(Boolean)
+    .map((p) => ({ type: "paragraph", content: [{ type: "text", text: p }] }));
   if (approverAccountId) {
     content.push({
       type: "paragraph",
@@ -73,9 +75,32 @@ export function buildReplyAdf(text: string, approverAccountId?: string) {
   return { type: "doc", version: 1, content };
 }
 
+/** Jira's comment limit is 32,767 characters; keep room for the approval line. */
+export const MAX_REPLY_CHARS = 32_000;
+
+const comparable = (s: string) => s.replace(/\s+/g, " ").trim();
+
+/**
+ * True if the request already has a comment with exactly this text
+ * (whitespace-insensitive). Used to stop the same approved reply being posted
+ * twice, for example by replaying a Rovo confirmation token.
+ */
+export async function hasCommentWithText(issueKey: string, text: string): Promise<boolean> {
+  const res = await api
+    .asApp()
+    .requestJira(route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=100`);
+  if (!res.ok) throw new Error(`Could not read the comments on ${issueKey} (Jira API ${res.status}).`);
+  const data = (await res.json()) as { comments?: { body: AdfNode }[] };
+  const wanted = comparable(text);
+  return (data.comments ?? []).some((c) => comparable(adfToText(c.body)) === wanted);
+}
+
 export async function postReply(issueKey: string, body: string, approverAccountId?: string): Promise<void> {
   const text = body.trim();
   if (!text) throw new Error("The reply is empty.");
+  if (text.length > MAX_REPLY_CHARS) {
+    throw new Error(`The reply is too long (${text.length} characters; the limit is ${MAX_REPLY_CHARS}).`);
+  }
   const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },

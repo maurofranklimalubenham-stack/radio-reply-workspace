@@ -26,12 +26,19 @@ function getSecret(): string {
   return secret;
 }
 
+/** Jira issue keys: project key (letter, then letters/digits/underscore), dash, number. */
+export const ISSUE_KEY_PATTERN = /^[A-Z][A-Z0-9_]*-\d+$/;
+
 function normalise(issueKey: string, body: string) {
-  return { key: issueKey.trim().toUpperCase(), text: body.trim() };
+  const key = issueKey.trim().toUpperCase();
+  if (!ISSUE_KEY_PATTERN.test(key)) throw new Error(`"${issueKey}" is not a valid request key.`);
+  return { key, text: body.trim() };
 }
 
 function sign(key: string, text: string, expiresAt: number, secret: string): string {
-  return createHmac("sha256", secret).update(`${key}\n${expiresAt}\n${text}`).digest("hex");
+  // JSON keeps the three fields unambiguous: no separator inside one field can
+  // shift text into another (for example into the expiry time).
+  return createHmac("sha256", secret).update(JSON.stringify([key, expiresAt, text])).digest("hex");
 }
 
 export function issueToken(issueKey: string, body: string, now = Date.now()): string {
