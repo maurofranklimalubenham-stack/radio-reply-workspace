@@ -1,0 +1,71 @@
+modules:
+  jira:issuePanel:
+    - key: supportpilot-copilot-panel
+      title: SupportPilot Copilot
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      function: copilot-panel
+      resource: copilot-ui
+      resolver:
+        function: copilot-resolver
+
+  rovo:agent:
+    - key: supportpilot-rovo-agent
+      name: SupportPilot Agent
+      description: >
+        Analyses a Jira Service Management request, classifies intent and urgency,
+        detects customer sentiment, ranks knowledge-base articles, and drafts a
+        grounded reply for agent approval before it is posted as a comment.
+      prompt: >
+        You are SupportPilot, a human-in-the-loop customer support assistant.
+        When given a JSM issue key, call the analyse action to get a structured
+        analysis and draft reply. Always present the draft to the agent for
+        approval before posting. Never post a comment without explicit approval.
+        Cite the knowledge-base articles that informed the draft.
+      actions:
+        - analyse-issue
+        - post-approved-reply
+
+  function:
+    - key: copilot-panel
+      handler: src/panel.handler
+    - key: copilot-resolver
+      handler: src/resolver.handler
+
+  action:
+    - key: analyse-issue
+      function: copilot-resolver
+      actionVerb: GET
+      description: Analyse a JSM issue and return intent, urgency, sentiment, citations and a draft reply.
+      inputs:
+        - name: issueKey
+          type: string
+          required: true
+          description: The JSM issue key, e.g. NS-1.
+    - key: post-approved-reply
+      function: copilot-resolver
+      actionVerb: POST
+      description: Post an agent-approved reply as a public comment on a JSM issue.
+      inputs:
+        - name: issueKey
+          type: string
+          required: true
+          description: The JSM issue key.
+        - name: body
+          type: string
+          required: true
+          description: The reply text approved by the agent.
+
+resources:
+  - key: copilot-ui
+    path: static/copilot-ui
+
+app:
+  id: ''   # filled in by `forge register`
+  name: SupportPilot AI
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:servicedesk-request
+    - write:servicedesk-request
