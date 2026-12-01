@@ -1,6 +1,6 @@
 import Resolver from "@forge/resolver";
 import api, { route } from "@forge/api";
-import { analyse, KB_ARTICLES } from "./ai.js";
+import { analyse, KB_ARTICLES } from "./ai";
 
 const resolver = new Resolver();
 
