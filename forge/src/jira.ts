@@ -33,6 +33,13 @@ export async function fetchIssue(issueKey: string): Promise<IssueResponse> {
 
 export async function analyseIssue(issueKey: string): Promise<AnalysisResult & { issueKey: string }> {
   const issue = await fetchIssue(issueKey);
+  return analyseIssueFromData(issue);
+}
+
+/** Runs the rules-based analysis on an already-fetched issue object.
+ * Used by analyseRequest to avoid a second Jira fetch on the fallback path.
+ */
+export function analyseIssueFromData(issue: IssueResponse): AnalysisResult & { issueKey: string } {
   const reporter = issue.fields.reporter;
   const customerComments = (issue.fields.comment?.comments ?? [])
     .filter((c) => reporter && c.author?.accountId === reporter.accountId)
