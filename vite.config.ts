@@ -15,4 +15,9 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  nitro: {
+    // StayCloud runs: node .output/server/index.mjs — needs a persistent Node HTTP server,
+    // not a Cloudflare Worker fetch-handler (which exits immediately with code 0).
+    preset: "node-server",
+  },
 });
