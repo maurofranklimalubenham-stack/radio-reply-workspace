@@ -1,0 +1,64 @@
+import api, { route } from "@forge/api";
+import { analyse } from "./ai";
+import type { AnalysisResult } from "./ai";
+
+type AdfNode = { type?: string; text?: string; content?: AdfNode[] };
+
+/** Flattens any Atlassian Document Format node into plain text. */
+export function adfToText(node: AdfNode | null | undefined): string {
+  if (!node) return "";
+  if (typeof node.text === "string") return node.text;
+  const parts = (node.content ?? []).map(adfToText);
+  const block = node.type === "paragraph" || node.type === "heading" || node.type === "listItem";
+  return parts.join(block ? "" : " ").replace(/\s+/g, " ").trim();
+}
+
+interface IssueResponse {
+  key: string;
+  fields: {
+    summary: string;
+    description: AdfNode | null;
+    reporter: { accountId: string; displayName: string } | null;
+    comment?: { comments: { body: AdfNode; author: { accountId: string } }[] };
+  };
+}
+
+export async function fetchIssue(issueKey: string): Promise<IssueResponse> {
+  const res = await api
+    .asApp()
+    .requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,comment,reporter`);
+  if (!res.ok) throw new Error(`Could not read ${issueKey} (Jira API ${res.status}).`);
+  return (await res.json()) as IssueResponse;
+}
+
+export async function analyseIssue(issueKey: string): Promise<AnalysisResult & { issueKey: string }> {
+  const issue = await fetchIssue(issueKey);
+  const reporter = issue.fields.reporter;
+  const customerComments = (issue.fields.comment?.comments ?? [])
+    .filter((c) => reporter && c.author?.accountId === reporter.accountId)
+    .map((c) => adfToText(c.body))
+    .join(" ");
+  const text = `${adfToText(issue.fields.description)} ${customerComments}`.trim();
+  const result = analyse(issue.fields.summary, text, reporter?.displayName ?? "there");
+  return { ...result, issueKey: issue.key };
+}
+
+export async function postReply(issueKey: string, body: string): Promise<void> {
+  const text = body.trim();
+  if (!text) throw new Error("The reply is empty.");
+  const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({
+      body: {
+        type: "doc",
+        version: 1,
+        content: text.split(/\n{2,}/).map((p) => ({
+          type: "paragraph",
+          content: [{ type: "text", text: p.replace(/\n/g, " ") }],
+        })),
+      },
+    }),
+  });
+  if (!res.ok) throw new Error(`Could not post the reply (Jira API ${res.status}).`);
+}

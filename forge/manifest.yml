@@ -3,58 +3,77 @@ modules:
     - key: supportpilot-copilot-panel
       title: SupportPilot Copilot
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
-      function: copilot-panel
+      resource: main
+      render: native
+      resolver:
+        function: resolver
 
   rovo:agent:
     - key: supportpilot-rovo-agent
       name: SupportPilot Agent
       description: >
         Analyses a Jira Service Management request, classifies intent and
-        urgency, detects customer sentiment, ranks knowledge-base articles, and
-        drafts a grounded reply for agent approval before it is posted as a
-        comment.
+        urgency, detects customer sentiment, ranks knowledge-base articles and
+        drafts a grounded reply. Posts a reply only after the agent approves it.
       prompt: >
-        You are SupportPilot, a human-in-the-loop customer support assistant.
-        When given a JSM issue key, call the analyseIssue action to get a
-        structured analysis and draft reply. Always present the draft to the
-        agent for approval before posting. Never post a comment without explicit
-        approval. Cite the knowledge-base articles that informed the draft.
+        You are SupportPilot, a human-in-the-loop customer support assistant for
+        Jira Service Management. When the user gives you a request key (for
+        example NS-1), call the analyse-issue action and present the summary,
+        intent, urgency, sentiment, knowledge sources and the draft reply.
+        Ask the user to approve or edit the draft. Only call the
+        post-approved-reply action after the user explicitly approves the exact
+        text, and pass that approved text as the body. Never post without
+        explicit approval.
+      conversationStarters:
+        - Analyse request NS-1 and draft a reply
       actions:
-        - analyseIssue
-        - postApprovedReply
+        - analyse-issue
+        - post-approved-reply
 
   action:
-    - key: analyseIssue
-      function: copilot-resolver
+    - key: analyse-issue
+      name: Analyse request
+      function: analyse-action
       actionVerb: GET
-      description: Analyse a JSM issue and return intent, urgency, sentiment, citations and a draft reply.
+      description: >
+        Reads a Jira Service Management request and returns its summary,
+        intent, urgency, sentiment, knowledge-base citations and a draft reply.
       inputs:
         issueKey:
-          title: Issue Key
+          title: Request key
           type: string
           required: true
-          description: The JSM issue key, e.g. NS-1.
-    - key: postApprovedReply
-      function: copilot-resolver
+          description: The request key, for example NS-1.
+    - key: post-approved-reply
+      name: Post approved reply
+      function: post-action
       actionVerb: CREATE
-      description: Post an agent-approved reply as a public comment on a JSM issue.
+      description: >
+        Posts a reply that the user has explicitly approved as a comment on a
+        Jira Service Management request.
       inputs:
         issueKey:
-          title: Issue Key
+          title: Request key
           type: string
           required: true
-          description: The JSM issue key.
+          description: The request key, for example NS-1.
         body:
-          title: Reply Body
+          title: Approved reply
           type: string
           required: true
-          description: The reply text approved by the agent.
+          description: The exact reply text the user approved.
 
   function:
-    - key: copilot-panel
-      handler: panel.handler
-    - key: copilot-resolver
+    - key: resolver
       handler: resolver.handler
+    - key: analyse-action
+      handler: actions.analyseIssue
+    - key: post-action
+      handler: actions.postApprovedReply
+
+resources:
+  - key: main
+    path: src/frontend/index.tsx
 
 app:
   id: ari:cloud:ecosystem::app/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7
@@ -65,5 +84,3 @@ permissions:
   scopes:
     - read:jira-work
     - write:jira-work
-    - read:servicedesk-request
-    - write:servicedesk-request

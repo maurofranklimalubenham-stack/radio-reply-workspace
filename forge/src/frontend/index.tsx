@@ -1,0 +1,177 @@
+import React, { useEffect, useState } from "react";
+import ForgeReconciler, {
+  Box,
+  Button,
+  ButtonGroup,
+  Em,
+  Heading,
+  Inline,
+  Lozenge,
+  SectionMessage,
+  Spinner,
+  Stack,
+  Strong,
+  Text,
+  TextArea,
+} from "@forge/react";
+import { invoke } from "@forge/bridge";
+
+type Priority = "low" | "medium" | "high" | "urgent";
+type Sentiment = "positive" | "neutral" | "negative";
+
+interface Analysis {
+  issueKey: string;
+  intent: string;
+  urgency: Priority;
+  sentiment: Sentiment;
+  summary: string;
+  reasoning: string;
+  draft: string;
+  citations: { articleId: string; title: string; relevance: number }[];
+}
+
+type Phase =
+  | { name: "loading" }
+  | { name: "ready"; result: Analysis }
+  | { name: "posting"; result: Analysis }
+  | { name: "posted"; issueKey: string }
+  | { name: "error"; message: string };
+
+const URGENCY: Record<Priority, "success" | "default" | "moved" | "removed"> = {
+  low: "success",
+  medium: "default",
+  high: "moved",
+  urgent: "removed",
+};
+const SENTIMENT: Record<Sentiment, "success" | "default" | "removed"> = {
+  positive: "success",
+  neutral: "default",
+  negative: "removed",
+};
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+const App = () => {
+  const [phase, setPhase] = useState<Phase>({ name: "loading" });
+  const [draft, setDraft] = useState("");
+
+  const load = async () => {
+    setPhase({ name: "loading" });
+    try {
+      const result = (await invoke("analyse")) as Analysis;
+      setDraft(result.draft);
+      setPhase({ name: "ready", result });
+    } catch (e) {
+      setPhase({ name: "error", message: message(e) });
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const approve = async () => {
+    if (phase.name !== "ready") return;
+    const { result } = phase;
+    setPhase({ name: "posting", result });
+    try {
+      await invoke("postReply", { body: draft });
+      setPhase({ name: "posted", issueKey: result.issueKey });
+    } catch (e) {
+      setPhase({ name: "error", message: message(e) });
+    }
+  };
+
+  if (phase.name === "loading") {
+    return (
+      <Inline space="space.100" alignBlock="center">
+        <Spinner size="small" label="Analysing" />
+        <Text>Analysing this request…</Text>
+      </Inline>
+    );
+  }
+
+  if (phase.name === "error") {
+    return (
+      <SectionMessage title="SupportPilot could not finish" appearance="error">
+        <Text>{phase.message}</Text>
+        <Button onClick={load}>Try again</Button>
+      </SectionMessage>
+    );
+  }
+
+  if (phase.name === "posted") {
+    return (
+      <SectionMessage title="Reply posted" appearance="success">
+        <Text>Your approved reply was added to {phase.issueKey} as a comment.</Text>
+        <Button onClick={load}>Analyse again</Button>
+      </SectionMessage>
+    );
+  }
+
+  const { result } = phase;
+  const posting = phase.name === "posting";
+
+  return (
+    <Stack space="space.200">
+      <Inline space="space.100" shouldWrap>
+        <Lozenge appearance="inprogress">{result.intent}</Lozenge>
+        <Lozenge appearance={URGENCY[result.urgency]} isBold>
+          {`Urgency: ${result.urgency}`}
+        </Lozenge>
+        <Lozenge appearance={SENTIMENT[result.sentiment]}>{`Sentiment: ${result.sentiment}`}</Lozenge>
+      </Inline>
+
+      <Stack space="space.050">
+        <Heading size="small">Summary</Heading>
+        <Text>{result.summary}</Text>
+      </Stack>
+
+      <Stack space="space.050">
+        <Heading size="small">Why this draft</Heading>
+        <Text>{result.reasoning}</Text>
+        {result.citations.map((c) => (
+          <Text key={c.articleId}>
+            {`• ${c.title} (${Math.round(c.relevance * 100)}% match)`}
+          </Text>
+        ))}
+      </Stack>
+
+      <Stack space="space.050">
+        <Heading size="small">Draft reply</Heading>
+        <TextArea
+          id="supportpilot-draft"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          resize="vertical"
+          minimumRows={8}
+          isDisabled={posting}
+        />
+        <Text>
+          <Em>Review and edit the draft. Nothing is posted until you approve it.</Em>
+        </Text>
+      </Stack>
+
+      <ButtonGroup label="Reply actions">
+        <Button appearance="primary" onClick={approve} isDisabled={posting || !draft.trim()}>
+          {posting ? "Posting…" : "Approve and post reply"}
+        </Button>
+        <Button onClick={load} isDisabled={posting}>
+          Re-analyse
+        </Button>
+      </ButtonGroup>
+
+      <Box>
+        <Text>
+          <Strong>Analysis mode:</Strong> rules that run inside Forge. No external AI service is called.
+        </Text>
+      </Box>
+    </Stack>
+  );
+};
+
+ForgeReconciler.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);
