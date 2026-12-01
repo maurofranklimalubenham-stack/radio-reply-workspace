@@ -1,4 +1,9 @@
 modules:
+  llm:
+    - key: llm-app
+      model:
+        - claude
+
   jira:issuePanel:
     - key: supportpilot-copilot-panel
       title: SupportPilot Copilot

@@ -21,6 +21,7 @@ type Sentiment = "positive" | "neutral" | "negative";
 
 interface Analysis {
   issueKey: string;
+  mode: "llm" | "fallback";
   intent: string;
   urgency: Priority;
   sentiment: Sentiment;
@@ -28,6 +29,7 @@ interface Analysis {
   reasoning: string;
   draft: string;
   citations: { articleId: string; title: string; relevance: number }[];
+  flags?: string[];
 }
 
 type Phase =
@@ -122,6 +124,12 @@ const App = () => {
         <Lozenge appearance={SENTIMENT[result.sentiment]}>{`Sentiment: ${result.sentiment}`}</Lozenge>
       </Inline>
 
+      {result.flags && result.flags.length > 0 && (
+        <SectionMessage title="Security notice" appearance="warning">
+          {result.flags.map((f, i) => <Text key={i}>{f}</Text>)}
+        </SectionMessage>
+      )}
+
       <Stack space="space.050">
         <Heading size="small">Summary</Heading>
         <Text>{result.summary}</Text>
@@ -132,7 +140,9 @@ const App = () => {
         <Text>{result.reasoning}</Text>
         {result.citations.map((c) => (
           <Text key={c.articleId}>
-            {`• ${c.title} (${Math.round(c.relevance * 100)}% match)`}
+            {result.mode === "llm"
+              ? `• ${c.title} (${Math.round(c.relevance * 100)}% relevance)`
+              : `• ${c.title} (${Math.round(c.relevance * 100)}% keyword overlap)`}
           </Text>
         ))}
       </Stack>
@@ -163,7 +173,10 @@ const App = () => {
 
       <Box>
         <Text>
-          <Strong>Analysis mode:</Strong> rules that run inside Forge. No external AI service is called.
+          <Strong>Analysis mode:</Strong>{" "}
+          {result.mode === "llm"
+            ? "Analysed by Atlassian-hosted AI (Claude Haiku). No data leaves Atlassian cloud."
+            : "AI unavailable: rules-based fallback. No external service called."}
         </Text>
       </Box>
     </Stack>

@@ -14,7 +14,7 @@ export interface Citation {
 }
 
 export interface AnalysisResult {
-  mode: "demo";
+  mode: "llm" | "fallback";
   intent: string;
   urgency: Priority;
   sentiment: Sentiment;
@@ -22,6 +22,7 @@ export interface AnalysisResult {
   reasoning: string;
   draft: string;
   citations: Citation[];
+  flags?: string[];
 }
 
 export interface KBArticle {
@@ -93,22 +94,26 @@ const GREETING: Record<Tone, (n: string) => string> = {
   formal: (n) => `Dear ${n},\n\nThank you for your message. We apologise for any inconvenience.`,
 };
 
-/** Embedded knowledge base — mirrors src/data/seed.ts articles. */
+/**
+ * Example knowledge base bundled with the app.
+ * These are illustrative articles written for the demo — the app does not read
+ * your Jira or Confluence knowledge base in this version.
+ */
 export const KB_ARTICLES: KBArticle[] = [
-  { id: "k1", title: "Resetting your password and 2FA", category: "Account & Security",
-    body: "If a user cannot sign in, ask them to use 'Forgot password' on the sign-in page. Reset links expire after 30 minutes.\n\nIf two-factor authentication is enabled and the device is lost, an admin can issue backup codes from Settings → Security. Agents must verify the account owner's email before disabling 2FA." },
-  { id: "k2", title: "Refund policy and how to issue a refund", category: "Billing",
-    body: "Annual plans are refundable within 30 days of purchase. Monthly plans are not refunded for partial months, but can be cancelled any time.\n\nTo issue a refund, open Billing → Invoices, select the invoice and choose 'Refund'. Refunds reach the customer in 5–10 business days." },
-  { id: "k3", title: "Understanding duplicate charges", category: "Billing",
-    body: "A duplicate charge usually appears as a pending authorization that disappears within 3 business days. If both charges settle, confirm the invoice IDs and refund the duplicate in full. Apologise and confirm the timeline in writing." },
-  { id: "k4", title: "Exporting data to CSV", category: "Product How-to",
-    body: "Go to Reports → Export, choose a date range and the fields to include, then select 'Export CSV'. Exports above 50,000 rows are emailed as a download link within 15 minutes." },
-  { id: "k5", title: "Troubleshooting failed webhooks", category: "Integrations",
-    body: "Webhooks retry 5 times with exponential backoff. Check the delivery log under Developers → Webhooks for the response code. 401 means the signing secret changed; 404 means the endpoint URL is wrong; timeouts mean the endpoint took longer than 10 seconds." },
-  { id: "k6", title: "Changing or downgrading your plan", category: "Billing",
-    body: "Upgrades apply immediately and are prorated. Downgrades take effect at the end of the current billing period. Features above the new plan's limits become read-only, no data is deleted." },
-  { id: "k7", title: "Shipping delays and order tracking", category: "Orders",
-    body: "Orders ship within 2 business days. Tracking numbers are emailed once the carrier scans the parcel. If tracking has not updated in 5 business days, open a carrier trace and offer a replacement or refund at the customer's choice." },
+  { id: "k1", title: "Can't sign in or lost access to 2FA", category: "Account & Security",
+    body: "If you can't sign in, use the 'Forgot password' link on the login page. Password reset emails expire after 30 minutes — check your spam folder if it doesn't arrive.\n\nIf you've lost your two-factor authentication device, contact your account admin. They can issue backup codes from Settings → Security after verifying your identity." },
+  { id: "k2", title: "Requesting a refund", category: "Billing",
+    body: "Annual plans can be refunded within 30 days of purchase. Monthly plans are not refunded for partial months, but you can cancel at any time and keep access until the end of the period.\n\nTo request a refund, reply to this message with your invoice number. Refunds are processed within 5–10 business days and returned to the original payment method." },
+  { id: "k3", title: "Charged twice for the same order", category: "Billing",
+    body: "A duplicate charge sometimes appears as a pending authorisation that clears automatically within 3 business days. If both charges have settled, please reply with the two invoice numbers and we will refund the duplicate in full. We'll confirm the timeline in writing once the refund is processed." },
+  { id: "k4", title: "How to export your data", category: "How-to",
+    body: "Go to Reports → Export, choose a date range and the columns you need, then click 'Export CSV'. Files with more than 50,000 rows are sent by email as a download link, usually within 15 minutes." },
+  { id: "k5", title: "Webhook deliveries are failing", category: "Integrations",
+    body: "Webhooks retry automatically up to 5 times. To find the error, go to Developers → Webhooks → Delivery log.\n\nCommon causes: 401 means your signing secret was rotated — regenerate it and update your endpoint. 404 means the endpoint URL has changed. A timeout means your server took longer than 10 seconds to respond." },
+  { id: "k6", title: "Changing or cancelling your plan", category: "Billing",
+    body: "You can upgrade or downgrade at any time. Upgrades take effect immediately and are charged on a prorated basis. Downgrades take effect at the end of your current billing period — your data is never deleted, but features above the new plan's limits become read-only." },
+  { id: "k7", title: "My order hasn't arrived", category: "Orders",
+    body: "Orders are dispatched within 2 business days. You'll receive a tracking number by email once the carrier scans the parcel.\n\nIf tracking hasn't updated in 5 business days, we'll open a trace with the carrier. If the parcel is confirmed lost, we'll send a replacement or issue a full refund — whichever you prefer." },
 ];
 
 export function analyse(
@@ -130,14 +135,14 @@ export function analyse(
   const draft = `${GREETING[tone](firstName)}\n\n${guidance}\n\nI'll keep this open until you confirm everything looks right.`;
   const count = customerText.split(" ").length;
   return {
-    mode: "demo",
+    mode: "fallback",
     intent,
     urgency,
     sentiment,
     summary: `${firstName} wrote about "${subject}". Detected intent: ${intent.toLowerCase()}.`,
     reasoning: top
-      ? `The customer's wording matches "${top.title}" (${Math.round((citations[0]?.relevance ?? 0) * 100)}% keyword overlap). Draft restates that article's guidance with a ${tone} tone.`
-      : `No knowledge-base article matched closely (${count} words analysed). Draft only acknowledges the request — review before sending.`,
+      ? `The customer's wording matches "${top.title}" (${Math.round((citations[0]?.relevance ?? 0) * 100)}% keyword overlap with the example knowledge base). Draft restates that article's guidance with a ${tone} tone.`
+      : `No example article matched closely (${count} words analysed). Draft only acknowledges the request — review before sending.`,
     draft,
     citations,
   };
