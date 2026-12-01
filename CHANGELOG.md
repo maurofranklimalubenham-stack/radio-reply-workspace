@@ -37,7 +37,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Submission — Devpost fields drafted
 - Track: Apps for Business Teams
 - Track justification, Forge experience, AI tools used fields drafted and ready to paste
-- Bonus prize: left as "Make a selection" until Rovo agent is tested (Best Agents) and Marketplace listing is created (Best Marketplace published app)
+- Bonus prize: left as "Make a selection"
+  - Best Marketplace published app: skipped — submitting to Marketplace disables the installation link that judges use; risk to main submission outweighs the $1,500 prize
+  - Best Agents: viable if Rovo is enabled and tested before 22 December
 - Installation link: generated and available — `https://developer.atlassian.com/console/install/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7`
 
 ---
