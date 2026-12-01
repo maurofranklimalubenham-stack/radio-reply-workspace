@@ -8,26 +8,50 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Planned
-- Atlassian Forge app deployed to production environment
 - Live AI model integration (replacing deterministic demo logic)
-- Jira Service Management: write approved replies back to real requests
-- Rovo agent actions: `analyseIssue` and `postApprovedReply`
+- Rovo agent end-to-end test on a site with Rovo enabled
 - Knowledge base, Customers, Analytics and Settings pages (full implementation)
 - Open Agentic Web submission (`.json` agent manifest + browser runtime)
+
+---
+
+## [0.4.0] — 2026-12-01 — Production validated
+
+### Validated
+- Panel tested end-to-end on `supportpilot-mauro.atlassian.net`, request NS-1 ("Charged twice for annual renewal")
+- Loads automatically on request open; displays intent ("Billing — duplicate charge / refund"), urgency (urgent), sentiment (negative), summary, reasoning and three knowledge-base citations
+- Draft reply is editable before approval
+- "Approve and post reply" posts the reply as a public comment signed by "SupportPilot AI"; nothing is posted before the button is clicked
+- "Re-analyse" reruns the analysis correctly
+- `forge deploy -e production --approve MAJOR_VERSION_RULE` succeeded; app version 3.0.0 live
+- `forge install --upgrade -e production` completed on `supportpilot-mauro.atlassian.net`
+
+### Changed
+- Scopes reduced to `read:jira-work`, `write:jira-work` only; `read:servicedesk-request` and `write:servicedesk-request` removed
+- `.gitignore` updated to exclude `.mcp.json`, `dotenv_guard.py`, `build-log-*.txt` and `SupportPilot AI Legal.html`
+
+### Known limitation
+- Rovo agent not yet tested: Rovo not enabled on the test site; step 4 removed from testing instructions until confirmed
 
 ---
 
 ## [0.3.0] — 2026-12-01
 
 ### Security
-- Added `.env` to `.gitignore` before any push; no credentials were ever committed to the public repository (`chore: ignore .env files before push`, `8f43baf`)
+- Added `.env` to `.gitignore` before any push; no credentials were ever committed to the repository (`8f43baf`)
 
 ### Fixed
-- Forge issue panel migrated from legacy `function:` format to UI Kit direct API calls; `forge deploy` now completes without errors (`31e4303`)
-- Resolver function keys aligned with manifest action names
+- Forge issue panel rewritten in UI Kit 2 (`@forge/react` + `@forge/bridge`); replaced legacy `@forge/ui` that caused the panel to hang on load
+- Jira API responses with nested ADF blocks now parsed correctly via `adfToText` in `forge/src/jira.ts`
+- Rovo action function keys aligned with manifest; each action has its own Forge function entry
+- Panel resolver uses `context.extension.issue.key`; works without user input
 
 ### Changed
-- `manifest.yml` restructured: scopes reduced to `read:jira-work`, `write:jira-work`, `read:jira-user`, `read:servicedesk-request`, `write:servicedesk-request`; removed destructive scopes (`delete:project`, `manage:project`, `delete:sprint`)
+- `forge/src/panel.tsx` removed; replaced by `forge/src/frontend/index.tsx` (UI Kit 2 React component)
+- `forge/src/resolver.ts` serves only the panel (`analyse` + `postReply`)
+- `forge/src/actions.ts` added: Rovo action handlers as separate exported functions
+- `forge/src/jira.ts` added: `fetchIssue`, `analyseIssue`, `postReply` with robust ADF parsing
+- `manifest.yml`: `resource: main` + `render: native` for UI Kit 2; actions split into `analyse-action` and `post-action`
 - Forge runtime set to `nodejs22.x`
 
 ---
