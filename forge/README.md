@@ -1,51 +1,45 @@
 # SupportPilot AI — Forge app
 
-Atlassian Forge app for Codegeist 2026. Adds a **SupportPilot Copilot** panel
-to every Jira Service Management request and a **Rovo agent** that can analyse
-issues and post agent-approved replies.
+The Forge app submitted to Codegeist 2026. It adds a **SupportPilot Copilot** issue panel to Jira Service Management requests and a **SupportPilot Agent** for Rovo.
 
-## First-time setup
+## Where to find it in Jira
+
+Open a request. In the row of icon buttons under the request title, click the **Atlassian "A" logo icon** (tooltip: "SupportPilot Copilot"). The panel opens below the description and the analysis starts at once.
+
+## What it does
+
+1. Reads the request through the Jira REST API (`api.asApp().requestJira`): summary, description, comments and reporter.
+2. Classifies intent, urgency and sentiment, and ranks a built-in set of sample knowledge-base articles by keyword overlap.
+3. Shows a summary, the reasoning and the sources, and an editable draft reply.
+4. Posts the reply as a comment only when the agent clicks **Approve and post reply**.
+
+The Rovo agent offers the same flow through two actions, `analyse-issue` (GET) and `post-approved-reply` (CREATE). Rovo shows a confirmation card with the exact inputs before a CREATE action runs.
+
+## Honest scope
+
+- Analysis is deterministic rules in `src/ai.ts`. No external AI model is called.
+- The knowledge-base articles are bundled examples in `src/ai.ts`, not your site's knowledge base.
+- No data leaves Atlassian cloud and nothing is stored. Scopes: `read:jira-work`, `write:jira-work`.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `manifest.yml` | Issue panel (UI Kit, `render: native`), resolver, Rovo agent, two actions, scopes |
+| `src/frontend/index.tsx` | The panel UI, built with UI Kit (`@forge/react`) |
+| `src/resolver.ts` | Resolver functions called by the panel: `analyse`, `postReply` |
+| `src/actions.ts` | Rovo action handlers: `analyseIssue`, `postApprovedReply` |
+| `src/jira.ts` | Jira REST calls: read the request, post the approved comment |
+| `src/ai.ts` | Deterministic analysis and the sample knowledge-base articles |
+
+## Develop and deploy
 
 ```bash
 cd forge
 npm install
-forge login          # browser opens — log in with your Atlassian account
-forge register       # creates the App ID and writes it into manifest.yml
-forge deploy         # builds and deploys to the Atlassian development environment
-forge install        # choose your site (supportpilot-mauro.atlassian.net) and product (Jira)
+forge deploy                    # development environment
+forge deploy -e production      # production, used by the installation link
+forge install --upgrade -e production
 ```
 
-After `forge install`, open any JSM request on your site and the
-**SupportPilot Copilot** panel will appear in the right-hand sidebar.
-
-## Development loop
-
-```bash
-forge deploy         # redeploy after code changes
-forge tunnel         # optional: live reload during development
-```
-
-## Architecture
-
-| File | Purpose |
-|---|---|
-| `manifest.yml` | Declares the issue panel, Rovo agent, resolver functions, and Jira scopes |
-| `src/ai.ts` | Pure analysis functions (intent, urgency, sentiment, KB ranking, draft) — ported from the Lovable app's `src/services/ai.ts` |
-| `src/resolver.ts` | Forge resolver: reads JSM issues via Jira REST API, calls `ai.ts`, posts approved comments |
-| `src/panel.tsx` | Forge UI component rendered inside the JSM issue panel |
-
-## Connecting to the Lovable app
-
-The Lovable app (`../src/`) has two service seams ready for live data:
-
-- `src/services/ai.ts` → replace `demoAIService` with a server function that
-  calls this Forge app's resolver (or a live LLM declared in `manifest.yml`).
-- `src/services/atlassian.ts` → replace `notConnectedAtlassianService` with
-  `forgeAtlassianService` once the Forge app is installed and the App ID is set.
-
-## Demo mode
-
-All analysis in `src/ai.ts` is deterministic and runs on Atlassian's servers.
-No external AI API is called. The panel clearly labels outputs as **Demo mode**.
-To switch to a live LLM, declare an `externalPermissions` entry in
-`manifest.yml` and replace the `analyse()` call in `resolver.ts`.
+Test every change in development before deploying to production.

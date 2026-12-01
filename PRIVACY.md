@@ -1,7 +1,7 @@
 # SupportPilot AI — Privacy Policy
 
 Applies to the SupportPilot AI Forge app for Atlassian Jira Service Management.
-Last updated: 1 December 2026.
+Last updated: 1 December 2026 (revised).
 
 SupportPilot AI ("the app") is developed and operated by Mauro Frank, an individual developer based in the United Kingdom ("we", "us"). This policy explains how the app handles data when it is installed on an Atlassian Cloud site.
 
@@ -9,7 +9,7 @@ SupportPilot AI ("the app") is developed and operated by Mauro Frank, an individ
 
 When an agent opens a request or uses the SupportPilot Agent in Rovo, the app reads the following through Atlassian's Forge platform:
 
-- the request's summary, description, priority and reporter;
+- the request's summary, description and reporter;
 - the request's comments.
 
 When an agent approves a reply, the app writes that reply to the request as a comment.
@@ -18,7 +18,7 @@ When an agent approves a reply, the app writes that reply to the request as a co
 
 - All processing runs inside Atlassian's Forge runtime, on Atlassian infrastructure.
 - The app does not send data to any service outside Atlassian Cloud and calls no external AI service.
-- The app does not store, copy or cache request content, personal data or Atlassian account IDs. Data is used only while it is being processed and is then discarded.
+- The app does not store or cache request content, personal data or Atlassian account IDs. Request text is held in memory only while the analysis runs, then discarded.
 - The app does not use cookies, tracking or analytics, and does not sell or share data.
 
 ## Your rights
