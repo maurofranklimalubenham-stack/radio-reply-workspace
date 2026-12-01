@@ -24,7 +24,7 @@ jobs:
       - run: npm test -- --run
 
   forge-app:
-    name: Forge app (type-check)
+    name: Forge app (type-check + test)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,3 +38,4 @@ jobs:
           cache-dependency-path: forge/package-lock.json
       - run: npm ci
       - run: npm run build
+      - run: npm test
