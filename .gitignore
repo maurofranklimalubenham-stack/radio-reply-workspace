@@ -27,6 +27,10 @@ dotenv_guard.py
 build-log-*.txt
 *.html.bak
 SupportPilot AI Legal.html
+.staycloud/
+*.mp4
+*.mov
+*.webm
 
 # Wrangler / Cloudflare
 .wrangler/
