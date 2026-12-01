@@ -7,11 +7,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Planned
-- Live AI model integration (replacing deterministic demo logic)
-- Rovo agent end-to-end test on a site with Rovo enabled
-- Knowledge base, Customers, Analytics and Settings pages (full implementation)
-- Open Agentic Web submission (`.json` agent manifest + browser runtime)
+### To do before 22 December 20:00
+- Replace demo video (YouTube `H0t74JVjfzM`) with recording of Forge panel working in JSM
+- Make "SupportPilot AI Legal" page public (Share → anyone with link)
+- Optional: enable Rovo, test agent, select Best Agents bonus
+
+### Submitted
+- Devpost status: **SUBMITTED** — editable until 22 December 20:00
+- GitHub repository set to public
+- Installation link in submission: `https://developer.atlassian.com/console/install/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7?product=jira`
+- Description, tagline and Built With tags updated to reflect what the app actually does
 
 ---
 
