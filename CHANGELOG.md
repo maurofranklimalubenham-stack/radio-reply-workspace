@@ -38,7 +38,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Track: Apps for Business Teams
 - Track justification, Forge experience, AI tools used fields drafted and ready to paste
 - Bonus prize: left as "Make a selection" until Rovo agent is tested (Best Agents) and Marketplace listing is created (Best Marketplace published app)
-- Installation link: pending — generate from Developer Console → Distribution after confirming legal page is public
+- Installation link: generated and available — `https://developer.atlassian.com/console/install/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7`
 
 ---
 

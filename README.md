@@ -44,6 +44,10 @@ This project was built with [Lovable](https://lovable.dev).
 
 **Live app**: https://radio-reply-workspace.lovable.app
 
+**Forge app (Jira Service Management)**: [Install on your Atlassian site](https://developer.atlassian.com/console/install/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7?product=jira)
+
+**Codegeist 2026** submission — App ID `1cbc8ec6-d4e4-403e-a044-b137f10f2cf7`
+
 ## Build with Lovable
 
 Continue developing this project in the [Lovable editor](https://lovable.dev/projects/c2d11715-9348-42e7-8576-d8e07e16a832).
