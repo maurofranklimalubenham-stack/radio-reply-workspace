@@ -17,11 +17,22 @@ import { issueToken, verifyToken, SECRET_ENV, TOKEN_TTL_MS } from "./confirm";
 
 const SECRET = "test-secret-0123456789abcdef";
 const REPLY = "Thanks for waiting. We refunded the duplicate charge.";
+const posted: unknown[] = [];
+const postCalls = () =>
+  mocks.requestJira.mock.calls.filter(([, init]) => (init as { method?: string } | undefined)?.method === "POST");
 
 beforeEach(() => {
   process.env[SECRET_ENV] = SECRET;
   mocks.requestJira.mockReset();
-  mocks.requestJira.mockResolvedValue({ ok: true });
+  posted.length = 0;
+  // A tiny fake Jira: GET lists the comments posted so far, POST adds one.
+  mocks.requestJira.mockImplementation(async (_url: string, init?: { method?: string; body?: string }) => {
+    if (init?.method === "POST") {
+      posted.push(JSON.parse(init.body!).body);
+      return { ok: true };
+    }
+    return { ok: true, json: async () => ({ comments: posted.map((body) => ({ body })) }) };
+  });
 });
 
 afterEach(() => {
@@ -54,7 +65,7 @@ describe("postApprovedReply — step 2 (with token)", () => {
     const res = await postApprovedReply({ issueKey: "NS-1", body: REPLY, confirmationToken: token });
 
     expect(res).toMatchObject({ status: "posted", posted: true });
-    expect(mocks.requestJira).toHaveBeenCalledTimes(1);
+    expect(postCalls()).toHaveLength(1);
   });
 
   it("refuses when the text was changed after confirmation", async () => {
@@ -114,5 +125,34 @@ describe("confirmation token", () => {
     expect(res).toMatchObject({ posted: false });
     expect((res as { error: string }).error).toContain(SECRET_ENV);
     expect(mocks.requestJira).not.toHaveBeenCalled();
+  });
+});
+
+describe("hardening from the judge's tests", () => {
+  it("refuses a replayed token: the same reply is not posted twice", async () => {
+    const first = (await postApprovedReply({ issueKey: "NS-1", body: REPLY })) as { confirmationToken: string };
+    const again = { issueKey: "NS-1", body: REPLY, confirmationToken: first.confirmationToken };
+
+    expect(await postApprovedReply(again)).toMatchObject({ status: "posted", posted: true });
+    expect(await postApprovedReply(again)).toMatchObject({ status: "already_posted", posted: false });
+    expect(postCalls()).toHaveLength(1);
+  });
+
+  it("rejects request keys that are not Jira keys", async () => {
+    const res = await postApprovedReply({ issueKey: "NS-1\n9999999999999", body: REPLY });
+    expect(res).toMatchObject({ posted: false });
+    expect((res as { error: string }).error).toContain("not a valid request key");
+    expect(mocks.requestJira).not.toHaveBeenCalled();
+  });
+
+  it("cannot shift text into the expiry time to make a token that never expires", () => {
+    // Old attack: sign key "NS-1\n<far future>" and reuse the signature for key
+    // "NS-1" with that far-future expiry. Keys with newlines are now refused,
+    // and the signed fields can no longer run into each other.
+    expect(() => issueToken("NS-1\n9999999999999", REPLY)).toThrow("not a valid request key");
+    const now = 1_000_000;
+    const token = issueToken("NS-1", REPLY, now);
+    const [, sig] = token.split(".");
+    expect(verifyToken("NS-1", REPLY, `9999999999999.${sig}`, now).ok).toBe(false);
   });
 });

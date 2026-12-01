@@ -1,5 +1,5 @@
 import { analyseRequest } from "./analysis";
-import { postReply } from "./jira";
+import { hasCommentWithText, postReply } from "./jira";
 import { issueToken, verifyToken } from "./confirm";
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -50,6 +50,16 @@ export async function postApprovedReply(payload: {
         status: "refused",
         posted: false,
         error: `${check.reason} Nothing was posted. Call post-approved-reply without a token to show the user the text again.`,
+      };
+    }
+
+    // A token can be presented more than once while it is valid; refuse to post
+    // the same text twice on the same request.
+    if (await hasCommentWithText(issueKey, body)) {
+      return {
+        status: "already_posted",
+        posted: false,
+        message: `This exact reply is already on ${issueKey}. Nothing was posted again.`,
       };
     }
 
