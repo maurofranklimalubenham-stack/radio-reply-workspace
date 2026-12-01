@@ -1,5 +1,8 @@
 import { analyseRequest } from "./analysis";
 import { postReply } from "./jira";
+import { issueToken, verifyToken } from "./confirm";
+
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Rovo action "analyse-issue". */
 export async function analyseIssue(payload: { issueKey?: string }) {
@@ -8,18 +11,51 @@ export async function analyseIssue(payload: { issueKey?: string }) {
   try {
     return await analyseRequest(issueKey);
   } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
+    return { error: errorMessage(e) };
   }
 }
 
-/** Rovo action "post-approved-reply". Requires explicit user approval in the agent prompt. */
-export async function postApprovedReply(payload: { issueKey?: string; body?: string }) {
+/**
+ * Rovo action "post-approved-reply", in two steps (see confirm.ts).
+ * Without a token it never posts: it returns the exact text to show the user
+ * and a confirmation token. With a valid token for that same text it posts.
+ */
+export async function postApprovedReply(payload: {
+  issueKey?: string;
+  body?: string;
+  confirmationToken?: string;
+}) {
   const issueKey = payload.issueKey?.trim().toUpperCase();
-  if (!issueKey || !payload.body) return { error: "A request key and the approved reply are both required." };
+  const body = payload.body?.trim();
+  if (!issueKey || !body) return { error: "A request key and the reply text are both required." };
+
   try {
-    await postReply(issueKey, payload.body);
-    return { ok: true, message: `The approved reply was posted on ${issueKey}.` };
+    if (!payload.confirmationToken) {
+      return {
+        status: "confirmation_required",
+        posted: false,
+        issueKey,
+        replyToConfirm: body,
+        confirmationToken: issueToken(issueKey, body),
+        message:
+          "Nothing was posted. Show the user this exact reply and ask them to approve it. " +
+          "Only if they approve, call post-approved-reply again with the same body and this confirmationToken. " +
+          "If they change the text, call it again without a token to get a new one.",
+      };
+    }
+
+    const check = verifyToken(issueKey, body, payload.confirmationToken);
+    if (!check.ok) {
+      return {
+        status: "refused",
+        posted: false,
+        error: `${check.reason} Nothing was posted. Call post-approved-reply without a token to show the user the text again.`,
+      };
+    }
+
+    await postReply(issueKey, body);
+    return { status: "posted", posted: true, message: `The approved reply was posted on ${issueKey}.` };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
+    return { posted: false, error: errorMessage(e) };
   }
 }

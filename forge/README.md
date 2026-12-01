@@ -17,9 +17,14 @@ The panel opens below the description and the analysis starts at once.
 2. Sends that text to **Claude Haiku (`claude-haiku-5-5`) through the Forge LLMs API** (`@forge/llm`), together with the sample knowledge-base articles. The model is hosted by Atlassian, so the request never leaves Atlassian cloud.
 3. Validates the JSON the model returns: urgency and sentiment must be allowed values, cited article IDs must exist (with a title-match safety net), relevance is clamped to 0–1, the draft is capped in length.
 4. Shows intent, urgency, sentiment, a summary, why this draft, the cited articles and an editable draft reply.
-5. Posts the reply as a comment only when the agent clicks **Approve and post reply**.
+5. Posts the reply as a comment only when the agent clicks **Approve and post reply**. The comment ends with *Approved by @agent* (a mention of the agent who clicked).
 
-The Rovo agent uses the same analysis through two actions, `analyse-issue` (GET) and `post-approved-reply` (CREATE). Rovo shows a confirmation card with the exact inputs before a CREATE action runs.
+The Rovo agent uses the same analysis through two actions, `analyse-issue` (GET) and `post-approved-reply` (CREATE). Posting from Rovo takes two steps, enforced in code (`src/confirm.ts`):
+
+1. The first call to `post-approved-reply` **never posts**. It returns the exact text to show the user and a confirmation token: an HMAC of the request key, the text and an expiry time, signed with a secret the agent never sees.
+2. After the user approves that text, the agent calls the action again with the same text and the token. A changed text, another request, an expired token (15 min) or a made-up token is refused, and nothing is posted.
+
+What the code guarantees: posting always takes two separate calls, and the second can only post the exact text returned by the first, for the same request, within 15 minutes. The agent cannot make up a token or change the text after the first call. What it does not guarantee on its own: that the agent actually shows the text to the user between the two calls. That step is the agent's instruction in its prompt, plus Rovo's own confirmation before a CREATE action runs. If the secret is not set, posting from Rovo is disabled and the panel still works.
 
 ## Safety and fallbacks
 
@@ -28,7 +33,7 @@ The Rovo agent uses the same analysis through two actions, `analyse-issue` (GET)
 | Normal | "Analysed by Atlassian-hosted AI (Claude Haiku)", citations with % relevance |
 | Customer text contains instructions aimed at the assistant | A **Security notice**; the text is treated as data, never as instructions |
 | Atlassian content moderation blocks the request | **Needs manual review**, neutral holding reply, no automated analysis of the content |
-| AI times out (20 s), is unavailable or returns invalid JSON | Automatic fallback to deterministic rules in `src/ai.ts`, labelled "rules-based fallback", citations with % keyword overlap |
+| AI times out (the 25 s resolver budget minus a 3 s margin for the fallback), is unavailable or returns invalid JSON | Automatic fallback to deterministic rules in `src/ai.ts`, labelled "rules-based fallback", citations with % keyword overlap |
 
 In every case nothing is posted without the agent's approval.
 
@@ -47,7 +52,9 @@ In every case nothing is posted without the agent's approval.
 | `src/ai.ts` | Deterministic fallback rules and the sample knowledge-base articles |
 | `src/frontend/index.tsx` | The panel UI, built with UI Kit (`@forge/react`) |
 | `src/resolver.ts` | Resolver functions called by the panel: `analyse`, `postReply` |
-| `src/actions.ts` | Rovo action handlers: `analyseIssue`, `postApprovedReply` |
+| `src/actions.ts` | Rovo action handlers: `analyseIssue`, `postApprovedReply` (two-step) |
+| `src/confirm.ts` | Signed confirmation token for Rovo posting: issue and verify |
+| `src/*.test.ts` | Vitest suite, run in CI (`npm test`) |
 | `src/jira.ts` | Jira REST calls: read the request, post the approved comment |
 
 ## Develop and deploy
@@ -59,5 +66,14 @@ forge deploy                    # development environment
 forge deploy -e production      # production, used by the installation link
 forge install --upgrade -e production
 ```
+
+Rovo posting needs a signing secret in each environment (once; at least 16 characters, keep it private):
+
+```bash
+forge variables set --encrypt SUPPORTPILOT_CONFIRM_SECRET <random-secret>
+forge variables set --encrypt -e production SUPPORTPILOT_CONFIRM_SECRET <random-secret>
+```
+
+Deploy again after setting it.
 
 Test every change in development before deploying to production.
