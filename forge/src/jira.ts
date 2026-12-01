@@ -50,22 +50,36 @@ export function analyseIssueFromData(issue: IssueResponse): AnalysisResult & { i
   return { ...result, issueKey: issue.key };
 }
 
-export async function postReply(issueKey: string, body: string): Promise<void> {
+/**
+ * Builds the ADF comment body. When the approving agent's accountId is known,
+ * a final "Approved by @agent" line records who approved the reply; Jira
+ * renders the mention as the agent's current display name, so no user-read
+ * scope is needed.
+ */
+export function buildReplyAdf(text: string, approverAccountId?: string) {
+  const content: Record<string, unknown>[] = text.split(/\n{2,}/).map((p) => ({
+    type: "paragraph",
+    content: [{ type: "text", text: p.replace(/\n/g, " ") }],
+  }));
+  if (approverAccountId) {
+    content.push({
+      type: "paragraph",
+      content: [
+        { type: "text", text: "Approved by ", marks: [{ type: "em" }] },
+        { type: "mention", attrs: { id: approverAccountId } },
+      ],
+    });
+  }
+  return { type: "doc", version: 1, content };
+}
+
+export async function postReply(issueKey: string, body: string, approverAccountId?: string): Promise<void> {
   const text = body.trim();
   if (!text) throw new Error("The reply is empty.");
   const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({
-      body: {
-        type: "doc",
-        version: 1,
-        content: text.split(/\n{2,}/).map((p) => ({
-          type: "paragraph",
-          content: [{ type: "text", text: p.replace(/\n/g, " ") }],
-        })),
-      },
-    }),
+    body: JSON.stringify({ body: buildReplyAdf(text, approverAccountId) }),
   });
   if (!res.ok) throw new Error(`Could not post the reply (Jira API ${res.status}).`);
 }

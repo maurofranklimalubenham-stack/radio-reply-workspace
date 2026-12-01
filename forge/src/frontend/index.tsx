@@ -145,6 +145,12 @@ const App = () => {
               : `• ${c.title} (${Math.round(c.relevance * 100)}% keyword overlap)`}
           </Text>
         ))}
+        <Text>
+          <Em>
+            Sources come from a built-in sample knowledge base. Check details such as refund
+            windows against your own policies before approving.
+          </Em>
+        </Text>
       </Stack>
 
       <Stack space="space.050">
