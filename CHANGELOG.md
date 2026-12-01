@@ -32,6 +32,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Known limitation
 - Rovo agent not yet tested: Rovo not enabled on the test site; step 4 removed from testing instructions until confirmed
+- Atlassian starts billing Rovo by usage on 3 December 2026; verify no card is attached at admin.atlassian.com → Billing before enabling
+
+### Submission — Devpost fields drafted
+- Track: Apps for Business Teams
+- Track justification, Forge experience, AI tools used fields drafted and ready to paste
+- Bonus prize: left as "Make a selection" until Rovo agent is tested (Best Agents) and Marketplace listing is created (Best Marketplace published app)
+- Installation link: pending — generate from Developer Console → Distribution after confirming legal page is public
 
 ---
 
