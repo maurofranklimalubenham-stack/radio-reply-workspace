@@ -21,6 +21,13 @@ dist-ssr
 .env.*
 !.env.example
 
+# Local tooling / generated files
+.mcp.json
+dotenv_guard.py
+build-log-*.txt
+*.html.bak
+SupportPilot AI Legal.html
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
