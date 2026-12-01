@@ -176,6 +176,8 @@ const App = () => {
           <Strong>Analysis mode:</Strong>{" "}
           {result.mode === "llm"
             ? "Analysed by Atlassian-hosted AI (Claude Haiku). No data leaves Atlassian cloud."
+            : result.flags && result.flags.length > 0
+            ? "Held for manual review: flagged by Atlassian content moderation."
             : "AI unavailable: rules-based fallback. No external service called."}
         </Text>
       </Box>
