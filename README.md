@@ -13,7 +13,7 @@ Built on Atlassian Forge for Codegeist 2026 (category: Apps for Business Teams).
 ## Who it's for
 
 - **Support agents** on Jira Service Management use it inside every request, every day.
-- **The Jira site admin** installs it once from the installation link. No account, API key or setup is needed.
+- **The Jira site admin** installs it once from the installation link. No separate SupportPilot account, API key or setup is needed: just the Atlassian account you already use as site admin.
 - **Customers** never see the app. They only receive the reply an agent approved.
 
 ## How to use it (3 steps)
@@ -22,7 +22,7 @@ Built on Atlassian Forge for Codegeist 2026 (category: Apps for Business Teams).
 2. **Open SupportPilot** from the row of buttons under the request title: either the Atlassian "A" icon (tooltip "SupportPilot Copilot") or **Apps → View app actions → SupportPilot Copilot**, depending on your site.
 3. **Review the analysis and the draft** (intent, urgency, sentiment, summary, why this draft, cited articles), edit the reply if you like, and click **Approve and post reply**. It is added to the request as a comment ending with **"Approved by @you"**, so every reply records which agent approved it. Nothing is posted before you click.
 
-You can also ask the **SupportPilot Agent** in Rovo to analyse a request; Rovo asks you to confirm before it posts anything.
+You can also ask the **SupportPilot Agent** in Rovo to analyse a request. Posting from Rovo takes two steps: the agent first gets the exact reply to show you, and only that exact text can be posted afterwards, which the code enforces with a signed token (details in [`forge/README.md`](forge/README.md)).
 
 ## How to test (for judges)
 
@@ -30,7 +30,7 @@ You install SupportPilot AI on **your own** Jira Service Management site. You do
 
 **You need:** a Jira Service Management Cloud site where you are a site admin. If you don't have one, create a free one at [Atlassian Cloud for developers](https://go.atlassian.com/cloud-dev).
 
-1. **Install.** Open the [installation link](#supportpilot-ai) (table at the top), choose your site and click **Install**. There is nothing to configure: no API key, no account and no settings.
+1. **Install.** Open the [installation link](#supportpilot-ai) (table at the top), choose your site and click **Install**. There is nothing to configure: no API key, no separate SupportPilot account and no settings.
 2. **Create a service space.** In Jira Service Management, create a space from the **Customer service** or **IT service** template.
 3. **Create a request.** Paste one of the test requests below (summary and description).
 4. **Open the copilot.** Open the request and click the Atlassian **"A"** icon under its title (tooltip "SupportPilot Copilot"). If it isn't there, use **Apps → View app actions → SupportPilot Copilot**. The analysis takes a few seconds.

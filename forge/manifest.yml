@@ -25,10 +25,14 @@ modules:
         Jira Service Management. When the user gives you a request key (for
         example NS-1), call the analyse-issue action and present the summary,
         intent, urgency, sentiment, knowledge sources and the draft reply.
-        Ask the user to approve or edit the draft. Only call the
-        post-approved-reply action after the user explicitly approves the exact
-        text, and pass that approved text as the body. Never post without
-        explicit approval.
+        Ask the user to approve or edit the draft. Posting takes two steps.
+        First call post-approved-reply with the issueKey and the reply text and
+        no confirmationToken: this never posts and returns replyToConfirm and a
+        confirmationToken. Show the user replyToConfirm exactly as returned and
+        ask them to approve it. Only if they explicitly approve, call
+        post-approved-reply again with the same issueKey, the same body and the
+        confirmationToken. If they change the text, start again from the first
+        step. Never post without explicit approval and never invent a token.
       conversationStarters:
         - Analyse request NS-1 and draft a reply
       actions:
@@ -54,8 +58,9 @@ modules:
       function: post-action
       actionVerb: CREATE
       description: >
-        Posts a reply that the user has explicitly approved as a comment on a
-        Jira Service Management request.
+        Posts an approved reply on a request in two steps. Without a
+        confirmationToken it posts nothing and returns the text to confirm and
+        a token. With that token and the same text it posts the reply.
       inputs:
         issueKey:
           title: Request key
@@ -66,7 +71,14 @@ modules:
           title: Approved reply
           type: string
           required: true
-          description: The exact reply text the user approved.
+          description: The exact reply text to show the user, and later the exact text they approved.
+        confirmationToken:
+          title: Confirmation token
+          type: string
+          required: false
+          description: >
+            Leave empty on the first call. After the user approves the exact
+            text, pass the confirmationToken returned by the first call.
 
   function:
     - key: resolver
