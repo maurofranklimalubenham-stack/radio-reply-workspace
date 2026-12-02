@@ -16,7 +16,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@forge/llm", () => ({ chat: mocks.chat }));
 
 vi.mock("@forge/api", () => ({
-  default: { asApp: () => ({ requestJira: mocks.requestJira }) },
+  default: {
+    asApp: () => ({ requestJira: mocks.requestJira }),
+    asUser: () => ({ requestJira: mocks.requestJira }),
+  },
   route: (strings: TemplateStringsArray, ...values: unknown[]) =>
     String.raw({ raw: strings }, ...values),
 }));
@@ -50,9 +53,25 @@ function fakeIssue(overrides: { summary?: string; description?: string } = {}) {
   };
 }
 
+/** What the fake site's knowledge base and resolved-request search return. */
+const site: { kb: unknown[]; past: unknown[] } = { kb: [], past: [] };
+
+/** A fake Jira that answers by URL: the knowledge base, the search, or the request. */
 function jiraReturns(issue: ReturnType<typeof fakeIssue>) {
-  mocks.requestJira.mockResolvedValue({ ok: true, json: async () => issue });
+  mocks.requestJira.mockImplementation(async (url: string) => {
+    if (String(url).startsWith("/rest/servicedeskapi/knowledgebase/article")) {
+      return { ok: true, json: async () => ({ values: site.kb }) };
+    }
+    if (String(url).startsWith("/rest/api/3/search/jql")) {
+      return { ok: true, json: async () => ({ issues: site.past }) };
+    }
+    return { ok: true, json: async () => issue };
+  });
 }
+
+/** Reads of the request itself (not the knowledge base or search). */
+const issueReads = () =>
+  mocks.requestJira.mock.calls.filter(([u]) => String(u).startsWith("/rest/api/3/issue/")).length;
 
 function userPromptSentToLlm(): string {
   const args = mocks.chat.mock.calls[0][0] as { messages: { role: string; content: string }[] };
@@ -62,6 +81,8 @@ function userPromptSentToLlm(): string {
 beforeEach(() => {
   mocks.chat.mockReset();
   mocks.requestJira.mockReset();
+  site.kb = [];
+  site.past = [];
   jiraReturns(fakeIssue());
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -153,7 +174,7 @@ describe("analyseRequest — fallback makes no second Jira call", () => {
 
     expect(result.mode).toBe("fallback");
     expect(result.issueKey).toBe("IT-1");
-    expect(mocks.requestJira).toHaveBeenCalledTimes(1);
+    expect(issueReads()).toBe(1); // the request itself is read once, even on the fallback path
   });
 
   it("analyseIssueFromData makes no Jira call at all", () => {
@@ -183,7 +204,7 @@ describe("analyseRequest — LLM timeout fits the handler budget", () => {
 
     const result = await pending;
     expect(result.mode).toBe("fallback");
-    expect(mocks.requestJira).toHaveBeenCalledTimes(1);
+    expect(issueReads()).toBe(1); // the request itself is read once, even on the fallback path
   });
 });
 
@@ -244,7 +265,7 @@ describe("buildReplyAdf", () => {
 describe("postReply", () => {
   it("sends the approver mention in the comment body", async () => {
     mocks.requestJira.mockResolvedValue({ ok: true });
-    await postReply("IT-1", "Thanks for waiting.", "acc-123");
+    await postReply("IT-1", "Thanks for waiting.", { approverAccountId: "acc-123" });
     const init = mocks.requestJira.mock.calls[0][1] as { body: string };
     expect(JSON.parse(init.body).body.content.at(-1).content[1]).toEqual({
       type: "mention",
@@ -253,7 +274,9 @@ describe("postReply", () => {
   });
 
   it("refuses an empty reply without calling Jira", async () => {
-    await expect(postReply("IT-1", "   ", "acc-123")).rejects.toThrow("The reply is empty.");
+    await expect(postReply("IT-1", "   ", { approverAccountId: "acc-123" })).rejects.toThrow(
+      "The reply is empty.",
+    );
     expect(mocks.requestJira).not.toHaveBeenCalled();
   });
 

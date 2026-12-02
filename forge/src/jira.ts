@@ -30,11 +30,15 @@ export interface IssueResponse {
 }
 
 export async function fetchIssue(issueKey: string): Promise<IssueResponse> {
-  const res = await api
-    .asApp()
-    .requestJira(
-      route`/rest/api/3/issue/${issueKey}?fields=summary,description,comment,reporter,priority,labels`,
-    );
+  let requester: typeof api.asApp;
+  try {
+    requester = api.asUser;
+  } catch {
+    requester = api.asApp;
+  }
+  const res = await requester().requestJira(
+    route`/rest/api/3/issue/${issueKey}?fields=summary,description,comment,reporter,priority,labels`,
+  );
   if (!res.ok) throw new Error(`Could not read ${issueKey} (Jira API ${res.status}).`);
   return (await res.json()) as IssueResponse;
 }
@@ -145,12 +149,16 @@ export async function hasCommentWithText(
   text: string,
   visibility?: Visibility,
 ): Promise<boolean> {
+  let requester: typeof api.asApp;
+  try {
+    requester = api.asUser;
+  } catch {
+    requester = api.asApp;
+  }
   const res = await withTimeout(
-    api
-      .asApp()
-      .requestJira(
-        route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=100&expand=properties`,
-      ),
+    requester().requestJira(
+      route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=100&expand=properties`,
+    ),
     COMMENT_READ_TIMEOUT_MS,
     `Jira took too long to list the comments on ${issueKey}. Nothing was posted.`,
   );
@@ -190,8 +198,14 @@ export async function postReply(
       `The reply is too long (${text.length} characters; the limit is ${MAX_REPLY_CHARS}).`,
     );
   }
+  let requester: typeof api.asApp;
+  try {
+    requester = api.asUser;
+  } catch {
+    requester = api.asApp;
+  }
   const res = await withTimeout(
-    api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
+    requester().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -251,8 +265,14 @@ interface JiraPriority { id: string; name: string; }
  * (Jira returns them in that order from editmeta).
  */
 async function fetchAllowedPriorities(issueKey: string): Promise<JiraPriority[]> {
+  let requester: typeof api.asApp;
+  try {
+    requester = api.asUser;
+  } catch {
+    requester = api.asApp;
+  }
   const res = await withTimeout(
-    api.asApp().requestJira(
+    requester().requestJira(
       route`/rest/api/3/issue/${issueKey}/editmeta`,
       { headers: { Accept: "application/json" } },
     ),
@@ -279,8 +299,14 @@ function pickPriority(
 }
 
 async function editIssue(issueKey: string, body: unknown, what: string): Promise<void> {
+  let requester: typeof api.asApp;
+  try {
+    requester = api.asUser;
+  } catch {
+    requester = api.asApp;
+  }
   const res = await withTimeout(
-    api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}`, {
+    requester().requestJira(route`/rest/api/3/issue/${issueKey}`, {
       method: "PUT",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -295,7 +321,7 @@ async function editIssue(issueKey: string, body: unknown, what: string): Promise
 async function readPriority(issueKey: string): Promise<string | null> {
   try {
     const issue = await withTimeout(
-      fetchIssue(issueKey),
+      fetchIssue(issueKey), // already uses asUser with fallback
       COMMENT_READ_TIMEOUT_MS,
       `Jira took too long to read back ${issueKey}.`,
     );

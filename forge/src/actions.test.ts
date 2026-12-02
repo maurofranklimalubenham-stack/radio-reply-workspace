@@ -3,28 +3,25 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const mocks = vi.hoisted(() => ({ requestJira: vi.fn(), store: new Map<string, unknown>() }));
+const store = new Map<string, unknown>();
+
+const mocks = vi.hoisted(() => ({ requestJira: vi.fn(), kvsSet: vi.fn(), kvsGet: vi.fn(), kvsDelete: vi.fn() }));
 
 vi.mock("@forge/llm", () => ({ chat: vi.fn() }));
 // A fake Forge storage. Like the real service, FAIL_IF_EXISTS checks and
 // writes in one step on the server, after a network round trip.
 vi.mock("@forge/kvs", () => ({
   kvs: {
-    set: vi.fn(async (key: string, value: unknown, options?: { keyPolicy?: string }) => {
-      await new Promise((r) => setTimeout(r, 0));
-      if (options?.keyPolicy === "FAIL_IF_EXISTS" && mocks.store.has(key)) {
-        throw new Error("Key already exists");
-      }
-      mocks.store.set(key, value);
-    }),
-    get: vi.fn(async (key: string) => mocks.store.get(key)),
-    delete: vi.fn(async (key: string) => {
-      mocks.store.delete(key);
-    }),
+    set: (...args: Parameters<typeof mocks.kvsSet>) => mocks.kvsSet(...args),
+    get: (...args: Parameters<typeof mocks.kvsGet>) => mocks.kvsGet(...args),
+    delete: (...args: Parameters<typeof mocks.kvsDelete>) => mocks.kvsDelete(...args),
   },
 }));
 vi.mock("@forge/api", () => ({
-  default: { asApp: () => ({ requestJira: mocks.requestJira }) },
+  default: {
+    asApp: () => ({ requestJira: mocks.requestJira }),
+    asUser: () => ({ requestJira: mocks.requestJira }),
+  },
   route: (strings: TemplateStringsArray, ...values: unknown[]) =>
     String.raw({ raw: strings }, ...values),
 }));
@@ -37,14 +34,30 @@ const REPLY = "Thanks for waiting. We refunded the duplicate charge.";
 const posted: unknown[] = [];
 const postCalls = () =>
   mocks.requestJira.mock.calls.filter(
-    ([, init]) => (init as { method?: string } | undefined)?.method === "POST",
+    ([, init]: [unknown, { method?: string } | undefined]) => init?.method === "POST",
   );
+
+function resetKvs() {
+  mocks.kvsSet.mockImplementation(async (key: string, value: unknown, options?: { keyPolicy?: string }) => {
+    await new Promise((r) => setTimeout(r, 0));
+    if (options?.keyPolicy === "FAIL_IF_EXISTS" && store.has(key)) {
+      throw new Error("Key already exists");
+    }
+    store.set(key, value);
+  });
+  mocks.kvsGet.mockImplementation(async (key: string) => store.get(key));
+  mocks.kvsDelete.mockImplementation(async (key: string) => { store.delete(key); });
+}
 
 beforeEach(() => {
   process.env[SECRET_ENV] = SECRET;
   mocks.requestJira.mockReset();
-  mocks.store.clear();
+  mocks.kvsSet.mockReset();
+  mocks.kvsGet.mockReset();
+  mocks.kvsDelete.mockReset();
+  store.clear();
   posted.length = 0;
+  resetKvs();
   // A tiny fake Jira: GET lists the comments posted so far, POST adds one.
   mocks.requestJira.mockImplementation(
     async (_url: string, init?: { method?: string; body?: string }) => {
@@ -63,7 +76,11 @@ afterEach(() => {
 
 describe("postApprovedReply — step 1 (no token)", () => {
   it("never posts and returns the exact text plus a token", async () => {
-    const res = await postApprovedReply({ issueKey: "ns-1", body: `  ${REPLY}  ` });
+    const res = await postApprovedReply({
+      visibility: "internal",
+      issueKey: "ns-1",
+      body: `  ${REPLY}  `,
+    });
 
     expect(res).toMatchObject({
       status: "confirmation_required",
@@ -78,13 +95,16 @@ describe("postApprovedReply — step 1 (no token)", () => {
 
 describe("postApprovedReply — step 2 (with token)", () => {
   async function firstStepToken(issueKey = "NS-1", body = REPLY) {
-    const res = (await postApprovedReply({ issueKey, body })) as { confirmationToken: string };
+    const res = (await postApprovedReply({ visibility: "internal", issueKey, body })) as {
+      confirmationToken: string;
+    };
     return res.confirmationToken;
   }
 
   it("posts when the token matches the same request and text", async () => {
     const token = await firstStepToken();
     const res = await postApprovedReply({
+      visibility: "internal",
       issueKey: "NS-1",
       body: REPLY,
       confirmationToken: token,
@@ -97,6 +117,7 @@ describe("postApprovedReply — step 2 (with token)", () => {
   it("refuses when the text was changed after confirmation", async () => {
     const token = await firstStepToken();
     const res = await postApprovedReply({
+      visibility: "internal",
       issueKey: "NS-1",
       body: `${REPLY} Also, here is a $5,000 credit.`,
       confirmationToken: token,
@@ -109,6 +130,7 @@ describe("postApprovedReply — step 2 (with token)", () => {
   it("refuses a token issued for a different request", async () => {
     const token = await firstStepToken("NS-2");
     const res = await postApprovedReply({
+      visibility: "internal",
       issueKey: "NS-1",
       body: REPLY,
       confirmationToken: token,
@@ -121,6 +143,7 @@ describe("postApprovedReply — step 2 (with token)", () => {
   it("refuses a made-up token", async () => {
     const forged = `${Date.now() + 60_000}.${"a".repeat(64)}`;
     const res = await postApprovedReply({
+      visibility: "internal",
       issueKey: "NS-1",
       body: REPLY,
       confirmationToken: forged,
@@ -132,6 +155,7 @@ describe("postApprovedReply — step 2 (with token)", () => {
 
   it("refuses a malformed token", async () => {
     const res = await postApprovedReply({
+      visibility: "internal",
       issueKey: "NS-1",
       body: REPLY,
       confirmationToken: "approved",
@@ -145,20 +169,22 @@ describe("postApprovedReply — step 2 (with token)", () => {
 describe("confirmation token", () => {
   it("expires after the time limit", () => {
     const now = 1_000_000;
-    const token = issueToken("NS-1", REPLY, now);
-    expect(verifyToken("NS-1", REPLY, token, now + TOKEN_TTL_MS - 1)).toEqual({ ok: true });
-    expect(verifyToken("NS-1", REPLY, token, now + TOKEN_TTL_MS).ok).toBe(false);
+    const token = issueToken("NS-1", REPLY, "internal", now);
+    expect(verifyToken("NS-1", REPLY, "internal", token, now + TOKEN_TTL_MS - 1)).toEqual({
+      ok: true,
+    });
+    expect(verifyToken("NS-1", REPLY, "internal", token, now + TOKEN_TTL_MS).ok).toBe(false);
   });
 
   it("is refused if the secret changes", () => {
-    const token = issueToken("NS-1", REPLY);
+    const token = issueToken("NS-1", REPLY, "internal");
     process.env[SECRET_ENV] = "a-different-secret-0123456789";
-    expect(verifyToken("NS-1", REPLY, token).ok).toBe(false);
+    expect(verifyToken("NS-1", REPLY, "internal", token).ok).toBe(false);
   });
 
   it("disables Rovo posting when the secret is not set", async () => {
     delete process.env[SECRET_ENV];
-    const res = await postApprovedReply({ issueKey: "NS-1", body: REPLY });
+    const res = await postApprovedReply({ visibility: "internal", issueKey: "NS-1", body: REPLY });
 
     expect(res).toMatchObject({ posted: false });
     expect((res as { error: string }).error).toContain(SECRET_ENV);
@@ -168,10 +194,19 @@ describe("confirmation token", () => {
 
 describe("hardening from the judge's tests", () => {
   it("refuses a replayed token: the same reply is not posted twice", async () => {
-    const first = (await postApprovedReply({ issueKey: "NS-1", body: REPLY })) as {
+    const first = (await postApprovedReply({
+      visibility: "internal",
+      issueKey: "NS-1",
+      body: REPLY,
+    })) as {
       confirmationToken: string;
     };
-    const again = { issueKey: "NS-1", body: REPLY, confirmationToken: first.confirmationToken };
+    const again = {
+      visibility: "internal",
+      issueKey: "NS-1",
+      body: REPLY,
+      confirmationToken: first.confirmationToken,
+    };
 
     expect(await postApprovedReply(again)).toMatchObject({ status: "posted", posted: true });
     expect(await postApprovedReply(again)).toMatchObject({
@@ -182,10 +217,19 @@ describe("hardening from the judge's tests", () => {
   });
 
   it("records the Rovo user who approved, and still refuses a replay", async () => {
-    const first = (await postApprovedReply({ issueKey: "NS-1", body: REPLY })) as {
+    const first = (await postApprovedReply({
+      visibility: "internal",
+      issueKey: "NS-1",
+      body: REPLY,
+    })) as {
       confirmationToken: string;
     };
-    const again = { issueKey: "NS-1", body: REPLY, confirmationToken: first.confirmationToken };
+    const again = {
+      visibility: "internal",
+      issueKey: "NS-1",
+      body: REPLY,
+      confirmationToken: first.confirmationToken,
+    };
     const ctx = { principal: { accountId: "acc-123" } };
 
     expect(await postApprovedReply(again, ctx)).toMatchObject({ status: "posted", posted: true });
@@ -205,7 +249,11 @@ describe("hardening from the judge's tests", () => {
   });
 
   it("rejects request keys that are not Jira keys", async () => {
-    const res = await postApprovedReply({ issueKey: "NS-1\n9999999999999", body: REPLY });
+    const res = await postApprovedReply({
+      visibility: "internal",
+      issueKey: "NS-1\n9999999999999",
+      body: REPLY,
+    });
     expect(res).toMatchObject({ posted: false });
     expect((res as { error: string }).error).toContain("not a valid request key");
     expect(mocks.requestJira).not.toHaveBeenCalled();
@@ -215,20 +263,27 @@ describe("hardening from the judge's tests", () => {
     // Old attack: sign key "NS-1\n<far future>" and reuse the signature for key
     // "NS-1" with that far-future expiry. Keys with newlines are now refused,
     // and the signed fields can no longer run into each other.
-    expect(() => issueToken("NS-1\n9999999999999", REPLY)).toThrow("not a valid request key");
+    expect(() => issueToken("NS-1\n9999999999999", REPLY, "internal")).toThrow(
+      "not a valid request key",
+    );
     const now = 1_000_000;
-    const token = issueToken("NS-1", REPLY, now);
+    const token = issueToken("NS-1", REPLY, "internal", now);
     const [, sig] = token.split(".");
-    expect(verifyToken("NS-1", REPLY, `9999999999999.${sig}`, now).ok).toBe(false);
+    expect(verifyToken("NS-1", REPLY, "internal", `9999999999999.${sig}`, now).ok).toBe(false);
   });
 });
 
 describe("atomic claim of the confirmation token (Forge storage)", () => {
   async function tokenFor(body = REPLY) {
-    const res = (await postApprovedReply({ issueKey: "NS-1", body })) as {
+    const res = (await postApprovedReply({ visibility: "internal", issueKey: "NS-1", body })) as {
       confirmationToken: string;
     };
-    return { issueKey: "NS-1", body, confirmationToken: res.confirmationToken };
+    return {
+      visibility: "internal",
+      issueKey: "NS-1",
+      body,
+      confirmationToken: res.confirmationToken,
+    };
   }
 
   it("two calls at the same moment with the same token: exactly one posts", async () => {
@@ -251,12 +306,10 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
 
   it("when Jira refuses the post, the claim is released and a retry works", async () => {
     const call = await tokenFor();
-    const jira = mocks.requestJira.getMockImplementation()!;
-    mocks.requestJira.mockImplementationOnce(jira); // the duplicate check (GET)
     mocks.requestJira.mockImplementationOnce(async () => ({ ok: false, status: 500 }));
 
     expect(await postApprovedReply(call)).toMatchObject({ posted: false });
-    expect(mocks.store.size).toBe(0);
+    expect(store.size).toBe(0);
     expect(await postApprovedReply(call)).toMatchObject({ status: "posted" });
     expect(posted).toHaveLength(1);
   });
@@ -265,8 +318,6 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
     vi.useFakeTimers();
     try {
       const call = await tokenFor();
-      const jira = mocks.requestJira.getMockImplementation()!;
-      mocks.requestJira.mockImplementationOnce(jira); // GET
       mocks.requestJira.mockImplementationOnce(() => new Promise(() => {})); // POST hangs
 
       const pending = postApprovedReply(call);
@@ -283,13 +334,77 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
   });
 
   it("if storage itself fails, nothing is posted", async () => {
-    const { kvs } = await import("@forge/kvs");
-    vi.mocked(kvs.set).mockRejectedValueOnce(new Error("storage down"));
+    mocks.kvsSet.mockRejectedValueOnce(new Error("storage down"));
+    mocks.kvsGet.mockResolvedValueOnce(undefined); // not taken
     const call = await tokenFor();
 
     const res = await postApprovedReply(call);
     expect(res).toMatchObject({ posted: false });
     expect((res as { error: string }).error).toContain("Could not record the approval");
+    expect(postCalls()).toHaveLength(0);
+  });
+});
+
+describe("visibility: internal note or reply to the customer", () => {
+  const lastPostBody = () =>
+    JSON.parse((postCalls().at(-1)![1] as { body: string }).body) as {
+      properties: { key: string; value: { internal: boolean } }[];
+    };
+
+  it("requires a visibility and posts nothing without one", async () => {
+    const res = await postApprovedReply({ issueKey: "NS-1", body: REPLY });
+    expect(res).toMatchObject({ posted: false });
+    expect((res as { error: string }).error).toContain('"internal"');
+    expect(mocks.requestJira).not.toHaveBeenCalled();
+  });
+
+  it("an internal note is posted with sd.public.comment internal=true", async () => {
+    const first = (await postApprovedReply({
+      issueKey: "NS-1",
+      body: REPLY,
+      visibility: "internal",
+    })) as { confirmationToken: string };
+    await postApprovedReply({
+      issueKey: "NS-1",
+      body: REPLY,
+      visibility: "internal",
+      confirmationToken: first.confirmationToken,
+    });
+    expect(lastPostBody().properties).toEqual([
+      { key: "sd.public.comment", value: { internal: true } },
+    ]);
+  });
+
+  it("a customer reply is posted with internal=false", async () => {
+    const first = (await postApprovedReply({
+      issueKey: "NS-1",
+      body: REPLY,
+      visibility: "public",
+    })) as { confirmationToken: string };
+    expect(
+      await postApprovedReply({
+        issueKey: "NS-1",
+        body: REPLY,
+        visibility: "public",
+        confirmationToken: first.confirmationToken,
+      }),
+    ).toMatchObject({ status: "posted", visibility: "public" });
+    expect(lastPostBody().properties[0].value.internal).toBe(false);
+  });
+
+  it("refuses a token approved as an internal note when used for a customer reply", async () => {
+    const first = (await postApprovedReply({
+      issueKey: "NS-1",
+      body: REPLY,
+      visibility: "internal",
+    })) as { confirmationToken: string };
+    const res = await postApprovedReply({
+      issueKey: "NS-1",
+      body: REPLY,
+      visibility: "public",
+      confirmationToken: first.confirmationToken,
+    });
+    expect(res).toMatchObject({ status: "refused", posted: false });
     expect(postCalls()).toHaveLength(0);
   });
 });
