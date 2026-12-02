@@ -96,15 +96,27 @@ function SettingsPage() {
             <TabsContent value="ai">
               <Panel title="Copilot behaviour">
                 <div className="-my-3 divide-y">
-                  <Toggle k="aiRequireApproval" label="Require approval before sending" hint="Replies that start as Copilot drafts need explicit confirmation." />
-                  <Toggle k="aiCiteSources" label="Cite knowledge sources" hint="Show which help articles a draft is based on." />
-                  <Toggle k="aiBlockPII" label="Hide personal data from AI" hint="Mask emails, phone numbers and card numbers before analysis." />
+                  <div className="flex items-start justify-between gap-4 py-3">
+                    <div className="min-w-0"><Label className="text-sm font-medium">Require approval before sending</Label><p className="text-xs text-muted-foreground">Always on in the Jira app — the AI never posts without explicit agent approval.</p></div>
+                    <Switch checked disabled aria-label="Require approval before sending" />
+                  </div>
+                  <div className="flex items-start justify-between gap-4 py-3">
+                    <div className="min-w-0"><Label className="text-sm font-medium">Cite knowledge sources</Label><p className="text-xs text-muted-foreground">Always on in the Jira app — drafts show the sources they are based on.</p></div>
+                    <Switch checked disabled aria-label="Cite knowledge sources" />
+                  </div>
+                  <div className="flex items-start justify-between gap-4 py-3">
+                    <div className="min-w-0"><Label className="text-sm font-medium">Hide personal data from AI <span className="ml-1 rounded border px-1 py-0.5 text-[10px] text-muted-foreground">Planned</span></Label><p className="text-xs text-muted-foreground">Mask emails, phone numbers and card numbers before analysis. Not yet in the Jira app.</p></div>
+                    <Switch checked={false} disabled aria-label="Hide personal data from AI" />
+                  </div>
                   <div className="flex items-center justify-between gap-4 py-3">
                     <div><div className="text-sm font-medium">Reply tone</div><p className="text-xs text-muted-foreground">Default voice for drafts.</p></div>
-                    <Select value={settings.aiTone} onValueChange={(v) => { updateSettings({ aiTone: v as WorkspaceSettings["aiTone"] }); toast.success("Saved"); }}>
-                      <SelectTrigger className="w-32" aria-label="Reply tone"><SelectValue /></SelectTrigger>
-                      <SelectContent>{(["friendly", "neutral", "formal"] as const).map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}</SelectContent>
-                    </Select>
+                    <div className="flex flex-col items-end gap-1">
+                      <Select value={settings.aiTone} onValueChange={(v) => { updateSettings({ aiTone: v as WorkspaceSettings["aiTone"] }); toast.success("Saved"); }}>
+                        <SelectTrigger className="w-32" aria-label="Reply tone"><SelectValue /></SelectTrigger>
+                        <SelectContent>{(["friendly", "neutral", "formal"] as const).map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <span className="text-[10px] text-muted-foreground">Planned in Jira app</span>
+                    </div>
                   </div>
                 </div>
               </Panel>

@@ -27,10 +27,10 @@ export interface AtlassianService {
 export const notConnectedAtlassianService: AtlassianService = {
   async getStatus() {
     return [
-      { id: "jsm", name: "Jira Service Management", description: "Escalate conversations into JSM requests and sync status back.", connected: false,
-        setupSteps: ["Install the SupportPilot Forge app on your Atlassian site", "Grant the Jira Service Management scopes (read/write requests)", "Pick the service project and request type for escalations", "Map SupportPilot priorities to Jira priorities"] },
-      { id: "confluence", name: "Confluence", description: "Use Confluence spaces as an additional knowledge source for Copilot citations.", connected: false,
-        setupSteps: ["Install the SupportPilot Forge app on your Atlassian site", "Grant Confluence read scopes", "Choose the spaces Copilot may cite", "Run the first sync"] },
+      { id: "jsm", name: "Jira Service Management", description: "The SupportPilot Forge app runs inside JSM. No project mapping or priority sync needed — the app reads your knowledge base and suggests a priority you apply with one click.", connected: false,
+        setupSteps: ["Install the SupportPilot Forge app with the installation link (one click, no API keys)", "Open any JSM request and click the Atlassian \"A\" icon under the title", "Allow access once in the pop-up — that's it"] },
+      { id: "confluence", name: "Confluence (Planned)", description: "Full Confluence space search as an additional knowledge source. The Forge app already reads JSM knowledge-base articles via the read:knowledgebase:jira-service-management permission.", connected: false,
+        setupSteps: ["Planned: choose additional Confluence spaces to include in Copilot citations"] },
     ];
   },
   async escalateToJira() {
