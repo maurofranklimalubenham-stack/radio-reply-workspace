@@ -80,17 +80,22 @@ const stripHighlight = (s: string) => s.replace(/@@@hl@@@|@@@endhl@@@/g, "");
 
 /**
  * Knowledge base articles for the request's own service desk.
- * Uses the per-project endpoint so only relevant articles are returned and
- * articles from other service desks (HR, Legal…) cannot appear on IT requests.
- * highlight=true gives populated excerpts; markers are stripped before use.
+ * Uses asUser() so the search runs with the agent's own permissions — the same
+ * ones that let them see the KB in the browser. Falls back to empty if the
+ * user context is not available (e.g. Rovo actions, which run as the app).
  */
 export async function searchKnowledgeBase(
   query: string,
   projectKey: string,
 ): Promise<Source[]> {
   if (!query.trim() || !projectKey) return [];
-  const res = await api
-    .asApp()
+  let requester: typeof api.asApp;
+  try {
+    requester = api.asUser;
+  } catch {
+    return []; // no user context (Rovo)
+  }
+  const res = await requester()
     .requestJira(
       route`/rest/servicedeskapi/servicedesk/projectKey:${projectKey}/knowledgebase/article?query=${query}&highlight=true&limit=${String(MAX_KB)}`,
       { headers: { Accept: "application/json", "X-ExperimentalApi": "opt-in" } },
@@ -121,19 +126,24 @@ interface SearchIssue {
 }
 
 /**
- * Similar resolved requests in the same project (POST /rest/api/3/search/jql).
- * The answer is each request's last non-empty comment.
+ * Similar resolved requests in the same project.
+ * Uses asUser() for the same reason as searchKnowledgeBase: the agent's
+ * permissions determine which requests they can see.
  */
 export async function searchPastRequests(issueKey: string, terms: string[]): Promise<Source[]> {
   const project = issueKey.split("-")[0] ?? "";
   if (!/^[A-Z][A-Z0-9_]*$/.test(project) || terms.length === 0) return [];
-  // Each term is letters/digits only (keyTerms), safe to quote in JQL.
-  // OR instead of AND: any term matching is enough to surface a related request.
   const termClause = terms.map((t) => `text ~ "${t}"`).join(" OR ");
   const jql =
     `project = "${project}" AND statusCategory = Done AND key != "${issueKey}" ` +
     `AND (${termClause}) ORDER BY updated DESC`;
-  const res = await api.asApp().requestJira(route`/rest/api/3/search/jql`, {
+  let requester: typeof api.asApp;
+  try {
+    requester = api.asUser;
+  } catch {
+    return [];
+  }
+  const res = await requester().requestJira(route`/rest/api/3/search/jql`, {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({ jql, fields: ["summary", "comment"], maxResults: 10 }),

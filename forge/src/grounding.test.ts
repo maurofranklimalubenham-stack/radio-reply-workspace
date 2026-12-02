@@ -8,7 +8,10 @@ const mocks = vi.hoisted(() => ({ chat: vi.fn(), requestJira: vi.fn() }));
 
 vi.mock("@forge/llm", () => ({ chat: mocks.chat }));
 vi.mock("@forge/api", () => ({
-  default: { asApp: () => ({ requestJira: mocks.requestJira }) },
+  default: {
+    asApp: () => ({ requestJira: mocks.requestJira }),
+    asUser: () => ({ requestJira: mocks.requestJira }),
+  },
   route: (strings: TemplateStringsArray, ...values: unknown[]) =>
     String.raw({ raw: strings }, ...values),
 }));
