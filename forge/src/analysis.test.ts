@@ -150,6 +150,43 @@ describe("escapeDelimiters", () => {
   });
 });
 
+describe("analyseRequest — sample-safe drafting instruction", () => {
+  it("includes the placeholder instruction when all sources are samples", async () => {
+    // No real KB or past requests → grounding = "sample"
+    site.kb = [];
+    site.past = [];
+    mocks.chat.mockRejectedValue(new Error("network down"));
+
+    await analyseRequest("IT-1");
+
+    const prompt = userPromptSentToLlm();
+    expect(prompt).toContain("[refund timeline per your policy]");
+  });
+
+  it("omits the placeholder instruction when at least one real source is present", async () => {
+    site.kb = [
+      { title: "Billing FAQ", excerpt: "We process refunds in 3 days." },
+    ];
+    // Override the mock so the KB URL pattern (which includes the project key) is matched.
+    mocks.requestJira.mockImplementation(async (url: string) => {
+      if (String(url).includes("/knowledgebase/article")) {
+        return { ok: true, json: async () => ({ values: site.kb }) };
+      }
+      if (String(url).startsWith("/rest/api/3/search/jql")) {
+        return { ok: true, json: async () => ({ issues: [] }) };
+      }
+      return { ok: true, json: async () => fakeIssue() };
+    });
+    site.past = [];
+    mocks.chat.mockRejectedValue(new Error("network down"));
+
+    await analyseRequest("IT-1");
+
+    const prompt = userPromptSentToLlm();
+    expect(prompt).not.toContain("[refund timeline per your policy]");
+  });
+});
+
 describe("analyseRequest — prompt keeps customer text inside the data block", () => {
   it("puts the subject inside <customer_request> and escapes injected delimiters", async () => {
     jiraReturns(

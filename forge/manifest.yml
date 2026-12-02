@@ -86,12 +86,13 @@ modules:
             get unless they ask otherwise), or "public" for a reply the
             customer sees. Must be the same in both calls.
         confirmationToken:
-          title: Confirmation token
+          title: Approval code
           type: string
           required: false
           description: >
-            Leave empty on the first call. After the user approves the exact
-            text, pass the confirmationToken returned by the first call.
+            Code issued in the previous step. It ties this approval to the
+            exact text and visibility shown to the user. Leave empty on the
+            first call.
 
   function:
     - key: resolver
