@@ -20,6 +20,44 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [4.1.0] — 2026-12-02 — Hardening from adversarial judge tests (PR #4 + PR #5)
+
+### Security
+- **Rovo confirmation token** (`confirm.ts`): HMAC now signs `JSON.stringify([key, expiresAt, text])` instead of a template literal — a key with an embedded newline could previously shift text into the expiry field and produce a token that never expires
+- **Rovo confirmation token**: `issueKey` is validated against `/^[A-Z][A-Z0-9_]*-\d+$/` before signing
+- **Replay protection** (`actions.ts`, `jira.ts`): before posting, `hasCommentWithText` reads the last 100 comments and refuses to post the same text twice on the same request; uses the existing `read:jira-work` scope — no reinstall required
+- **Prompt injection** (`analysis.ts`): `reporter.displayName` (set by portal customers) now enters the prompt inside `<customer_request>`, escaped and limited to 40 characters; previously it was interpolated outside the data block
+- **`escapeDelimiters`** now also catches `< /customer_request>` (space before the slash)
+- **Fail-closed moderation** (`analysis.ts`): only `LlmOutputError` (our own output checks) and transient service errors (timeout, network, 429, 5xx) use the rules fallback; any other error — including content moderation with an unrecognised message — returns "Needs manual review" instead of running rules over potentially blocked text
+- **Closed-list flags**: any non-empty flag from the model maps to a single fixed `INJECTION_FLAG` string; model wording never reaches the panel
+
+### Fixed
+- Overlong draft (`analysis.ts`): a draft exceeding 2 000 characters now triggers `LlmOutputError` and falls back to rules, instead of being silently truncated and shown as a valid LLM reply
+- Duplicate citations merged, keeping the highest relevance
+- `intent`, `summary` and `reasoning` clipped to 80 / 400 / 600 characters respectively
+- CRLF line endings (`jira.ts`): `\r\n` and `\r` are normalised before splitting into ADF paragraphs
+- Empty paragraphs dropped from ADF output
+- Replies over 32 000 characters refused before calling Jira (Jira's comment limit is 32 767)
+
+### Added
+- `LlmOutputError` class distinguishes our own output checks from external service errors
+- `TRANSIENT_ERROR` regex covers timeout, network, rate-limit and 5xx patterns
+- `hasCommentWithText` exported from `jira.ts` for replay detection
+- `buildReplyAdf` exported from `jira.ts` (was inline in `postReply`)
+- `MAX_REPLY_CHARS` constant (32 000) exported from `jira.ts`
+- `ISSUE_KEY_PATTERN` exported from `confirm.ts`
+- Panel footer updated: moderation/unknown-error path now reads "Held for manual review: the AI service refused or could not process this request"
+- Panel citation section: added sample-KB disclaimer — "Sources come from a built-in sample knowledge base. Check details such as refund windows against your own policies before approving."
+- 12 new tests; 36/36 pass
+- `SUPPORTPILOT_CONFIRM_SECRET` configured in production and development environments
+
+### Deployed
+- `forge deploy -e production` from `main` (`6c4c56d`); published as version **4.1.0**
+- No permission changes — existing installations updated automatically, no `install --upgrade` required
+- Verified on `supportpilot-mauro.atlassian.net` and `supportpilot-judge-test.atlassian.net`
+
+---
+
 ## [0.4.0] — 2026-12-01 — Production validated
 
 ### Validated
