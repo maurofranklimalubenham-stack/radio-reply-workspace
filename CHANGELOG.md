@@ -7,26 +7,81 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### To do before 22 December 20:00
-- Replace demo video (YouTube `H0t74JVjfzM`) with recording of Forge panel working in JSM
-- Make "SupportPilot AI Legal" page public (Share → anyone with link)
-- Optional: enable Rovo, test agent, select Best Agents bonus
+---
+
+## [9.5.0] — 2026-12-19
+
+### Changed
+- **Past-request sources accept SupportPilot-approved replies** (`sources.ts`): on a fresh site where the judge is both reporter and agent, public comments posted by SupportPilot (ending with "Approved by @mention") are now valid grounding. Human agent answers are still preferred; SupportPilot replies are the fallback within the same request.
+- `isPublicComment` uses `jsdPublic` fail-closed: if the field is absent the comment is treated as internal. Falls back to the `sd.public.comment` property only when `jsdPublic` is not present (non-JSM projects or future API changes).
+- SupportPilot's own comments are excluded from the reporter-filter check so they are never incorrectly dropped.
+- Drafting instruction updated to be safe when only sample sources are available: the model is told not to invent policy details that are not in the sources.
+- Rovo confirmation card labels the code as "Approval code" instead of "Token".
+- 35 new tests added across `grounding.test.ts` and `analysis.test.ts`.
+
+### Fixed
+- `POST /rest/api/3/search/jql` body no longer sends `expand` or `properties` fields that caused a 400 from the Jira API.
+
+---
+
+## [9.1.0] — 2026-12-18 — Codex hardening pass
+
+### Security
+- **Past-request privacy** (`sources.ts`): reporter comments are excluded from grounding unless they were written by SupportPilot itself; internal notes (jsdPublic false or absent) are never used.
+- **Delimiter escape** (`util.ts`): `escapeDelimiters` now also catches `< /customer_request>` with a space before the slash.
+- **JQL injection** (`sources.ts`): each term is validated at the sink against `/^[A-Za-z0-9-]+$/` and capped at 30 characters before being interpolated into the JQL clause.
+
+### Fixed
+- Rovo 5xx responses no longer silently succeed; the action now throws so the Rovo agent can retry.
+- Duplicate Rovo post guard: `hasCommentWithText` check added to `postApprovedReply` in addition to the atomic token claim.
+- Undo guard (`frontend/index.tsx`): the Undo button is disabled while a triage write is in flight to prevent a double-apply race.
+- `noUserContext` flag propagated correctly from `retrieveSources` to the panel so the "no user context" label appears when Rovo calls the analysis.
+- `analysis.ts`: `reporter.displayName` capped at 40 characters and escaped before entering the prompt.
+
+### Changed
+- `withTimeout` in `util.ts` accepts an optional label for clearer log messages.
+
+---
+
+## [9.0.0] — 2026-12-17 — Granular scopes and real grounding (Lote A)
+
+### Added
+- **Real knowledge-base grounding** (`sources.ts`): the panel now searches the site's own JSM knowledge base (`/rest/servicedeskapi/servicedesk/projectKey:{key}/knowledgebase/article`) and up to 3 similar resolved requests (`POST /rest/api/3/search/jql`). Built-in sample articles are used only when both searches return nothing, and are always labelled as samples.
+- **Internal-note posting** (`jira.ts`, `frontend/index.tsx`): agents can post as an internal note (only agents see it) or as a public reply to the customer. The panel shows two buttons: **Approve and reply to customer** and **Post as internal note**.
+- **Triage write-back** (`jira.ts`, `frontend/index.tsx`): **Apply triage** sets the suggested priority and adds a `supportpilot-<category>` label. It never lowers an existing higher priority. **Undo** reverts both changes.
+- **Rovo atomic token claim** (`actions.ts`, `confirm.ts`): before posting, the action claims the confirmation token in Forge storage (`kvs.set` with `keyPolicy: "FAIL_IF_EXISTS"`, 1-hour TTL). Of several concurrent calls with the same token, only one posts.
+- `storage:app` scope added to `manifest.yml` (required by `@forge/kvs`).
+- Jira read (12 s), comment read (8 s) and comment write (12 s) are individually time-limited; a write timeout reports the outcome as unknown.
+- `keyTerms` extracts up to 4 distinctive terms (acronyms → proper nouns → common words) for the JQL OR query.
+- `SOURCE_TIMEOUT_MS` (4 s) and `RETRIEVAL_BUDGET_MS` (5 s) constants govern parallel source retrieval.
+
+### Changed
+- All Jira API calls migrated from `asApp()` to `asUser()` so searches run with the agent's own permissions. Rovo actions fall back to `asApp()` when no user context is available.
+- `write:jira-work` replaced by granular scopes: `write:comment:jira`, `write:comment.property:jira`, `write:issue:jira`.
+- Granular read scopes added: `read:comment:jira`, `read:comment.property:jira`, `read:group:jira`, `read:project:jira`, `read:project-role:jira`, `read:user:jira`, `read:avatar:jira`, `read:knowledgebase:jira-service-management`.
+- A refusal that also mentions an outage fails closed to manual review instead of the rules fallback.
+- Customer display name sanitised identically in the rules fallback and the LLM prompt.
+- Panel: a failed post keeps the edited draft; re-posting skips a reply already present on the request.
+- Confirmation token refused at its exact expiry millisecond; `extractJson` matches braces correctly; Rovo posts record "Approved in Rovo by @user".
+
+### Deployed
+- `forge deploy -e production --approve MAJOR_VERSION_RULE`; published as version **9.0.0**
+- `forge install --upgrade` required on all existing sites (new `storage:app` scope needs consent)
+- Verified on `supportpilot-mauro.atlassian.net`
+
+---
+
+## [5.0.0] — 2026-12-15 — Race-free Rovo posting (PR #6)
+
+### Changed
+- **Rovo posting is race-free** (`actions.ts`): before posting, the action claims the confirmation token in Forge storage (`kvs.set` with `keyPolicy: "FAIL_IF_EXISTS"`, 1-hour TTL). Of several calls with the same token, even at the same moment, only one posts. A clear Jira failure releases the claim; a Jira timeout keeps it, so a retry cannot duplicate. The "last 100 comments" check stays as a secondary guard.
+- **New scope `storage:app`** (required by `@forge/kvs`): major version bump; existing installations must approve the upgrade with `forge install --upgrade`.
+- Lint runs from a clean install (ESLint config and dev dependencies in `forge/`); CI uses Node 22 and runs lint; `.gitattributes` forces LF line endings.
 
 ### Submitted
-- Devpost status: **SUBMITTED** — editable until 22 December 20:00
+- Devpost status: **SUBMITTED**
 - GitHub repository set to public
 - Installation link in submission: `https://developer.atlassian.com/console/install/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7?product=jira`
-- Description, tagline and Built With tags updated to reflect what the app actually does
-
-### Changed — PR #6, not yet deployed
-- **Rovo posting is race-free** (`actions.ts`): before posting, the action claims the confirmation token in Forge storage (`kvs.set` with `keyPolicy: "FAIL_IF_EXISTS"`, 1-hour TTL). Of several calls with the same token, even at the same moment, only one posts. A clear Jira failure releases the claim; a Jira timeout keeps it, so a retry cannot duplicate. The "last 100 comments" check stays as an extra check.
-- **New scope `storage:app`** (required by `@forge/kvs`): the next deploy is a major version, and sites that already have the app must approve the upgrade.
-- Jira read (12 s), comment read (8 s) and comment write (12 s) are time-limited; a write timeout says the outcome is unknown.
-- A refusal that also mentions an outage fails closed to manual review.
-- Customer display name sanitised the same way in the rules fallback as in the LLM prompt.
-- Panel: a failed post keeps the edited draft; posting again skips a reply that is already on the request.
-- Confirmation token refused at its exact expiry millisecond; `extractJson` matches braces; Rovo posts record "Approved in Rovo by @user".
-- Lint runs from a clean install (ESLint config and dev dependencies in `forge/`); CI uses Node 22 and runs lint; `.gitattributes` forces LF line endings.
 
 ---
 
