@@ -1,6 +1,6 @@
 import { analyseRequest } from "./analysis";
 import { kvs } from "@forge/kvs";
-import { hasCommentWithText, OutcomeUnknownError, postReply } from "./jira";
+import { OutcomeUnknownError, postReply } from "./jira";
 import { issueToken, verifyToken } from "./confirm";
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -55,12 +55,14 @@ export async function analyseIssue(payload: { issueKey?: string }) {
 /**
  * Rovo action "post-approved-reply", in two steps (see confirm.ts).
  * Without a token it never posts: it returns the exact text to show the user
- * and a confirmation token. With a valid token for that same text it posts.
+ * and a confirmation token. With a valid token for that same text and the same
+ * visibility (internal note or reply to the customer) it posts.
  */
 export async function postApprovedReply(
   payload: {
     issueKey?: string;
     body?: string;
+    visibility?: string;
     confirmationToken?: string;
   },
   // Forge passes the invocation context second; principal is the Rovo user.
@@ -69,6 +71,15 @@ export async function postApprovedReply(
   const issueKey = payload.issueKey?.trim().toUpperCase();
   const body = payload.body?.trim();
   if (!issueKey || !body) return { error: "A request key and the reply text are both required." };
+  const visibility = payload.visibility?.trim().toLowerCase();
+  if (visibility !== "internal" && visibility !== "public") {
+    return {
+      posted: false,
+      error:
+        'Say who should see the reply: visibility "internal" (a note only agents see) or "public" (a reply the customer sees).',
+    };
+  }
+  const where = visibility === "internal" ? "an internal note" : "a reply to the customer";
 
   try {
     if (!payload.confirmationToken) {
@@ -76,16 +87,17 @@ export async function postApprovedReply(
         status: "confirmation_required",
         posted: false,
         issueKey,
+        visibility,
         replyToConfirm: body,
-        confirmationToken: issueToken(issueKey, body),
+        confirmationToken: issueToken(issueKey, body, visibility),
         message:
-          "Nothing was posted. Show the user this exact reply and ask them to approve it. " +
-          "Only if they approve, call post-approved-reply again with the same body and this confirmationToken. " +
-          "If they change the text, call it again without a token to get a new one.",
+          `Nothing was posted. Show the user this exact text, say it will be posted as ${where}, and ask them to approve it. ` +
+          "Only if they approve, call post-approved-reply again with the same body, the same visibility and this confirmationToken. " +
+          "If they change the text or the visibility, call it again without a token to get a new one.",
       };
     }
 
-    const check = verifyToken(issueKey, body, payload.confirmationToken);
+    const check = verifyToken(issueKey, body, visibility, payload.confirmationToken);
     if (!check.ok) {
       return {
         status: "refused",
@@ -107,11 +119,12 @@ export async function postApprovedReply(
     if (claim === "taken") return alreadyPosted;
 
     try {
-      // Extra check, not the guarantee: the same text approved again under a
-      // new token is also not posted twice (within the last 100 comments).
-      if (await hasCommentWithText(issueKey, body)) return alreadyPosted;
       // Record who approved in Rovo, like the panel does; no line if Forge gives no user.
-      await postReply(issueKey, body, context?.principal?.accountId, "Approved in Rovo by ");
+      await postReply(issueKey, body, {
+        approverAccountId: context?.principal?.accountId,
+        approvalLabel: "Approved in Rovo by ",
+        visibility,
+      });
     } catch (e) {
       // Jira clearly did not post: release the claim so the user can try again.
       // If we can't tell whether Jira saved it, keep the claim: a retry with
@@ -122,7 +135,8 @@ export async function postApprovedReply(
     return {
       status: "posted",
       posted: true,
-      message: `The approved reply was posted on ${issueKey}.`,
+      visibility,
+      message: `The approved text was posted on ${issueKey} as ${where}.`,
     };
   } catch (e) {
     return { posted: false, error: errorMessage(e) };

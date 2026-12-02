@@ -14,6 +14,7 @@ vi.mock("@forge/api", () => ({
   },
   route: (strings: TemplateStringsArray, ...values: unknown[]) =>
     String.raw({ raw: strings }, ...values),
+  NeedsAuthenticationError: class NeedsAuthenticationError extends Error {},
 }));
 
 import { analyseRequest } from "./analysis";
@@ -210,6 +211,17 @@ describe("grounding — order of sources", () => {
   it("keeps request text out of the JQL: only letters and digits are searched", () => {
     expect(keyTerms('Refund "now" OR project = X', "")).toEqual(["refund", "project"]);
   });
+
+  it("picks VPN, Cisco and AnyConnect from a VPN disconnection request", () => {
+    const summary = "VPN keeps disconnecting when working from home";
+    const desc =
+      "Hi, since Monday my Cisco AnyConnect VPN drops every 10 minutes when I work from home, " +
+      "and it is very slow when it is connected. I have a client call this afternoon. What can I try?";
+    const terms = keyTerms(summary, desc);
+    expect(terms).toContain("vpn");
+    expect(terms).toContain("cisco");
+    expect(terms).toContain("anyconnect");
+  });
 });
 
 describe("visibility of posted comments", () => {
@@ -282,7 +294,7 @@ describe("triage write-back", () => {
     expect(puts()[1].update).toEqual({ labels: [{ remove: "supportpilot-billing" }] });
   });
 
-  it("never lowers the priority", async () => {
+  it("never lowers the priority — priorityId differs from suggestedPriorityId", async () => {
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).includes("/editmeta")) return { ok: true, json: async () => editmeta };
       return { ok: true, json: async () => issueWith("1", "Critical", []) };
@@ -290,11 +302,48 @@ describe("triage write-back", () => {
 
     const change = await applyTriage("IT-1", "high", "network");
     expect(change.priorityKept).toBe(true);
-    // priority is the current (kept) priority, not the suggestion
     expect(change.priority).toBe("Critical");
-    // No priority field in the PUT body when kept
+    // high → "High" (id=2); current is Critical (id=1) — kept because higher.
+    // suggestedPriorityId (2) ≠ priorityId (1): panel shows "kept at Critical (suggested High)"
+    expect(change.priorityId).toBe("1");
+    expect(change.suggestedPriorityId).toBe("2");
     const put = puts()[0];
     expect(put.fields).toBeUndefined();
+  });
+
+  it("keeps priority when suggestion equals current (suggestedPriorityId === priorityId)", async () => {
+    mocks.requestJira.mockImplementation(async (url: string) => {
+      if (String(url).includes("/editmeta")) return { ok: true, json: async () => editmeta };
+      return { ok: true, json: async () => issueWith("2", "High", []) };
+    });
+    // urgency high → name match "High" (id=2) = current → kept
+    const change = await applyTriage("IT-1", "high", "network");
+    expect(change.priorityKept).toBe(true);
+    expect(change.priority).toBe("High");
+    // suggestedPriorityId === priorityId: panel shows "Priority already High"
+    expect(change.suggestedPriorityId).toBe("2");
+    expect(change.priorityId).toBe("2");
+    expect(puts()[0].fields).toBeUndefined();
+  });
+
+  it("maps urgency to priority by name on a 7-value scheme", async () => {
+    const sevenPriorities = [
+      { id: "1", name: "Critical" },
+      { id: "2", name: "Highest" },
+      { id: "3", name: "High" },
+      { id: "4", name: "Medium" },
+      { id: "5", name: "Low" },
+      { id: "6", name: "Lowest" },
+      { id: "7", name: "Informational" },
+    ];
+    const editmeta7 = { fields: { priority: { allowedValues: sevenPriorities } } };
+    mocks.requestJira.mockImplementation(async (url: string) => {
+      if (String(url).includes("/editmeta")) return { ok: true, json: async () => editmeta7 };
+      return { ok: true, json: async () => issueWith("4", "Medium", []) };
+    });
+    const change = await applyTriage("IT-1", "high", "network");
+    expect(change.priorityId).toBe("3"); // name match: "High"
+    expect(change.priority).toBe("High");
   });
 
   it("undo leaves a label that was already there", async () => {
@@ -316,6 +365,8 @@ describe("triage write-back", () => {
         priorityId: "2",
         previousPriority: "Low",
         previousPriorityId: "4",
+        suggestedPriorityId: "2",
+        suggestedPriority: "High",
         label: "vip",
         labelAdded: true,
         priorityKept: false,

@@ -12,7 +12,7 @@
  * retrieval always finishes within RETRIEVAL_BUDGET_MS. A source that fails or
  * is too slow is skipped; the next one is used.
  */
-import api, { route } from "@forge/api";
+import api, { route, NeedsAuthenticationError } from "@forge/api";
 import { KB_ARTICLES, tokens } from "./ai";
 import { adfToText, type AdfNode } from "./jira";
 import { withTimeout } from "./util";
@@ -57,16 +57,51 @@ const JQL_STOP = new Set([
   "please", "help", "issue", "problem", "since", "keeps", "working", "today",
   "getting", "still", "when", "after", "been", "have", "with", "from", "that",
   "this", "they", "them", "their", "there", "about", "would", "could", "should",
+  "home", "every", "minutes", "very", "afternoon", "call", "client", "connected", "try",
+  // JQL operators and common English words that happen to be short and uppercase
+  "or", "and", "not", "in", "is", "it", "hi", "my", "me", "we", "do",
 ]);
 
-/** Up to 4 distinctive words from the request, letters only (safe in JQL). */
+/**
+ * Up to 4 distinctive terms from the request, safe for JQL text ~ queries.
+ * Priority order:
+ *  1. Uppercase acronyms of 2–3 letters (VPN, SSO, MFA) — lowercased for JQL.
+ *  2. Capitalised proper nouns / product names (Cisco, AnyConnect, Outlook).
+ *  3. Lowercase words of 4+ letters not in the stop-list.
+ * Summary words are preferred over description words within each tier.
+ */
 export function keyTerms(summary: string, text: string): string[] {
-  const seen = new Set<string>();
-  for (const w of [...tokens(summary), ...tokens(text)]) {
-    if (w.length >= 4 && !/^\d+$/.test(w) && !JQL_STOP.has(w)) seen.add(w);
-    if (seen.size === 4) break;
+  const rawTokens = (s: string) => s.match(/[A-Za-z][A-Za-z0-9]*/g) ?? [];
+
+  const acronyms = new Set<string>();
+  const proper = new Set<string>();
+  const common = new Set<string>();
+
+  for (const src of [summary, text]) {
+    for (const w of rawTokens(src)) {
+      const lc = w.toLowerCase();
+      if (JQL_STOP.has(lc)) continue;
+      if (/^[A-Z0-9]{2,3}$/.test(w)) {
+        // 2–3 char uppercase acronym (VPN, MFA, SSO)
+        acronyms.add(lc);
+      } else if (/^[A-Z][a-z]{2,}/.test(w) && w.length >= 4) {
+        // Capitalised word of 4+ chars (Cisco, AnyConnect, Outlook)
+        proper.add(lc);
+      } else if (w.length >= 4 && !/^\d+$/.test(w)) {
+        common.add(lc);
+      }
+    }
   }
-  return [...seen];
+
+  const result: string[] = [];
+  for (const pool of [acronyms, proper, common]) {
+    for (const term of pool) {
+      if (result.length === 4) break;
+      if (!result.includes(term)) result.push(term);
+    }
+    if (result.length === 4) break;
+  }
+  return result;
 }
 
 interface KbArticleDto {
@@ -89,13 +124,13 @@ export async function searchKnowledgeBase(
   projectKey: string,
 ): Promise<Source[]> {
   if (!query.trim() || !projectKey) return [];
-  let requester: typeof api.asApp;
+  let requester: ReturnType<typeof api.asUser>;
   try {
-    requester = api.asUser;
+    requester = api.asUser();
   } catch {
     return []; // no user context (Rovo)
   }
-  const res = await requester()
+  const res = await requester
     .requestJira(
       route`/rest/servicedeskapi/servicedesk/projectKey:${projectKey}/knowledgebase/article?query=${query}&highlight=true&limit=${String(MAX_KB)}`,
       { headers: { Accept: "application/json", "X-ExperimentalApi": "opt-in" } },
@@ -135,15 +170,16 @@ export async function searchPastRequests(issueKey: string, terms: string[]): Pro
   if (!/^[A-Z][A-Z0-9_]*$/.test(project) || terms.length === 0) return [];
   const termClause = terms.map((t) => `text ~ "${t}"`).join(" OR ");
   const jql =
-    `project = "${project}" AND statusCategory = Done AND key != "${issueKey}" ` +
+    `project = "${project}" AND statusCategory in (Done) AND key != "${issueKey}" ` +
     `AND (${termClause}) ORDER BY updated DESC`;
-  let requester: typeof api.asApp;
+  console.log(`Past requests JQL: ${jql}`);
+  let requester: ReturnType<typeof api.asUser>;
   try {
-    requester = api.asUser;
+    requester = api.asUser();
   } catch {
     return [];
   }
-  const res = await requester().requestJira(route`/rest/api/3/search/jql`, {
+  const res = await requester.requestJira(route`/rest/api/3/search/jql`, {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({ jql, fields: ["summary", "comment"], maxResults: 10 }),
@@ -181,6 +217,8 @@ const settle = async (p: Promise<Source[]>, what: string): Promise<Source[]> => 
   try {
     return await withTimeout(p, SOURCE_TIMEOUT_MS, `${what} took too long`);
   } catch (e) {
+    // Let the Forge consent error propagate so the platform can show "Allow access".
+    if (e instanceof NeedsAuthenticationError) throw e;
     console.warn(`Source skipped (${what}):`, e instanceof Error ? e.message : String(e));
     return [];
   }

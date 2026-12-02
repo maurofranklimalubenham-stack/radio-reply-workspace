@@ -29,14 +29,42 @@ export interface IssueResponse {
   };
 }
 
-export async function fetchIssue(issueKey: string): Promise<IssueResponse> {
-  let requester: typeof api.asApp;
+// ---------------------------------------------------------------------------
+// Auth helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Returns a requester for READ operations (fetchIssue, comment listing,
+ * editmeta, KB search). Uses asUser() so the agent only sees what they have
+ * permission to see. Falls back to asApp() ONLY when there is no user context
+ * (e.g. the Rovo agent path). On 401/403 from asUser(), does NOT fall back —
+ * the agent lacks permission, which is the correct behaviour.
+ */
+async function readAs() {
   try {
-    requester = api.asUser;
+    return api.asUser();
   } catch {
-    requester = api.asApp;
+    // No user context (Rovo): fall back to app identity for reads.
+    return api.asApp();
   }
-  const res = await requester().requestJira(
+}
+
+/**
+ * Returns a requester for WRITE operations (posting comments, internal notes,
+ * editing priority and labels). Always uses asApp() so replies are authored
+ * by "SupportPilot AI" and not by the agent's personal account.
+ */
+function writeAs() {
+  return api.asApp();
+}
+
+// ---------------------------------------------------------------------------
+// Issue fetch
+// ---------------------------------------------------------------------------
+
+export async function fetchIssue(issueKey: string): Promise<IssueResponse> {
+  const requester = await readAs();
+  const res = await requester.requestJira(
     route`/rest/api/3/issue/${issueKey}?fields=summary,description,comment,reporter,priority,labels`,
   );
   if (!res.ok) throw new Error(`Could not read ${issueKey} (Jira API ${res.status}).`);
@@ -72,6 +100,10 @@ export function analyseIssueFromData(
   );
   return { ...result, issueKey: issue.key };
 }
+
+// ---------------------------------------------------------------------------
+// ADF builder
+// ---------------------------------------------------------------------------
 
 /**
  * Builds the ADF comment body. When the approving agent's accountId is known,
@@ -143,20 +175,17 @@ function replyText(body: AdfNode): string {
  * (whitespace-insensitive, ignoring the approval line). Used to stop the same
  * approved reply being posted twice, for example by replaying a Rovo
  * confirmation token.
+ *
+ * READ: uses readAs() — agent sees only what they have permission to see.
  */
 export async function hasCommentWithText(
   issueKey: string,
   text: string,
   visibility?: Visibility,
 ): Promise<boolean> {
-  let requester: typeof api.asApp;
-  try {
-    requester = api.asUser;
-  } catch {
-    requester = api.asApp;
-  }
+  const requester = await readAs();
   const res = await withTimeout(
-    requester().requestJira(
+    requester.requestJira(
       route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=100&expand=properties`,
     ),
     COMMENT_READ_TIMEOUT_MS,
@@ -186,6 +215,10 @@ export interface PostOptions {
   visibility?: Visibility;
 }
 
+/**
+ * Posts a comment or internal note.
+ * WRITE: always uses asApp() so the reply is authored by "SupportPilot AI".
+ */
 export async function postReply(
   issueKey: string,
   body: string,
@@ -198,14 +231,8 @@ export async function postReply(
       `The reply is too long (${text.length} characters; the limit is ${MAX_REPLY_CHARS}).`,
     );
   }
-  let requester: typeof api.asApp;
-  try {
-    requester = api.asUser;
-  } catch {
-    requester = api.asApp;
-  }
   const res = await withTimeout(
-    requester().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
+    writeAs().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -242,17 +269,21 @@ export function triageLabel(category: TriageCategory): string {
 }
 
 export interface TriageChange {
-  /** Priority name that was set. */
+  /** Priority name that was set (or kept). */
   priority: string;
-  /** Priority ID that was set (used for undo). */
+  /** Priority ID that was set (or kept; used for undo). */
   priorityId: string;
   /** Priority name before apply (null if unknown). */
   previousPriority: string | null;
   /** Priority ID before apply (null if unknown; undo uses ID, not name). */
   previousPriorityId: string | null;
+  /** ID of the priority that was suggested (may differ from priorityId when kept). */
+  suggestedPriorityId: string | null;
+  /** Name of the priority that was suggested (for the panel message). */
+  suggestedPriority: string | null;
   label: string;
   labelAdded: boolean;
-  /** True when apply kept the current priority because it was already higher. */
+  /** True when apply kept the current priority because it was already at or above the suggestion. */
   priorityKept: boolean;
   /** Actual state read back from Jira after the write. */
   actualPriority: string | null;
@@ -263,16 +294,12 @@ interface JiraPriority { id: string; name: string; }
 /**
  * Returns the allowed priorities for the issue, ordered from highest to lowest
  * (Jira returns them in that order from editmeta).
+ * READ: uses readAs().
  */
 async function fetchAllowedPriorities(issueKey: string): Promise<JiraPriority[]> {
-  let requester: typeof api.asApp;
-  try {
-    requester = api.asUser;
-  } catch {
-    requester = api.asApp;
-  }
+  const requester = await readAs();
   const res = await withTimeout(
-    requester().requestJira(
+    requester.requestJira(
       route`/rest/api/3/issue/${issueKey}/editmeta`,
       { headers: { Accept: "application/json" } },
     ),
@@ -286,27 +313,41 @@ async function fetchAllowedPriorities(issueKey: string): Promise<JiraPriority[]>
   return data.fields?.priority?.allowedValues ?? [];
 }
 
-/** Maps our urgency to the best available priority by rank (highest = index 0). */
+/**
+ * Maps our urgency to the best available Jira priority.
+ * Strategy: name-match first (case-insensitive), rank-based fallback.
+ * urgent → Critical > Highest > top
+ * high   → High > second
+ * medium → Medium > middle
+ * low    → Low > bottom
+ */
 function pickPriority(
   urgency: AnalysisResult["urgency"],
   allowed: JiraPriority[],
 ): JiraPriority | null {
   if (allowed.length === 0) return null;
-  // Rank: urgent → top, high → 25%, medium → 50%, low → bottom.
+  const NAME_MAP: Record<AnalysisResult["urgency"], string[]> = {
+    urgent: ["critical", "highest"],
+    high:   ["high"],
+    medium: ["medium"],
+    low:    ["low"],
+  };
+  const candidates = NAME_MAP[urgency];
+  const byName = allowed.find((p) => candidates.includes(p.name.toLowerCase()));
+  if (byName) return byName;
+  // Rank fallback: urgent → top, high → 25%, medium → 50%, low → bottom.
   const rank = { urgent: 0, high: 0.25, medium: 0.5, low: 1 }[urgency];
   const idx = Math.min(allowed.length - 1, Math.round(rank * (allowed.length - 1)));
   return allowed[idx] ?? null;
 }
 
+/**
+ * Edits an issue's fields/labels.
+ * WRITE: always uses asApp().
+ */
 async function editIssue(issueKey: string, body: unknown, what: string): Promise<void> {
-  let requester: typeof api.asApp;
-  try {
-    requester = api.asUser;
-  } catch {
-    requester = api.asApp;
-  }
   const res = await withTimeout(
-    requester().requestJira(route`/rest/api/3/issue/${issueKey}`, {
+    writeAs().requestJira(route`/rest/api/3/issue/${issueKey}`, {
       method: "PUT",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -317,11 +358,11 @@ async function editIssue(issueKey: string, body: unknown, what: string): Promise
   if (!res.ok) throw new Error(`Could not ${what} on ${issueKey} (Jira API ${res.status}).`);
 }
 
-/** Reads the current priority name from Jira (for read-back after write). */
+/** Reads the current priority name from Jira (for read-back after write). READ: uses readAs(). */
 async function readPriority(issueKey: string): Promise<string | null> {
   try {
     const issue = await withTimeout(
-      fetchIssue(issueKey), // already uses asUser with fallback
+      fetchIssue(issueKey),
       COMMENT_READ_TIMEOUT_MS,
       `Jira took too long to read back ${issueKey}.`,
     );
@@ -350,10 +391,11 @@ export async function applyTriage(
   const suggested = pickPriority(urgency, allowed);
 
   // Never lower the priority: if the current priority is already higher (lower index), keep it.
+  // Equal index (same priority) also counts as "kept" — no write needed for the priority field.
   const currentIdx = allowed.findIndex((p) => p.id === currentId);
   const suggestedIdx = suggested ? allowed.findIndex((p) => p.id === suggested.id) : -1;
   const keepCurrent =
-    currentIdx !== -1 && suggestedIdx !== -1 && currentIdx < suggestedIdx;
+    currentIdx !== -1 && suggestedIdx !== -1 && currentIdx <= suggestedIdx;
 
   const target = keepCurrent ? { id: currentId!, name: currentName! } : (suggested ?? { id: "", name: urgency });
 
@@ -372,6 +414,8 @@ export async function applyTriage(
     priorityId: target.id,
     previousPriority: currentName,
     previousPriorityId: currentId,
+    suggestedPriorityId: suggested?.id ?? null,
+    suggestedPriority: suggested?.name ?? null,
     label,
     labelAdded,
     priorityKept: keepCurrent,
@@ -379,7 +423,7 @@ export async function applyTriage(
   };
 }
 
-/** Restores the previous priority by ID and removes the label this app added. */
+/** Restores the previous priority by ID and removes the label this app added. WRITE: asApp(). */
 export async function undoTriage(issueKey: string, change: TriageChange): Promise<TriageChange> {
   if (!change.label.startsWith("supportpilot-")) throw new Error("Not a SupportPilot label.");
   const updateBody: Record<string, unknown> = {};

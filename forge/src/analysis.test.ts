@@ -24,6 +24,12 @@ vi.mock("@forge/api", () => ({
     String.raw({ raw: strings }, ...values),
 }));
 
+// Separate mock factory used by the auth-helper tests below.
+const authMocks = vi.hoisted(() => ({
+  asAppRequestJira: vi.fn(),
+  asUserRequestJira: vi.fn(),
+}));
+
 import {
   analyseRequest,
   extractJson,
@@ -440,5 +446,56 @@ describe("hardening — reply body", () => {
   it("refuses a reply over Jira's comment limit without calling Jira", async () => {
     await expect(postReply("IT-1", "x".repeat(40_000))).rejects.toThrow("too long");
     expect(mocks.requestJira).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Auth helper: readAs / writeAs routing
+// ---------------------------------------------------------------------------
+describe("auth routing — readAs falls back to asApp when there is no user context", () => {
+  it("uses asApp when asUser() throws (Rovo / no-user-context path)", async () => {
+    // Simulate no user context: asUser throws, asApp succeeds.
+    // The shared mock has both pointing to mocks.requestJira; we verify the
+    // call still goes through (i.e. readAs() does not propagate the throw).
+    // We test this by making asUser throw and confirming fetchIssue resolves.
+    vi.spyOn(
+      (await import("@forge/api")).default,
+      "asUser",
+    ).mockImplementation(() => { throw new Error("No user context"); });
+
+    mocks.requestJira.mockResolvedValue({ ok: true, json: async () => fakeIssue() });
+    // Should not throw — falls back to asApp.
+    const result = await (await import("./jira")).fetchIssue("IT-1");
+    expect(result.key).toBe("IT-1");
+    expect(mocks.requestJira).toHaveBeenCalled();
+  });
+});
+
+describe("auth routing — readAs does NOT fall back on 403 from asUser", () => {
+  it("throws when asUser returns 403, without falling back", async () => {
+    // asUser returns 403; the function must throw, not silently succeed.
+    mocks.requestJira.mockResolvedValue({ ok: false, status: 403 });
+    const { fetchIssue: fi } = await import("./jira");
+    await expect(fi("IT-1")).rejects.toThrow("403");
+    // Only one requestJira call — no retry via asApp.
+    expect(mocks.requestJira).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("auth routing — writes always use asApp", () => {
+  it("postReply resolves when asApp succeeds (asUser is never the write path)", async () => {
+    // In the shared mock both asApp and asUser point to mocks.requestJira.
+    // What matters is that postReply does NOT call asUser() — we verify this
+    // by making asUser throw and confirming postReply still succeeds.
+    vi.spyOn(
+      (await import("@forge/api")).default,
+      "asUser",
+    ).mockImplementation(() => { throw new Error("Should not be called for writes"); });
+
+    mocks.requestJira.mockResolvedValue({ ok: true });
+    const { postReply: pr } = await import("./jira");
+    // Must not throw even though asUser would throw.
+    await expect(pr("IT-1", "Hello.")).resolves.toBeUndefined();
+    expect(mocks.requestJira).toHaveBeenCalled();
   });
 });

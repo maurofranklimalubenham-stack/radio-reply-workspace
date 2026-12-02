@@ -34,7 +34,7 @@ const REPLY = "Thanks for waiting. We refunded the duplicate charge.";
 const posted: unknown[] = [];
 const postCalls = () =>
   mocks.requestJira.mock.calls.filter(
-    ([, init]: [unknown, { method?: string } | undefined]) => init?.method === "POST",
+    (call: unknown[]) => (call[1] as { method?: string } | undefined)?.method === "POST",
   );
 
 function resetKvs() {

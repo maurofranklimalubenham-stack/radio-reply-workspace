@@ -50,6 +50,8 @@ interface TriageChange {
   priorityId: string;
   previousPriority: string | null;
   previousPriorityId: string | null;
+  suggestedPriorityId: string | null;
+  suggestedPriority?: string | null;
   label: string;
   labelAdded: boolean;
   priorityKept: boolean;
@@ -66,7 +68,8 @@ type Phase =
 type Triage =
   | { status: "idle"; error?: string }
   | { status: "working" }
-  | { status: "applied"; change: TriageChange; error?: string };
+  | { status: "applied"; change: TriageChange; error?: string }
+  | { status: "undone"; change: TriageChange };
 
 const URGENCY: Record<Priority, "success" | "default" | "moved" | "removed"> = {
   low: "success",
@@ -150,7 +153,7 @@ const App = () => {
     setTriage({ status: "working" });
     try {
       const res = (await invoke("undoTriage", change)) as { ok: boolean; change: TriageChange };
-      setTriage({ status: "applied", change: res.change });
+      setTriage({ status: "undone", change: res.change });
     } catch (e) {
       setTriage({ status: "applied", change, error: message(e) });
     }
@@ -219,20 +222,41 @@ const App = () => {
             </Inline>
           )}
           {triage.status === "working" && <Spinner size="small" label="Updating the request" />}
-          {triage.status === "applied" && (
-            <Inline space="space.100" alignBlock="center" shouldWrap>
+          {triage.status === "applied" && (() => {
+              const c = triage.change;
+              const priorityChanged = !c.priorityKept;
+              // "already" only when the kept priority IS the suggestion (same ID).
+              const alreadyAtSuggested =
+                c.priorityKept && c.suggestedPriorityId === c.priorityId;
+              const msg = priorityChanged
+                ? `Priority set to ${c.actualPriority ?? c.priority}${
+                    c.previousPriority ? ` (was ${c.previousPriority})` : ""
+                  }. Label ${c.label} ${c.labelAdded ? "added" : "was already there"}.`
+                : alreadyAtSuggested
+                  ? `Priority already ${c.actualPriority ?? c.priority}. Label ${c.label} ${c.labelAdded ? "added" : "was already there"}.`
+                  : `Priority kept at ${c.actualPriority ?? c.previousPriority} (suggested ${c.suggestedPriority ?? "lower"} — not lowered). Label ${c.label} ${c.labelAdded ? "added" : "was already there"}.`;
+              const showUndo = priorityChanged || c.labelAdded;
+              return (
+                <Inline space="space.100" alignBlock="center" shouldWrap>
+                  <Text>{msg}</Text>
+                  {showUndo && (
+                    <Button appearance="subtle" onClick={() => undo(c)}>
+                      Undo
+                    </Button>
+                  )}
+                </Inline>
+              );
+            })()}
+          {triage.status === "undone" && (
+            <Inline space="space.100" alignBlock="center">
               <Text>
-                {triage.change.priorityKept
-                  ? `Priority kept at ${triage.change.actualPriority ?? triage.change.previousPriority} (suggested ${triage.change.priority} — not lowered). Label ${triage.change.label} ${triage.change.labelAdded ? "added" : "was already there"}.`
-                  : `Priority set to ${triage.change.actualPriority ?? triage.change.priority}${
-                      triage.change.previousPriority ? ` (was ${triage.change.previousPriority})` : ""
-                    }. Label ${triage.change.label} ${triage.change.labelAdded ? "added" : "was already there"}.`}
+                {`Triage undone: priority ${
+                  triage.change.actualPriority ?? triage.change.previousPriority ?? "restored"
+                }${
+                  triage.change.labelAdded ? `, label ${triage.change.label} removed` : ""
+                }.`}
               </Text>
-              {!triage.change.priorityKept && (
-                <Button appearance="subtle" onClick={() => undo(triage.change)}>
-                  Undo
-                </Button>
-              )}
+              <Button onClick={() => apply(result)}>Apply triage</Button>
             </Inline>
           )}
           {"error" in triage && triage.error && (
