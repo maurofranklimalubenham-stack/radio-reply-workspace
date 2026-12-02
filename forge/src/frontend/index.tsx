@@ -42,6 +42,7 @@ interface Analysis {
   citations: Citation[];
   flags?: string[];
   grounding?: "real" | "sample";
+  noUserContext?: boolean;
   category?: string;
 }
 
@@ -56,6 +57,7 @@ interface TriageChange {
   labelAdded: boolean;
   priorityKept: boolean;
   actualPriority: string | null;
+  priorityChangedByOther?: string;
 }
 
 type Phase =
@@ -247,18 +249,19 @@ const App = () => {
                 </Inline>
               );
             })()}
-          {triage.status === "undone" && (
-            <Inline space="space.100" alignBlock="center">
-              <Text>
-                {`Triage undone: priority ${
-                  triage.change.actualPriority ?? triage.change.previousPriority ?? "restored"
-                }${
-                  triage.change.labelAdded ? `, label ${triage.change.label} removed` : ""
-                }.`}
-              </Text>
-              <Button onClick={() => apply(result)}>Apply triage</Button>
-            </Inline>
-          )}
+          {triage.status === "undone" && (() => {
+            const c = triage.change;
+            const priorityMsg = c.priorityChangedByOther
+              ? `Priority was changed by someone else after triage. Left as ${c.priorityChangedByOther}.`
+              : `Priority ${c.actualPriority ?? c.previousPriority ?? "restored"}.`;
+            const labelMsg = c.labelAdded ? ` Label ${c.label} removed.` : "";
+            return (
+              <Inline space="space.100" alignBlock="center">
+                <Text>{`Triage undone: ${priorityMsg}${labelMsg}`}</Text>
+                <Button onClick={() => apply(result)}>Apply triage</Button>
+              </Inline>
+            );
+          })()}
           {"error" in triage && triage.error && (
             <SectionMessage appearance="error">
               <Text>{triage.error}</Text>
@@ -303,12 +306,19 @@ const App = () => {
             </Text>
           );
         })}
-        {usesSamples ? (
+        {usesSamples && !result.noUserContext ? (
           <Text>
             <Em>
               No matching article or past request was found on this site, so these sources come from
               a built-in sample knowledge base. Check details such as refund windows against your
               own policies before approving.
+            </Em>
+          </Text>
+        ) : result.noUserContext ? (
+          <Text>
+            <Em>
+              Site sources unavailable in this context; sample articles used. Check details against
+              your own policies before approving.
             </Em>
           </Text>
         ) : (

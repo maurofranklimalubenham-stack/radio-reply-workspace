@@ -1,6 +1,6 @@
 import { analyseRequest } from "./analysis";
 import { kvs } from "@forge/kvs";
-import { OutcomeUnknownError, postReply } from "./jira";
+import { OutcomeUnknownError, postReply, hasCommentWithText, type Visibility } from "./jira";
 import { issueToken, verifyToken } from "./confirm";
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -14,11 +14,16 @@ const claimKey = (token: string) => `posted:${token.trim().split(".")[1]}`;
  * race only one succeeds. The claim outlives the token (15 minutes), so an
  * expired token is refused before its claim disappears.
  *
- * The docs don't name the error a refused write throws, so a failed write is
- * checked by reading the key back: present means taken; absent means a real
- * storage error, which is rethrown and nothing is posted.
+ * Returns:
+ *  - "claimed": this call owns the token.
+ *  - "taken": another call already claimed it.
+ *  - "unknown": the KVS write threw and we cannot tell if the key exists
+ *    (storage error, not a key conflict). Nothing should be posted.
  */
-async function claimToken(token: string, issueKey: string): Promise<"claimed" | "taken"> {
+async function claimToken(
+  token: string,
+  issueKey: string,
+): Promise<"claimed" | "taken" | "unknown"> {
   const key = claimKey(token);
   try {
     await kvs.set(
@@ -28,8 +33,12 @@ async function claimToken(token: string, issueKey: string): Promise<"claimed" | 
     );
     return "claimed";
   } catch (e) {
-    if ((await kvs.get(key)) !== undefined) return "taken";
-    throw new Error(`Could not record the approval, so nothing was posted. ${errorMessage(e)}`);
+    const existing = await kvs.get(key);
+    if (existing !== undefined) return "taken";
+    // KVS threw for a reason other than key conflict: we cannot tell whether
+    // the write succeeded. Return "unknown" so the caller can surface this.
+    console.warn("claimToken: KVS error (not a key conflict):", errorMessage(e));
+    return "unknown";
   }
 }
 
@@ -117,19 +126,38 @@ export async function postApprovedReply(
     // moment, only one gets past this line.
     const claim = await claimToken(payload.confirmationToken, issueKey);
     if (claim === "taken") return alreadyPosted;
+    if (claim === "unknown") {
+      return {
+        status: "approval_status_unknown",
+        posted: false,
+        error:
+          "The approval status is unknown due to a storage error. " +
+          `Check ${issueKey} before retrying to avoid a duplicate.`,
+      };
+    }
+
+    // Visibility-aware duplicate check: two different tokens cannot post the
+    // same text with the same visibility twice.
+    const duplicate = await hasCommentWithText(issueKey, body, visibility as Visibility);
+    if (duplicate) return alreadyPosted;
 
     try {
       // Record who approved in Rovo, like the panel does; no line if Forge gives no user.
       await postReply(issueKey, body, {
         approverAccountId: context?.principal?.accountId,
         approvalLabel: "Approved in Rovo by ",
-        visibility,
+        visibility: visibility as Visibility,
       });
     } catch (e) {
-      // Jira clearly did not post: release the claim so the user can try again.
-      // If we can't tell whether Jira saved it, keep the claim: a retry with
-      // this token must not risk a duplicate.
-      if (!(e instanceof OutcomeUnknownError)) await releaseToken(payload.confirmationToken);
+      // On a definite 4xx failure Jira clearly did not post: release the claim
+      // so the user can try again with the same token.
+      // On 5xx, timeout or network error the outcome is unknown: KEEP the claim
+      // so a retry cannot risk a duplicate.
+      if (!(e instanceof OutcomeUnknownError)) {
+        const msg = errorMessage(e);
+        const isDefiniteFailure = /\b4\d{2}\b/.test(msg);
+        if (isDefiniteFailure) await releaseToken(payload.confirmationToken);
+      }
       throw e;
     }
     return {

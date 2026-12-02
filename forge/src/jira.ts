@@ -1,4 +1,4 @@
-import api, { route } from "@forge/api";
+import api, { route, NeedsAuthenticationError } from "@forge/api";
 import { analyse } from "./ai";
 import type { AnalysisResult, GroundingSource } from "./ai";
 import { withTimeout } from "./util";
@@ -287,6 +287,11 @@ export interface TriageChange {
   priorityKept: boolean;
   /** Actual state read back from Jira after the write. */
   actualPriority: string | null;
+  /**
+   * Set by undoTriage when the priority was changed by someone else after triage.
+   * Contains the name of the priority that was found (and left unchanged).
+   */
+  priorityChangedByOther?: string;
 }
 
 interface JiraPriority { id: string; name: string; }
@@ -358,17 +363,19 @@ async function editIssue(issueKey: string, body: unknown, what: string): Promise
   if (!res.ok) throw new Error(`Could not ${what} on ${issueKey} (Jira API ${res.status}).`);
 }
 
-/** Reads the current priority name from Jira (for read-back after write). READ: uses readAs(). */
-async function readPriority(issueKey: string): Promise<string | null> {
+/** Reads the current priority name and ID from Jira (for read-back after write). READ: uses readAs(). */
+async function readPriority(issueKey: string): Promise<{ name: string | null; id: string | null }> {
   try {
     const issue = await withTimeout(
       fetchIssue(issueKey),
       COMMENT_READ_TIMEOUT_MS,
       `Jira took too long to read back ${issueKey}.`,
     );
-    return issue.fields.priority?.name ?? null;
-  } catch {
-    return null;
+    const p = issue.fields.priority as { name?: string; id?: string } | null | undefined;
+    return { name: p?.name ?? null, id: p?.id ?? null };
+  } catch (e) {
+    if (e instanceof NeedsAuthenticationError) throw e;
+    return { name: null, id: null };
   }
 }
 
@@ -419,15 +426,29 @@ export async function applyTriage(
     label,
     labelAdded,
     priorityKept: keepCurrent,
-    actualPriority,
+    actualPriority: actualPriority.name,
   };
 }
 
 /** Restores the previous priority by ID and removes the label this app added. WRITE: asApp(). */
 export async function undoTriage(issueKey: string, change: TriageChange): Promise<TriageChange> {
   if (!change.label.startsWith("supportpilot-")) throw new Error("Not a SupportPilot label.");
+
+  // Read the current priority before touching anything.
+  const current = await readPriority(issueKey);
+  const priorityChangedByOther =
+    change.priorityId &&
+    current.id !== null &&
+    current.id !== change.priorityId;
+
   const updateBody: Record<string, unknown> = {};
-  if (change.previousPriorityId) {
+  if (priorityChangedByOther) {
+    // Someone else changed the priority after triage: leave it alone.
+    console.warn(
+      `undoTriage: priority on ${issueKey} is now ${current.name} (id ${current.id}), ` +
+      `not the one SupportPilot set (id ${change.priorityId}). Priority left as-is.`,
+    );
+  } else if (change.previousPriorityId) {
     updateBody.fields = { priority: { id: change.previousPriorityId } };
   }
   if (change.labelAdded) {
@@ -436,6 +457,10 @@ export async function undoTriage(issueKey: string, change: TriageChange): Promis
   if (Object.keys(updateBody).length > 0) {
     await editIssue(issueKey, updateBody, "undo the triage");
   }
-  const actualPriority = await readPriority(issueKey);
-  return { ...change, actualPriority };
+  const after = await readPriority(issueKey);
+  return {
+    ...change,
+    actualPriority: after.name,
+    priorityChangedByOther: priorityChangedByOther ? current.name : undefined,
+  } as TriageChange & { priorityChangedByOther?: string };
 }

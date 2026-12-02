@@ -29,6 +29,8 @@ export interface AnalysisResult {
   flags?: string[];
   /** "real": grounded in the site's knowledge base or past requests; "sample": built-in examples only. */
   grounding?: "real" | "sample";
+  /** True when real searches were skipped because there was no user context (Rovo path). */
+  noUserContext?: boolean;
   /** Fixed category for the triage label: access | billing | network | hardware | software | account | request | other. */
   category?: string;
 }

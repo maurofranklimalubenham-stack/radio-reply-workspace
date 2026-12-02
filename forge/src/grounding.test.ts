@@ -19,7 +19,7 @@ vi.mock("@forge/api", () => ({
 
 import { analyseRequest } from "./analysis";
 import { applyTriage, hasCommentWithText, postReply, undoTriage } from "./jira";
-import { keyTerms, RETRIEVAL_BUDGET_MS, SOURCE_TIMEOUT_MS } from "./sources";
+import { keyTerms, RETRIEVAL_BUDGET_MS, SOURCE_TIMEOUT_MS, searchPastRequests } from "./sources";
 
 const adf = (text: string) => ({
   type: "doc",
@@ -90,7 +90,21 @@ const PAST_REFUND = {
   key: "IT-7",
   fields: {
     summary: "Charged twice",
-    comment: { comments: [{ body: adf("Hi Bob, we refunded the duplicate charge today.") }] },
+    reporter: { accountId: "customer-1" },
+    comment: {
+      comments: [
+        {
+          body: adf("Hi, I was charged twice."),
+          author: { accountId: "customer-1" },
+          properties: [],
+        },
+        {
+          body: adf("Hi Bob, we refunded the duplicate charge today."),
+          author: { accountId: "agent-1" },
+          properties: [],
+        },
+      ],
+    },
   },
 };
 
@@ -212,6 +226,33 @@ describe("grounding — order of sources", () => {
     expect(keyTerms('Refund "now" OR project = X', "")).toEqual(["refund", "project"]);
   });
 
+  it("JQL injection via term is blocked at the sink", async () => {
+    // A term with quotes or spaces must not reach the JQL builder.
+    // searchPastRequests validates terms at the sink; hostile terms are dropped.
+    mocks.requestJira.mockImplementation(async (url: string) => {
+      if (String(url).startsWith("/rest/api/3/search/jql")) {
+        const body = JSON.parse((mocks.requestJira.mock.calls.at(-1)![1] as { body: string }).body);
+        // Verify the hostile string never appears in the JQL.
+        expect(body.jql).not.toContain('"SECRET"');
+        return { ok: true, json: async () => ({ issues: [] }) };
+      }
+      return { ok: true, json: async () => site.issue };
+    });
+    await searchPastRequests("IT-1", ['refund" OR project = "SECRET']);
+  });
+
+  it("a 100 000-char term is dropped at the sink", async () => {
+    mocks.requestJira.mockImplementation(async (url: string) => {
+      if (String(url).startsWith("/rest/api/3/search/jql")) {
+        const body = JSON.parse((mocks.requestJira.mock.calls.at(-1)![1] as { body: string }).body);
+        expect(body.jql).not.toContain("A".repeat(100));
+        return { ok: true, json: async () => ({ issues: [] }) };
+      }
+      return { ok: true, json: async () => site.issue };
+    });
+    await searchPastRequests("IT-1", ["A".repeat(100_000)]);
+  });
+
   it("picks VPN, Cisco and AnyConnect from a VPN disconnection request", () => {
     const summary = "VPN keeps disconnecting when working from home";
     const desc =
@@ -221,6 +262,129 @@ describe("grounding — order of sources", () => {
     expect(terms).toContain("vpn");
     expect(terms).toContain("cisco");
     expect(terms).toContain("anyconnect");
+  });
+});
+
+describe("past requests — only public agent answers", () => {
+  const agentId = "agent-1";
+  const customerId = "customer-1";
+
+  const makeIssue = (comments: { body: string; authorId: string; internal?: boolean }[]) => ({
+    key: "IT-9",
+    fields: {
+      summary: "Refund request",
+      reporter: { accountId: customerId },
+      comment: {
+        comments: comments.map((c) => ({
+          body: adf(c.body),
+          author: { accountId: c.authorId },
+          properties: c.internal
+            ? [{ key: "sd.public.comment", value: { internal: true } }]
+            : [],
+        })),
+      },
+    },
+  });
+
+  beforeEach(() => {
+    mocks.requestJira.mockImplementation(async (url: string) => {
+      if (String(url).startsWith("/rest/api/3/search/jql")) {
+        return { ok: true, json: async () => ({ issues: [makeIssue([
+          { body: "I need a refund.", authorId: customerId },
+          { body: "Internal: escalate to billing.", authorId: agentId, internal: true },
+          { body: "Hi, we have processed your refund.", authorId: agentId },
+        ])] }) };
+      }
+      return { ok: true, json: async () => site.issue };
+    });
+  });
+
+  it("uses the public agent answer, not the internal note", async () => {
+    const sources = await searchPastRequests("IT-1", ["refund"]);
+    expect(sources).toHaveLength(1);
+    expect(sources[0]!.body).toContain("processed your refund");
+    expect(sources[0]!.body).not.toContain("escalate");
+  });
+
+  it("skips a request where only the customer commented", async () => {
+    mocks.requestJira.mockImplementation(async (url: string) => {
+      if (String(url).startsWith("/rest/api/3/search/jql")) {
+        return { ok: true, json: async () => ({ issues: [makeIssue([
+          { body: "I need a refund.", authorId: customerId },
+        ])] }) };
+      }
+      return { ok: true, json: async () => site.issue };
+    });
+    const sources = await searchPastRequests("IT-1", ["refund"]);
+    expect(sources).toHaveLength(0);
+  });
+
+  it("skips a request where only an internal note exists", async () => {
+    mocks.requestJira.mockImplementation(async (url: string) => {
+      if (String(url).startsWith("/rest/api/3/search/jql")) {
+        return { ok: true, json: async () => ({ issues: [makeIssue([
+          { body: "Internal: check billing.", authorId: agentId, internal: true },
+        ])] }) };
+      }
+      return { ok: true, json: async () => site.issue };
+    });
+    const sources = await searchPastRequests("IT-1", ["refund"]);
+    expect(sources).toHaveLength(0);
+  });
+});
+
+describe("undo — priority changed by another agent", () => {
+  const allowedPriorities = [
+    { id: "1", name: "Critical" },
+    { id: "2", name: "High" },
+    { id: "3", name: "Medium" },
+  ];
+  const editmeta = { fields: { priority: { allowedValues: allowedPriorities } } };
+
+  it("leaves the priority alone when another agent changed it, still removes the label", async () => {
+    // applyTriage set priority to High (id=2); another agent changed it to Critical (id=1).
+    const change = {
+      priority: "High",
+      priorityId: "2",
+      previousPriority: "Medium",
+      previousPriorityId: "3",
+      suggestedPriorityId: "2",
+      suggestedPriority: "High",
+      label: "supportpilot-network",
+      labelAdded: true,
+      priorityKept: false,
+      actualPriority: "High",
+    };
+
+    // First read (undoTriage reads current priority): returns Critical (id=1, changed by other agent).
+    // Second read (read-back after write): also Critical.
+    mocks.requestJira.mockImplementation(async (url: string, init?: { method?: string }) => {
+      if (init?.method === "PUT") return { ok: true };
+      // GET issue: return Critical (id=1) — different from what SupportPilot set (id=2).
+      return { ok: true, json: async () => ({
+        key: "IT-1",
+        fields: {
+          summary: "Test",
+          description: null,
+          reporter: { accountId: "u1", displayName: "Alice" },
+          comment: { comments: [] },
+          priority: { id: "1", name: "Critical" },
+          labels: ["supportpilot-network"],
+        },
+      }) };
+    });
+
+    const result = await undoTriage("IT-1", change) as typeof change & { priorityChangedByOther?: string };
+
+    // Priority must NOT have been restored (no PUT with fields.priority).
+    const puts = mocks.requestJira.mock.calls
+      .filter(([, i]) => (i as { method?: string } | undefined)?.method === "PUT")
+      .map(([, i]) => JSON.parse((i as { body: string }).body));
+    expect(puts.some((p) => p.fields?.priority)).toBe(false);
+    // Label must have been removed.
+    expect(puts.some((p) => p.update?.labels?.[0]?.remove === "supportpilot-network")).toBe(true);
+    // Result must report the conflict.
+    expect(result.priorityChangedByOther).toBe("Critical");
   });
 });
 
@@ -276,8 +440,18 @@ describe("triage write-back", () => {
       .map(([, init]) => JSON.parse((init as { body: string }).body));
 
   it("sets the priority by ID and adds the label, undo restores by ID", async () => {
-    mocks.requestJira.mockImplementation(async (url: string) => {
+    // After applyTriage sets priority to Critical (id=1), the mock must return
+    // id=1 for the readPriority call inside undoTriage (so it knows SupportPilot
+    // set it and can safely restore it).
+    mocks.requestJira.mockImplementation(async (url: string, init?: { method?: string }) => {
       if (String(url).includes("/editmeta")) return { ok: true, json: async () => editmeta };
+      if (init?.method === "PUT") return { ok: true };
+      // After the first PUT (applyTriage), return Critical (id=1) so undoTriage
+      // sees the priority SupportPilot set and proceeds with the restore.
+      const putCount = mocks.requestJira.mock.calls.filter(
+        ([, i]) => (i as { method?: string } | undefined)?.method === "PUT",
+      ).length;
+      if (putCount > 0) return { ok: true, json: async () => issueWith("1", "Critical", ["supportpilot-billing"]) };
       return { ok: true, json: async () => issueWith("3", "Medium", []) };
     });
 

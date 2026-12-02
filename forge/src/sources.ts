@@ -15,7 +15,7 @@
 import api, { route, NeedsAuthenticationError } from "@forge/api";
 import { KB_ARTICLES, tokens } from "./ai";
 import { adfToText, type AdfNode } from "./jira";
-import { withTimeout } from "./util";
+import { withTimeout, escapeDelimiters } from "./util";
 
 export type SourceType = "kb" | "past" | "sample";
 
@@ -43,6 +43,10 @@ export const RETRIEVAL_BUDGET_MS = 5_000;
 const MAX_KB = 5;
 const MAX_PAST = 3;
 const MAX_BODY_CHARS = 800;
+const MAX_KB_QUERY_CHARS = 200;
+/** Max chars per JQL term; max number of terms passed to the JQL builder. */
+const MAX_TERM_CHARS = 30;
+const MAX_TERMS = 6;
 
 const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 const stripHtml = (s: string) =>
@@ -157,18 +161,56 @@ export async function searchKnowledgeBase(
 
 interface SearchIssue {
   key: string;
-  fields?: { summary?: string; comment?: { comments?: { body: AdfNode }[] } };
+  fields?: {
+    summary?: string;
+    comment?: { comments?: CommentEntry[] };
+    reporter?: { accountId?: string } | null;
+  };
+}
+
+type CommentEntry = {
+  body: AdfNode;
+  author?: { accountId?: string };
+  properties?: { key: string; value?: { internal?: boolean } }[];
+};
+
+/** True when the comment is a public reply (not an internal note). */
+function isPublicComment(c: CommentEntry): boolean {
+  const prop = c.properties?.find((p) => p.key === "sd.public.comment");
+  // If the property is absent the comment is public by default.
+  return prop === undefined || prop.value?.internal !== true;
+}
+
+/**
+ * Validates and sanitises a single JQL term at the sink.
+ * Allows only letters, digits and hyphens; caps at MAX_TERM_CHARS.
+ * Returns null if the term is unsafe.
+ */
+function sanitiseJqlTerm(term: string): string | null {
+  if (!/^[A-Za-z0-9-]+$/.test(term)) return null;
+  return term.slice(0, MAX_TERM_CHARS);
 }
 
 /**
  * Similar resolved requests in the same project.
  * Uses asUser() for the same reason as searchKnowledgeBase: the agent's
  * permissions determine which requests they can see.
+ * Only public comments written by someone other than the reporter are used
+ * as the "answer" — internal notes and customer follow-ups are never sent
+ * to the model.
  */
 export async function searchPastRequests(issueKey: string, terms: string[]): Promise<Source[]> {
   const project = issueKey.split("-")[0] ?? "";
   if (!/^[A-Z][A-Z0-9_]*$/.test(project) || terms.length === 0) return [];
-  const termClause = terms.map((t) => `text ~ "${t}"`).join(" OR ");
+
+  // Validate every term at the sink before building the JQL.
+  const safeterms = terms
+    .slice(0, MAX_TERMS)
+    .map(sanitiseJqlTerm)
+    .filter((t): t is string => t !== null);
+  if (safeterms.length === 0) return [];
+
+  const termClause = safeterms.map((t) => `text ~ "${t}"`).join(" OR ");
   const jql =
     `project = "${project}" AND statusCategory in (Done) AND key != "${issueKey}" ` +
     `AND (${termClause}) ORDER BY updated DESC`;
@@ -182,23 +224,33 @@ export async function searchPastRequests(issueKey: string, terms: string[]): Pro
   const res = await requester.requestJira(route`/rest/api/3/search/jql`, {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ jql, fields: ["summary", "comment"], maxResults: 10 }),
+    body: JSON.stringify({
+      jql,
+      fields: ["summary", "comment", "reporter"],
+      maxResults: 10,
+      expand: ["names"],
+      properties: ["sd.public.comment"],
+    }),
   });
   if (!res.ok) throw new Error(`Search for past requests failed (Jira API ${res.status}).`);
   const data = (await res.json()) as { issues?: SearchIssue[] };
   const out: Source[] = [];
   for (const issue of data.issues ?? []) {
+    if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(issue.key)) continue;
+    const reporterAccountId = issue.fields?.reporter?.accountId;
     const comments = issue.fields?.comment?.comments ?? [];
-    const answer = [...comments]
+    // Only public comments written by someone other than the reporter (i.e. agent answers).
+    const agentAnswer = [...comments]
       .reverse()
+      .filter((c) => isPublicComment(c) && c.author?.accountId !== reporterAccountId)
       .map((c) => adfToText(c.body))
       .find((t) => t.trim());
-    if (!answer || !/^[A-Z][A-Z0-9_]*-\d+$/.test(issue.key)) continue;
+    if (!agentAnswer) continue;
     out.push({
       id: `pr${out.length + 1}`,
       type: "past",
-      title: clip(`${issue.key}: ${issue.fields?.summary ?? ""}`, 200),
-      body: clip(answer, MAX_BODY_CHARS),
+      title: clip(escapeDelimiters(`${issue.key}: ${issue.fields?.summary ?? ""}`), 200),
+      body: clip(escapeDelimiters(agentAnswer), MAX_BODY_CHARS),
       url: `/browse/${issue.key}`,
     });
     if (out.length === MAX_PAST) break;
@@ -224,20 +276,39 @@ const settle = async (p: Promise<Source[]>, what: string): Promise<Source[]> => 
   }
 };
 
+export interface RetrievedSources {
+  sources: Source[];
+  /** True when the real searches were skipped because there was no user context (Rovo). */
+  noUserContext: boolean;
+}
+
 /** Real sources first; the sample articles only if no real source was found. */
 export async function retrieveSources(
   issueKey: string,
   summary: string,
   customerText: string,
-): Promise<Source[]> {
+): Promise<RetrievedSources> {
   const projectKey = issueKey.split("-")[0] ?? "";
   const terms = keyTerms(summary, customerText);
-  const query = [summary.trim(), ...terms].join(" ").slice(0, 200);
+  const query = [summary.trim(), ...terms].join(" ").slice(0, MAX_KB_QUERY_CHARS);
+
+  // Detect no-user-context early: try asUser() before the parallel searches.
+  let hasUser = true;
+  try {
+    api.asUser();
+  } catch {
+    hasUser = false;
+  }
+
+  if (!hasUser) {
+    return { sources: SAMPLE_SOURCES, noUserContext: true };
+  }
+
   const [kb, past] = await Promise.all([
     settle(searchKnowledgeBase(query, projectKey), "knowledge base"),
     settle(searchPastRequests(issueKey, terms), "past requests"),
   ]);
   const real = [...kb, ...past];
   if (real.length > 0) console.log(`Sources: ${kb.length} KB, ${past.length} past requests.`);
-  return real.length > 0 ? real : SAMPLE_SOURCES;
+  return { sources: real.length > 0 ? real : SAMPLE_SOURCES, noUserContext: false };
 }

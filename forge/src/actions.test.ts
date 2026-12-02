@@ -58,14 +58,24 @@ beforeEach(() => {
   store.clear();
   posted.length = 0;
   resetKvs();
-  // A tiny fake Jira: GET lists the comments posted so far, POST adds one.
+  // A tiny fake Jira: GET lists the comments posted so far (with properties),
+  // POST adds one.
   mocks.requestJira.mockImplementation(
     async (_url: string, init?: { method?: string; body?: string }) => {
       if (init?.method === "POST") {
         posted.push(JSON.parse(init.body!).body);
         return { ok: true };
       }
-      return { ok: true, json: async () => ({ comments: posted.map((body) => ({ body })) }) };
+      // GET: return comments with empty properties so visibility checks work.
+      return {
+        ok: true,
+        json: async () => ({
+          comments: posted.map((body) => ({
+            body,
+            properties: [{ key: "sd.public.comment", value: { internal: true } }],
+          })),
+        }),
+      };
     },
   );
 });
@@ -306,7 +316,10 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
 
   it("when Jira refuses the post, the claim is released and a retry works", async () => {
     const call = await tokenFor();
-    mocks.requestJira.mockImplementationOnce(async () => ({ ok: false, status: 500 }));
+    // First attempt: GET (duplicate check) succeeds, POST returns 403 (definite failure).
+    mocks.requestJira
+      .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ comments: [] }) })) // GET
+      .mockImplementationOnce(async () => ({ ok: false, status: 403 })); // POST
 
     expect(await postApprovedReply(call)).toMatchObject({ posted: false });
     expect(store.size).toBe(0);
@@ -318,7 +331,10 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
     vi.useFakeTimers();
     try {
       const call = await tokenFor();
-      mocks.requestJira.mockImplementationOnce(() => new Promise(() => {})); // POST hangs
+      // GET (duplicate check) resolves immediately; POST hangs.
+      mocks.requestJira
+        .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ comments: [] }) })) // GET
+        .mockImplementationOnce(() => new Promise(() => {})); // POST hangs
 
       const pending = postApprovedReply(call);
       await vi.advanceTimersByTimeAsync(30_000);
@@ -333,15 +349,46 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
     }
   });
 
-  it("if storage itself fails, nothing is posted", async () => {
+  it("if storage itself fails (not a key conflict), returns approval_status_unknown and posts nothing", async () => {
     mocks.kvsSet.mockRejectedValueOnce(new Error("storage down"));
     mocks.kvsGet.mockResolvedValueOnce(undefined); // not taken
     const call = await tokenFor();
 
     const res = await postApprovedReply(call);
     expect(res).toMatchObject({ posted: false });
-    expect((res as { error: string }).error).toContain("Could not record the approval");
+    expect((res as { status: string }).status).toBe("approval_status_unknown");
     expect(postCalls()).toHaveLength(0);
+  });
+
+  it("on a 5xx from Jira, the claim is kept so a retry cannot duplicate", async () => {
+    const call = await tokenFor();
+    // GET (duplicate check) succeeds; POST returns 500.
+    mocks.requestJira
+      .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ comments: [] }) })) // GET
+      .mockImplementationOnce(async () => ({ ok: false, status: 500 })); // POST
+
+    const first = await postApprovedReply(call);
+    expect(first).toMatchObject({ posted: false });
+    // Claim must still be in the store (5xx = outcome unknown, keep claim).
+    expect(store.size).toBeGreaterThan(0);
+    // A retry with the same token must be refused (claim is kept).
+    const retry = await postApprovedReply(call);
+    expect(retry).toMatchObject({ status: "already_posted", posted: false });
+    // The failed POST attempt counts as a call; no successful post.
+    expect(posted).toHaveLength(0);
+  });
+
+  it("on a 4xx from Jira, the claim is released so the user can retry", async () => {
+    const call = await tokenFor();
+    // GET (duplicate check) succeeds; POST returns 403.
+    mocks.requestJira
+      .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ comments: [] }) })) // GET
+      .mockImplementationOnce(async () => ({ ok: false, status: 403 })); // POST
+
+    expect(await postApprovedReply(call)).toMatchObject({ posted: false });
+    expect(store.size).toBe(0); // claim released
+    expect(await postApprovedReply(call)).toMatchObject({ status: "posted" });
+    expect(posted).toHaveLength(1);
   });
 });
 
@@ -406,5 +453,19 @@ describe("visibility: internal note or reply to the customer", () => {
     });
     expect(res).toMatchObject({ status: "refused", posted: false });
     expect(postCalls()).toHaveLength(0);
+  });
+
+  it("two different tokens with the same text and visibility: only one posts", async () => {
+    // Get two separate tokens for the same text+visibility.
+    const t1 = (await postApprovedReply({ issueKey: "NS-1", body: REPLY, visibility: "internal" })) as { confirmationToken: string };
+    const t2 = (await postApprovedReply({ issueKey: "NS-1", body: REPLY, visibility: "internal" })) as { confirmationToken: string };
+
+    const r1 = await postApprovedReply({ issueKey: "NS-1", body: REPLY, visibility: "internal", confirmationToken: t1.confirmationToken });
+    expect(r1).toMatchObject({ status: "posted" });
+
+    // Second token: KVS claim succeeds (different key), but duplicate check catches it.
+    const r2 = await postApprovedReply({ issueKey: "NS-1", body: REPLY, visibility: "internal", confirmationToken: t2.confirmationToken });
+    expect(r2).toMatchObject({ status: "already_posted", posted: false });
+    expect(postCalls()).toHaveLength(1);
   });
 });

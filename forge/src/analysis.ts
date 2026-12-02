@@ -14,7 +14,7 @@ import { chat } from "@forge/llm";
 import { fetchIssue, analyseIssueFromData, adfToText } from "./jira";
 import { type AnalysisResult, type Citation } from "./ai";
 import { retrieveSources, SOURCE_LABEL, type Source } from "./sources";
-import { customerFirstName, withTimeout } from "./util";
+import { customerFirstName, withTimeout, escapeDelimiters } from "./util";
 
 const MODEL = "claude-haiku-5-5";
 const MAX_TOKENS = 1500;
@@ -34,13 +34,12 @@ const VALID_SENTIMENT = new Set(["positive", "neutral", "negative"]);
 const VALID_CATEGORY = new Set(["access", "billing", "network", "hardware", "software", "account", "request", "other"]);
 
 /**
- * Neutralise anything in customer-controlled text that looks like the
- * <customer_request> delimiter, so the text cannot close the data block early
- * and smuggle instructions outside it.
+ * Neutralise anything in customer-controlled text that looks like a prompt
+ * delimiter, so the text cannot close the data block early and smuggle
+ * instructions outside it. Defined in util.ts and re-exported here for
+ * backwards compatibility with tests that import it from analysis.
  */
-export function escapeDelimiters(text: string): string {
-  return text.replace(/<(\s*\/?\s*customer_request)/gi, "&lt;$1");
-}
+export { escapeDelimiters } from "./util";
 
 /**
  * A problem with the model's output or timing that we detected ourselves.
@@ -126,13 +125,13 @@ export async function analyseRequest(
 
   const customerText = [description, reporterComments].filter(Boolean).join("\n\n");
 
-  // Real sources first (knowledge base, then similar resolved requests); the
-  // sample articles only when neither returns anything. Bounded by its own budget.
-  const sources = await retrieveSources(issueKey, subject, customerText);
+  const sources_result = await retrieveSources(issueKey, subject, customerText);
+  const sources = sources_result.sources;
   const grounding: "real" | "sample" = sources.some((s) => s.type !== "sample") ? "real" : "sample";
+  const noUserContext = sources_result.noUserContext;
 
   // Explicit ID labels so the model can use exact IDs in citations. Source text
-  // (past requests were written by other customers) is data, escaped like the request.
+  // is untrusted data — escape all delimiters in titles and bodies.
   const sourceList = sources
     .map(
       (s) =>
@@ -288,6 +287,7 @@ export async function analyseRequest(
       citations: resolvedCitations,
       flags,
       grounding,
+      noUserContext,
       category,
       issueKey,
     };
@@ -298,7 +298,7 @@ export async function analyseRequest(
     // Reuse the already-fetched issue — no second Jira call.
     // Anything that reads like a refusal fails closed, even if it also looks transient.
     if (err instanceof LlmOutputError || (TRANSIENT_ERROR.test(msg) && !REFUSAL_ERROR.test(msg))) {
-      return { ...analyseIssueFromData(issue, sources), grounding };
+      return { ...analyseIssueFromData(issue, sources), grounding, noUserContext };
     }
     // Anything else (content moderation, or an error we don't recognise): fail
     // closed. Don't run the rules over text the AI service refused.
@@ -314,6 +314,7 @@ export async function analyseRequest(
         "Thanks for getting in touch. A member of our team will review your request and reply shortly.",
       citations: [],
       grounding,
+      noUserContext,
       flags: [
         "The AI service refused or could not process this request (for example, Atlassian's content moderation). No automated analysis was performed on its content.",
       ],
