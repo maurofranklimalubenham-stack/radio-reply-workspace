@@ -18,6 +18,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Installation link in submission: `https://developer.atlassian.com/console/install/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7?product=jira`
 - Description, tagline and Built With tags updated to reflect what the app actually does
 
+### Changed — PR #6, not yet deployed
+- **Rovo posting is race-free** (`actions.ts`): before posting, the action claims the confirmation token in Forge storage (`kvs.set` with `keyPolicy: "FAIL_IF_EXISTS"`, 1-hour TTL). Of several calls with the same token, even at the same moment, only one posts. A clear Jira failure releases the claim; a Jira timeout keeps it, so a retry cannot duplicate. The "last 100 comments" check stays as an extra check.
+- **New scope `storage:app`** (required by `@forge/kvs`): the next deploy is a major version, and sites that already have the app must approve the upgrade.
+- Jira read (12 s), comment read (8 s) and comment write (12 s) are time-limited; a write timeout says the outcome is unknown.
+- A refusal that also mentions an outage fails closed to manual review.
+- Customer display name sanitised the same way in the rules fallback as in the LLM prompt.
+- Panel: a failed post keeps the edited draft; posting again skips a reply that is already on the request.
+- Confirmation token refused at its exact expiry millisecond; `extractJson` matches braces; Rovo posts record "Approved in Rovo by @user".
+- Lint runs from a clean install (ESLint config and dev dependencies in `forge/`); CI uses Node 22 and runs lint; `.gitattributes` forces LF line endings.
+
 ---
 
 ## [4.1.0] — 2026-12-02 — Hardening from adversarial judge tests (PR #4 + PR #5)

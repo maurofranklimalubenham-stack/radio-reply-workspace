@@ -88,6 +88,9 @@ export function buildReplyAdf(
 /** Jira's comment limit is 32,767 characters; keep room for the approval line. */
 export const MAX_REPLY_CHARS = 32_000;
 
+/** A write whose result we never saw: Jira may or may not have saved the comment. */
+export class OutcomeUnknownError extends Error {}
+
 /** Time limits for the comment calls; together they fit the 25 s resolver limit. */
 export const COMMENT_READ_TIMEOUT_MS = 8_000;
 export const COMMENT_WRITE_TIMEOUT_MS = 12_000;
@@ -154,7 +157,10 @@ export async function postReply(
     }),
     COMMENT_WRITE_TIMEOUT_MS,
     // Jira may still have saved it: say so, so nobody retries blindly.
-    `Jira did not confirm the reply on ${issueKey} in time. It may or may not have been posted: check the request's comments before trying again.`,
+    () =>
+      new OutcomeUnknownError(
+        `Jira did not confirm the reply on ${issueKey} in time. It may or may not have been posted: check the request's comments before trying again.`,
+      ),
   );
   if (!res.ok) throw new Error(`Could not post the reply (Jira API ${res.status}).`);
 }

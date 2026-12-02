@@ -3,9 +3,26 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const mocks = vi.hoisted(() => ({ requestJira: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requestJira: vi.fn(), store: new Map<string, unknown>() }));
 
 vi.mock("@forge/llm", () => ({ chat: vi.fn() }));
+// A fake Forge storage. Like the real service, FAIL_IF_EXISTS checks and
+// writes in one step on the server, after a network round trip.
+vi.mock("@forge/kvs", () => ({
+  kvs: {
+    set: vi.fn(async (key: string, value: unknown, options?: { keyPolicy?: string }) => {
+      await new Promise((r) => setTimeout(r, 0));
+      if (options?.keyPolicy === "FAIL_IF_EXISTS" && mocks.store.has(key)) {
+        throw new Error("Key already exists");
+      }
+      mocks.store.set(key, value);
+    }),
+    get: vi.fn(async (key: string) => mocks.store.get(key)),
+    delete: vi.fn(async (key: string) => {
+      mocks.store.delete(key);
+    }),
+  },
+}));
 vi.mock("@forge/api", () => ({
   default: { asApp: () => ({ requestJira: mocks.requestJira }) },
   route: (strings: TemplateStringsArray, ...values: unknown[]) =>
@@ -26,6 +43,7 @@ const postCalls = () =>
 beforeEach(() => {
   process.env[SECRET_ENV] = SECRET;
   mocks.requestJira.mockReset();
+  mocks.store.clear();
   posted.length = 0;
   // A tiny fake Jira: GET lists the comments posted so far, POST adds one.
   mocks.requestJira.mockImplementation(
@@ -202,5 +220,76 @@ describe("hardening from the judge's tests", () => {
     const token = issueToken("NS-1", REPLY, now);
     const [, sig] = token.split(".");
     expect(verifyToken("NS-1", REPLY, `9999999999999.${sig}`, now).ok).toBe(false);
+  });
+});
+
+describe("atomic claim of the confirmation token (Forge storage)", () => {
+  async function tokenFor(body = REPLY) {
+    const res = (await postApprovedReply({ issueKey: "NS-1", body })) as {
+      confirmationToken: string;
+    };
+    return { issueKey: "NS-1", body, confirmationToken: res.confirmationToken };
+  }
+
+  it("two calls at the same moment with the same token: exactly one posts", async () => {
+    const call = await tokenFor();
+    const results = await Promise.all([postApprovedReply(call), postApprovedReply(call)]);
+
+    expect(results.map((r) => (r as { status: string }).status).sort()).toEqual([
+      "already_posted",
+      "posted",
+    ]);
+    expect(postCalls()).toHaveLength(1);
+  });
+
+  it("a token replayed after a successful post is refused", async () => {
+    const call = await tokenFor();
+    expect(await postApprovedReply(call)).toMatchObject({ status: "posted" });
+    expect(await postApprovedReply(call)).toMatchObject({ status: "already_posted" });
+    expect(postCalls()).toHaveLength(1);
+  });
+
+  it("when Jira refuses the post, the claim is released and a retry works", async () => {
+    const call = await tokenFor();
+    const jira = mocks.requestJira.getMockImplementation()!;
+    mocks.requestJira.mockImplementationOnce(jira); // the duplicate check (GET)
+    mocks.requestJira.mockImplementationOnce(async () => ({ ok: false, status: 500 }));
+
+    expect(await postApprovedReply(call)).toMatchObject({ posted: false });
+    expect(mocks.store.size).toBe(0);
+    expect(await postApprovedReply(call)).toMatchObject({ status: "posted" });
+    expect(posted).toHaveLength(1);
+  });
+
+  it("when Jira's answer never comes, the claim is kept so a retry cannot duplicate", async () => {
+    vi.useFakeTimers();
+    try {
+      const call = await tokenFor();
+      const jira = mocks.requestJira.getMockImplementation()!;
+      mocks.requestJira.mockImplementationOnce(jira); // GET
+      mocks.requestJira.mockImplementationOnce(() => new Promise(() => {})); // POST hangs
+
+      const pending = postApprovedReply(call);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(await pending).toMatchObject({ posted: false });
+      expect(((await pending) as { error: string }).error).toContain("may or may not");
+
+      const retry = postApprovedReply(call);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(await retry).toMatchObject({ status: "already_posted" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("if storage itself fails, nothing is posted", async () => {
+    const { kvs } = await import("@forge/kvs");
+    vi.mocked(kvs.set).mockRejectedValueOnce(new Error("storage down"));
+    const call = await tokenFor();
+
+    const res = await postApprovedReply(call);
+    expect(res).toMatchObject({ posted: false });
+    expect((res as { error: string }).error).toContain("Could not record the approval");
+    expect(postCalls()).toHaveLength(0);
   });
 });
