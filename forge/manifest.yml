@@ -113,7 +113,10 @@ app:
 permissions:
   scopes:
     - read:jira-work
-    - write:jira-work
+    # Granular write scopes instead of write:jira-work (so consent does not claim "delete issues").
+    - write:comment:jira
+    - write:comment.property:jira
+    - write:issue:jira
     # Read the site's JSM knowledge base articles to ground replies (sources.ts).
     - read:servicedesk-request
     # Granular scope required for the knowledgebase/article endpoint with asUser().
