@@ -117,6 +117,16 @@ permissions:
     - write:comment:jira
     - write:comment.property:jira
     - write:issue:jira
+    # Read scopes required by the Jira OpenAPI spec for POST .../comment (addComment).
+    # read:jira-work covers issue/comment reads broadly but the token service
+    # requires these granular scopes when granular write scopes are also present.
+    - read:comment:jira
+    - read:comment.property:jira
+    - read:group:jira
+    - read:project:jira
+    - read:project-role:jira
+    - read:user:jira
+    - read:avatar:jira
     # Read the site's JSM knowledge base articles to ground replies (sources.ts).
     - read:servicedesk-request
     # Granular scope required for the knowledgebase/article endpoint with asUser().
