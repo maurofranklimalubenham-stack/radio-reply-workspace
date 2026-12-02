@@ -28,6 +28,16 @@ export function customerFirstName(
   fallback: string,
 ): string {
   const first = (displayName ?? "").split(/[\s\p{Cc}\p{Cf}]+/u).find(Boolean) ?? "";
-  const clean = first.replace(/[^\p{L}\p{M}'’.-]/gu, "").slice(0, 40);
+  const clean = first.replace(/[^\p{L}\p{M}''.-]/gu, "").slice(0, 40);
   return /\p{L}/u.test(clean) ? clean : fallback;
+}
+
+/**
+ * Neutralises anything in untrusted text that looks like a prompt delimiter
+ * used in analysis.ts (<customer_request>, <sources>, <source>), so the text
+ * cannot close a data block early and smuggle instructions outside it.
+ * Covers opening and closing tags, any case, any whitespace around the slash.
+ */
+export function escapeDelimiters(text: string): string {
+  return text.replace(/<(\s*\/?\s*(?:customer_request|sources|source))/gi, "&lt;$1");
 }

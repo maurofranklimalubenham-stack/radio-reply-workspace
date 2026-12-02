@@ -12,6 +12,9 @@ export interface Citation {
   articleId: string;
   title: string;
   relevance: number;
+  /** Where the source came from; the panel labels and links it. */
+  type?: "kb" | "past" | "sample";
+  url?: string;
 }
 
 export interface AnalysisResult {
@@ -24,6 +27,12 @@ export interface AnalysisResult {
   draft: string;
   citations: Citation[];
   flags?: string[];
+  /** "real": grounded in the site's knowledge base or past requests; "sample": built-in examples only. */
+  grounding?: "real" | "sample";
+  /** True when real searches were skipped because there was no user context (Rovo path). */
+  noUserContext?: boolean;
+  /** Fixed category for the triage label: access | billing | network | hardware | software | account | request | other. */
+  category?: string;
 }
 
 export interface KBArticle {
@@ -59,7 +68,7 @@ const STOP = new Set([
   "need",
   "just",
 ]);
-const tokens = (s: string) =>
+export const tokens = (s: string) =>
   s
     .toLowerCase()
     .match(/[a-z0-9]+/g)
@@ -93,6 +102,27 @@ const INTENTS: { intent: string; keys: string[] }[] = [
   { intent: "How-to — data export", keys: ["export", "csv", "report"] },
   { intent: "Plan change", keys: ["downgrade", "upgrade", "plan", "renew"] },
 ];
+
+const INTENT_CATEGORY: { keys: string[]; category: string }[] = [
+  { keys: ["charged", "charge", "refund", "invoice", "billing", "plan", "downgrade", "upgrade", "renew"], category: "billing" },
+  { keys: ["sign", "locked", "password", "authenticator", "2fa", "login", "access"], category: "access" },
+  { keys: ["webhook", "api", "endpoint", "integration"], category: "software" },
+  { keys: ["vpn", "network", "wifi", "internet", "connection", "disconnecting", "connectivity"], category: "network" },
+  { keys: ["order", "tracking", "shipping", "parcel", "delivery"], category: "request" },
+  { keys: ["export", "csv", "report", "data"], category: "software" },
+  { keys: ["hardware", "device", "printer", "monitor", "keyboard", "mouse"], category: "hardware" },
+  { keys: ["account", "profile", "email", "user"], category: "account" },
+];
+
+export function classifyCategory(text: string): string {
+  const t = text.toLowerCase();
+  let best = { category: "other", score: 0 };
+  for (const m of INTENT_CATEGORY) {
+    const score = m.keys.filter((k) => t.includes(k)).length;
+    if (score > best.score) best = { category: m.category, score };
+  }
+  return best.category;
+}
 
 export function classifyIntent(text: string): string {
   const t = text.toLowerCase();
@@ -176,23 +206,54 @@ export const KB_ARTICLES: KBArticle[] = [
   },
 ];
 
+/** A source the reply can be grounded in (see sources.ts); kept minimal here to avoid an import cycle. */
+export interface GroundingSource {
+  id: string;
+  type: "kb" | "past" | "sample";
+  title: string;
+  body: string;
+  url?: string;
+}
+
+const SAMPLE_GROUNDING: GroundingSource[] = KB_ARTICLES.map((a) => ({
+  id: a.id,
+  type: "sample",
+  title: a.title,
+  body: a.body,
+}));
+
+const KIND: Record<GroundingSource["type"], string> = {
+  kb: "your knowledge base",
+  past: "a past request",
+  sample: "the sample knowledge base",
+};
+
 export function analyse(
   subject: string,
   customerText: string,
   reporterName: string,
   tone: Tone = "friendly",
+  sources: GroundingSource[] = SAMPLE_GROUNDING,
 ): AnalysisResult {
   const all = `${subject} ${customerText}`;
   const intent = classifyIntent(all);
+  const category = classifyCategory(all);
   const sentiment = detectSentiment(all);
   const urgency = detectUrgency(all, sentiment);
-  const citations = rankArticles(all, KB_ARTICLES);
+  const byId = new Map(sources.map((s) => [s.id, s]));
+  const citations: Citation[] = rankArticles(
+    all,
+    sources.map((s) => ({ id: s.id, title: s.title, category: "", body: s.body })),
+  ).map((c) => ({ ...c, type: byId.get(c.articleId)?.type, url: byId.get(c.articleId)?.url }));
   // Same sanitising as the LLM path: the display name is customer-controlled.
   const firstName = customerFirstName(reporterName, "there");
-  const top = citations[0] ? KB_ARTICLES.find((a) => a.id === citations[0]!.articleId) : undefined;
-  const guidance = top
-    ? (top.body.split("\n\n")[0] ?? top.body)
-    : "I'm looking into this and will follow up shortly with next steps.";
+  const top = citations[0] ? byId.get(citations[0].articleId) : undefined;
+  // A past request's answer was written to another customer: never quote it.
+  const guidance = !top
+    ? "I'm looking into this and will follow up shortly with next steps."
+    : top.type === "past"
+      ? "We've resolved a very similar request before, and I'm following the same steps for you now."
+      : (top.body.split("\n\n")[0] ?? top.body);
   const draft = `${GREETING[tone](firstName)}\n\n${guidance}\n\nI'll keep this open until you confirm everything looks right.`;
   const count = customerText.split(" ").length;
   return {
@@ -202,9 +263,10 @@ export function analyse(
     sentiment,
     summary: `${firstName} wrote about "${subject}". Detected intent: ${intent.toLowerCase()}.`,
     reasoning: top
-      ? `The customer's wording matches "${top.title}" (${Math.round((citations[0]?.relevance ?? 0) * 100)}% keyword overlap with the example knowledge base). Draft restates that article's guidance with a ${tone} tone.`
-      : `No example article matched closely (${count} words analysed). Draft only acknowledges the request — review before sending.`,
+      ? `The customer's wording matches "${top.title}" from ${KIND[top.type]} (${Math.round((citations[0]?.relevance ?? 0) * 100)}% keyword overlap). Draft restates that guidance with a ${tone} tone.`
+      : `No source matched closely (${count} words analysed). Draft only acknowledges the request — review before sending.`,
     draft,
     citations,
+    category,
   };
 }

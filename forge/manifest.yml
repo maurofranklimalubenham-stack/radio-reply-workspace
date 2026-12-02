@@ -17,22 +17,27 @@ modules:
     - key: supportpilot-rovo-agent
       name: SupportPilot Agent
       description: >
-        Analyses a Jira Service Management request, classifies intent and
-        urgency, detects customer sentiment, ranks knowledge-base articles and
-        drafts a grounded reply. Posts a reply only after the agent approves it.
+        Analyses a service request (intent, urgency, sentiment) and drafts a
+        reply based on the site's knowledge base and resolved requests. Posts
+        only after approval, as an internal note or a customer reply.
       prompt: >
         You are SupportPilot, a human-in-the-loop customer support assistant for
         Jira Service Management. When the user gives you a request key (for
         example NS-1), call the analyse-issue action and present the summary,
-        intent, urgency, sentiment, knowledge sources and the draft reply.
-        Ask the user to approve or edit the draft. Posting takes two steps.
-        First call post-approved-reply with the issueKey and the reply text and
+        intent, urgency, sentiment, the sources with their type (knowledge base,
+        past request or sample) and the draft reply. Ask the user to approve or
+        edit the draft, and whether it should be an internal note (only agents
+        see it) or a reply to the customer. If they don't say, use "internal".
+        Posting takes two steps. First call post-approved-reply with the
+        issueKey, the reply text, the visibility ("internal" or "public") and
         no confirmationToken: this never posts and returns replyToConfirm and a
-        confirmationToken. Show the user replyToConfirm exactly as returned and
-        ask them to approve it. Only if they explicitly approve, call
-        post-approved-reply again with the same issueKey, the same body and the
-        confirmationToken. If they change the text, start again from the first
-        step. Never post without explicit approval and never invent a token.
+        confirmationToken. Show the user replyToConfirm exactly as returned, say
+        who will see it, and ask them to approve it. Only if they explicitly
+        approve, call post-approved-reply again with the same issueKey, the
+        same body, the same visibility and the confirmationToken. If they change
+        the text or the visibility, start again from the first step. Never post
+        without explicit approval, never post to the customer unless the user
+        chose that, and never invent a token.
       conversationStarters:
         - Analyse request NS-1 and draft a reply
       actions:
@@ -58,9 +63,9 @@ modules:
       function: post-action
       actionVerb: CREATE
       description: >
-        Posts an approved reply on a request in two steps. Without a
-        confirmationToken it posts nothing and returns the text to confirm and
-        a token. With that token and the same text it posts the reply.
+        Posts approved text as an internal note or a customer reply, in two
+        steps. Without a confirmationToken it posts nothing and returns a token.
+        With that token, the same text and visibility, it posts once.
       inputs:
         issueKey:
           title: Request key
@@ -72,13 +77,22 @@ modules:
           type: string
           required: true
           description: The exact reply text to show the user, and later the exact text they approved.
+        visibility:
+          title: Who sees it
+          type: string
+          required: true
+          description: >
+            "internal" for a note only agents see (the default the user should
+            get unless they ask otherwise), or "public" for a reply the
+            customer sees. Must be the same in both calls.
         confirmationToken:
-          title: Confirmation token
+          title: Approval code
           type: string
           required: false
           description: >
-            Leave empty on the first call. After the user approves the exact
-            text, pass the confirmationToken returned by the first call.
+            Code issued in the previous step. It ties this approval to the
+            exact text and visibility shown to the user. Leave empty on the
+            first call.
 
   function:
     - key: resolver
@@ -100,6 +114,25 @@ app:
 permissions:
   scopes:
     - read:jira-work
-    - write:jira-work
+    # Granular write scopes instead of write:jira-work (so consent does not claim "delete issues").
+    - write:comment:jira
+    - write:comment.property:jira
+    - write:issue:jira
+    # Read scopes required by the Jira OpenAPI spec for POST .../comment (addComment).
+    # read:jira-work covers issue/comment reads broadly but the token service
+    # requires these granular scopes when granular write scopes are also present.
+    - read:comment:jira
+    - read:comment.property:jira
+    - read:group:jira
+    - read:project:jira
+    - read:project-role:jira
+    - read:user:jira
+    - read:avatar:jira
+    # Read the site's JSM knowledge base articles to ground replies (sources.ts).
+    - read:servicedesk-request
+    # Granular scope required for the knowledgebase/article endpoint with asUser().
+    # read:servicedesk-request covers the classic scope but the token service
+    # requires this granular scope to issue a user token for that endpoint.
+    - read:knowledgebase:jira-service-management
     # Forge storage: atomic claim of a used Rovo confirmation token (actions.ts).
     - storage:app

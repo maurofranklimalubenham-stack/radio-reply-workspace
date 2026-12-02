@@ -6,6 +6,7 @@ import ForgeReconciler, {
   Em,
   Heading,
   Inline,
+  Link,
   Lozenge,
   SectionMessage,
   Spinner,
@@ -18,6 +19,16 @@ import { invoke } from "@forge/bridge";
 
 type Priority = "low" | "medium" | "high" | "urgent";
 type Sentiment = "positive" | "neutral" | "negative";
+type SourceType = "kb" | "past" | "sample";
+type Visibility = "internal" | "public";
+
+interface Citation {
+  articleId: string;
+  title: string;
+  relevance: number;
+  type?: SourceType;
+  url?: string;
+}
 
 interface Analysis {
   issueKey: string;
@@ -28,16 +39,39 @@ interface Analysis {
   summary: string;
   reasoning: string;
   draft: string;
-  citations: { articleId: string; title: string; relevance: number }[];
+  citations: Citation[];
   flags?: string[];
+  grounding?: "real" | "sample";
+  noUserContext?: boolean;
+  category?: string;
+}
+
+interface TriageChange {
+  priority: string;
+  priorityId: string;
+  previousPriority: string | null;
+  previousPriorityId: string | null;
+  suggestedPriorityId: string | null;
+  suggestedPriority?: string | null;
+  label: string;
+  labelAdded: boolean;
+  priorityKept: boolean;
+  actualPriority: string | null;
+  priorityChangedByOther?: string;
 }
 
 type Phase =
   | { name: "loading" }
   | { name: "ready"; result: Analysis; postError?: string }
-  | { name: "posting"; result: Analysis }
-  | { name: "posted"; issueKey: string; alreadyPosted: boolean }
+  | { name: "posting"; result: Analysis; visibility: Visibility }
+  | { name: "posted"; issueKey: string; alreadyPosted: boolean; visibility: Visibility }
   | { name: "error"; message: string };
+
+type Triage =
+  | { status: "idle"; error?: string }
+  | { status: "working" }
+  | { status: "applied"; change: TriageChange; error?: string }
+  | { status: "undone"; change: TriageChange };
 
 const URGENCY: Record<Priority, "success" | "default" | "moved" | "removed"> = {
   low: "success",
@@ -50,15 +84,26 @@ const SENTIMENT: Record<Sentiment, "success" | "default" | "removed"> = {
   neutral: "default",
   negative: "removed",
 };
+const SOURCE_LABEL: Record<SourceType, string> = {
+  kb: "Knowledge base",
+  past: "Past request",
+  sample: "Sample",
+};
+const WHERE: Record<Visibility, string> = {
+  internal: "an internal note (agents only)",
+  public: "a reply to the customer",
+};
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const App = () => {
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const [draft, setDraft] = useState("");
+  const [triage, setTriage] = useState<Triage>({ status: "idle" });
 
   const load = async () => {
     setPhase({ name: "loading" });
+    setTriage({ status: "idle" });
     try {
       const result = (await invoke("analyse")) as Analysis;
       setDraft(result.draft);
@@ -72,17 +117,47 @@ const App = () => {
     load();
   }, []);
 
-  const approve = async () => {
+  const post = async (visibility: Visibility) => {
     if (phase.name !== "ready") return;
     const { result } = phase;
-    setPhase({ name: "posting", result });
+    setPhase({ name: "posting", result, visibility });
     try {
-      const res = (await invoke("postReply", { body: draft })) as { alreadyPosted?: boolean };
-      setPhase({ name: "posted", issueKey: result.issueKey, alreadyPosted: !!res?.alreadyPosted });
+      const res = (await invoke("postReply", { body: draft, visibility })) as {
+        alreadyPosted?: boolean;
+      };
+      setPhase({
+        name: "posted",
+        issueKey: result.issueKey,
+        alreadyPosted: !!res?.alreadyPosted,
+        visibility,
+      });
     } catch (e) {
       // Keep the analysis and the agent's edited draft; posting again is safe
       // because the resolver skips a reply that is already on the request.
       setPhase({ name: "ready", result, postError: message(e) });
+    }
+  };
+
+  const apply = async (result: Analysis) => {
+    setTriage({ status: "working" });
+    try {
+      const change = (await invoke("applyTriage", {
+        urgency: result.urgency,
+        category: result.category ?? "other",
+      })) as TriageChange;
+      setTriage({ status: "applied", change });
+    } catch (e) {
+      setTriage({ status: "idle", error: message(e) });
+    }
+  };
+
+  const undo = async (change: TriageChange) => {
+    setTriage({ status: "working" });
+    try {
+      const res = (await invoke("undoTriage", change)) as { ok: boolean; change: TriageChange };
+      setTriage({ status: "undone", change: res.change });
+    } catch (e) {
+      setTriage({ status: "applied", change, error: message(e) });
     }
   };
 
@@ -106,11 +181,14 @@ const App = () => {
 
   if (phase.name === "posted") {
     return (
-      <SectionMessage title="Reply posted" appearance="success">
+      <SectionMessage
+        title={phase.visibility === "internal" ? "Internal note added" : "Reply sent to customer"}
+        appearance="success"
+      >
         <Text>
           {phase.alreadyPosted
-            ? `This reply was already on ${phase.issueKey}, so it was not posted again.`
-            : `Your approved reply was added to ${phase.issueKey} as a comment.`}
+            ? `This text was already on ${phase.issueKey} as ${WHERE[phase.visibility]}, so it was not posted again.`
+            : `Your approved text was added to ${phase.issueKey} as ${WHERE[phase.visibility]}.`}
         </Text>
         <Button onClick={load}>Analyse again</Button>
       </SectionMessage>
@@ -119,6 +197,9 @@ const App = () => {
 
   const { result } = phase;
   const posting = phase.name === "posting";
+  const usesSamples =
+    result.grounding === "sample" || result.citations.some((c) => c.type === "sample");
+  const manualReview = result.intent === "Needs manual review";
 
   return (
     <Stack space="space.200">
@@ -131,6 +212,63 @@ const App = () => {
           appearance={SENTIMENT[result.sentiment]}
         >{`Sentiment: ${result.sentiment}`}</Lozenge>
       </Inline>
+
+      {!manualReview && (
+        <Stack space="space.050">
+          {triage.status === "idle" && (
+            <Inline space="space.100" alignBlock="center">
+              <Button onClick={() => apply(result)}>Apply triage</Button>
+              <Text>
+                <Em>Sets the priority and adds a SupportPilot label. Only when you click.</Em>
+              </Text>
+            </Inline>
+          )}
+          {triage.status === "working" && <Spinner size="small" label="Updating the request" />}
+          {triage.status === "applied" && (() => {
+              const c = triage.change;
+              const priorityChanged = !c.priorityKept;
+              // "already" only when the kept priority IS the suggestion (same ID).
+              const alreadyAtSuggested =
+                c.priorityKept && c.suggestedPriorityId === c.priorityId;
+              const msg = priorityChanged
+                ? `Priority set to ${c.actualPriority ?? c.priority}${
+                    c.previousPriority ? ` (was ${c.previousPriority})` : ""
+                  }. Label ${c.label} ${c.labelAdded ? "added" : "was already there"}.`
+                : alreadyAtSuggested
+                  ? `Priority already ${c.actualPriority ?? c.priority}. Label ${c.label} ${c.labelAdded ? "added" : "was already there"}.`
+                  : `Priority kept at ${c.actualPriority ?? c.previousPriority} (suggested ${c.suggestedPriority ?? "lower"} — not lowered). Label ${c.label} ${c.labelAdded ? "added" : "was already there"}.`;
+              const showUndo = priorityChanged || c.labelAdded;
+              return (
+                <Inline space="space.100" alignBlock="center" shouldWrap>
+                  <Text>{msg}</Text>
+                  {showUndo && (
+                    <Button appearance="subtle" onClick={() => undo(c)}>
+                      Undo
+                    </Button>
+                  )}
+                </Inline>
+              );
+            })()}
+          {triage.status === "undone" && (() => {
+            const c = triage.change;
+            const priorityMsg = c.priorityChangedByOther
+              ? `Priority was changed by someone else after triage. Left as ${c.priorityChangedByOther}.`
+              : `Priority ${c.actualPriority ?? c.previousPriority ?? "restored"}.`;
+            const labelMsg = c.labelAdded ? ` Label ${c.label} removed.` : "";
+            return (
+              <Inline space="space.100" alignBlock="center">
+                <Text>{`Triage undone: ${priorityMsg}${labelMsg}`}</Text>
+                <Button onClick={() => apply(result)}>Apply triage</Button>
+              </Inline>
+            );
+          })()}
+          {"error" in triage && triage.error && (
+            <SectionMessage appearance="error">
+              <Text>{triage.error}</Text>
+            </SectionMessage>
+          )}
+        </Stack>
+      )}
 
       {result.flags && result.flags.length > 0 && (
         <SectionMessage title="Security notice" appearance="warning">
@@ -148,19 +286,46 @@ const App = () => {
       <Stack space="space.050">
         <Heading size="small">Why this draft</Heading>
         <Text>{result.reasoning}</Text>
-        {result.citations.map((c) => (
-          <Text key={c.articleId}>
-            {result.mode === "llm"
-              ? `• ${c.title} (${Math.round(c.relevance * 100)}% relevance)`
-              : `• ${c.title} (${Math.round(c.relevance * 100)}% keyword overlap)`}
+        {result.citations.map((c) => {
+          const score =
+            result.mode === "llm"
+              ? `${Math.round(c.relevance * 100)}% relevance`
+              : `${Math.round(c.relevance * 100)}% keyword overlap`;
+          const kind = SOURCE_LABEL[c.type ?? "sample"];
+          return (
+            <Text key={c.articleId}>
+              {`• ${kind}: `}
+              {c.url ? (
+                <Link href={c.url} openNewTab>
+                  {c.title}
+                </Link>
+              ) : (
+                c.title
+              )}
+              {` (${score})`}
+            </Text>
+          );
+        })}
+        {usesSamples && !result.noUserContext ? (
+          <Text>
+            <Em>
+              No matching article or past request was found on this site, so these sources come from
+              a built-in sample knowledge base. Check details such as refund windows against your
+              own policies before approving.
+            </Em>
           </Text>
-        ))}
-        <Text>
-          <Em>
-            Sources come from a built-in sample knowledge base. Check details such as refund windows
-            against your own policies before approving.
-          </Em>
-        </Text>
+        ) : result.noUserContext ? (
+          <Text>
+            <Em>
+              Site sources unavailable in this context; sample articles used. Check details against
+              your own policies before approving.
+            </Em>
+          </Text>
+        ) : (
+          <Text>
+            <Em>Sources come from this site's knowledge base and resolved requests.</Em>
+          </Text>
+        )}
       </Stack>
 
       <Stack space="space.050">
@@ -174,25 +339,35 @@ const App = () => {
           isDisabled={posting}
         />
         <Text>
-          <Em>Review and edit the draft. Nothing is posted until you approve it.</Em>
+          <Em>
+            Review and edit the draft. Nothing is posted until you choose: an internal note only
+            agents see, or a reply to the customer.
+          </Em>
         </Text>
       </Stack>
 
       {phase.name === "ready" && phase.postError && (
-        <SectionMessage title="The reply was not confirmed" appearance="error">
+        <SectionMessage title="The text was not confirmed" appearance="error">
           <Text>{phase.postError}</Text>
           <Text>
-            Your draft is kept. Approving again will not post a duplicate if the reply is already on
+            Your draft is kept. Posting again will not create a duplicate if the text is already on
             the request.
           </Text>
         </SectionMessage>
       )}
 
       <ButtonGroup label="Reply actions">
-        <Button appearance="primary" onClick={approve} isDisabled={posting || !draft.trim()}>
-          {posting ? "Posting…" : "Approve and post reply"}
+        <Button
+          appearance="primary"
+          onClick={() => post("public")}
+          isDisabled={posting || !draft.trim()}
+        >
+          {posting && phase.visibility === "public" ? "Sending…" : "Approve and reply to customer"}
         </Button>
-        <Button onClick={load} isDisabled={posting}>
+        <Button onClick={() => post("internal")} isDisabled={posting || !draft.trim()}>
+          {posting && phase.visibility === "internal" ? "Posting…" : "Post as internal note"}
+        </Button>
+        <Button appearance="subtle" onClick={load} isDisabled={posting}>
           Re-analyse
         </Button>
       </ButtonGroup>

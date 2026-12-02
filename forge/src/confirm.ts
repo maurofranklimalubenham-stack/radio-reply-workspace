@@ -16,6 +16,7 @@
  * the text returned in step 1, for the same request, within the time limit.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { VISIBILITIES, type Visibility } from "./jira";
 
 export const TOKEN_TTL_MS = 15 * 60 * 1000;
 export const SECRET_ENV = "SUPPORTPILOT_CONFIRM_SECRET";
@@ -33,24 +34,39 @@ function getSecret(): string {
 /** Jira issue keys: project key (letter, then letters/digits/underscore), dash, number. */
 export const ISSUE_KEY_PATTERN = /^[A-Z][A-Z0-9_]*-\d+$/;
 
-function normalise(issueKey: string, body: string) {
+function normalise(issueKey: string, body: string, visibility: string) {
   const key = issueKey.trim().toUpperCase();
   if (!ISSUE_KEY_PATTERN.test(key)) throw new Error(`"${issueKey}" is not a valid request key.`);
-  return { key, text: body.trim() };
+  if (!VISIBILITIES.includes(visibility as Visibility)) {
+    throw new Error(`Visibility must be "internal" or "public", not "${visibility}".`);
+  }
+  return { key, text: body.trim(), visibility: visibility as Visibility };
 }
 
-function sign(key: string, text: string, expiresAt: number, secret: string): string {
-  // JSON keeps the three fields unambiguous: no separator inside one field can
-  // shift text into another (for example into the expiry time).
+function sign(
+  key: string,
+  text: string,
+  visibility: Visibility,
+  expiresAt: number,
+  secret: string,
+): string {
+  // JSON keeps the fields unambiguous: no separator inside one field can shift
+  // text into another (for example into the expiry time). The visibility is
+  // signed too, so an approved internal note cannot be posted to the customer.
   return createHmac("sha256", secret)
-    .update(JSON.stringify([key, expiresAt, text]))
+    .update(JSON.stringify([key, expiresAt, text, visibility]))
     .digest("hex");
 }
 
-export function issueToken(issueKey: string, body: string, now = Date.now()): string {
-  const { key, text } = normalise(issueKey, body);
+export function issueToken(
+  issueKey: string,
+  body: string,
+  visibility: string,
+  now = Date.now(),
+): string {
+  const n = normalise(issueKey, body, visibility);
   const expiresAt = now + TOKEN_TTL_MS;
-  return `${expiresAt}.${sign(key, text, expiresAt, getSecret())}`;
+  return `${expiresAt}.${sign(n.key, n.text, n.visibility, expiresAt, getSecret())}`;
 }
 
 export type TokenCheck = { ok: true } | { ok: false; reason: string };
@@ -58,20 +74,21 @@ export type TokenCheck = { ok: true } | { ok: false; reason: string };
 export function verifyToken(
   issueKey: string,
   body: string,
+  visibility: string,
   token: string,
   now = Date.now(),
 ): TokenCheck {
-  const { key, text } = normalise(issueKey, body);
+  const n = normalise(issueKey, body, visibility);
   const match = /^(\d+)\.([0-9a-f]{64})$/.exec(token.trim());
   if (!match) return { ok: false, reason: "The confirmation token is not valid." };
   const expiresAt = Number(match[1]);
   if (now >= expiresAt) return { ok: false, reason: "The confirmation token has expired." };
-  const expected = Buffer.from(sign(key, text, expiresAt, getSecret()), "hex");
+  const expected = Buffer.from(sign(n.key, n.text, n.visibility, expiresAt, getSecret()), "hex");
   const given = Buffer.from(match[2], "hex");
   if (!timingSafeEqual(expected, given)) {
     return {
       ok: false,
-      reason: "The reply text or request does not match the text the user was shown.",
+      reason: "The reply text, request or visibility does not match what the user was shown.",
     };
   }
   return { ok: true };
