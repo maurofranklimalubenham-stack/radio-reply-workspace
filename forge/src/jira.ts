@@ -1,9 +1,9 @@
 import api, { route } from "@forge/api";
 import { analyse } from "./ai";
-import type { AnalysisResult } from "./ai";
+import type { AnalysisResult, GroundingSource } from "./ai";
 import { withTimeout } from "./util";
 
-type AdfNode = { type?: string; text?: string; content?: AdfNode[] };
+export type AdfNode = { type?: string; text?: string; content?: AdfNode[] };
 
 /** Flattens any Atlassian Document Format node into plain text. */
 export function adfToText(node: AdfNode | null | undefined): string {
@@ -17,10 +17,12 @@ export function adfToText(node: AdfNode | null | undefined): string {
     .trim();
 }
 
-interface IssueResponse {
+export interface IssueResponse {
   key: string;
   fields: {
     summary: string;
+    priority?: { name?: string } | null;
+    labels?: string[];
     description: AdfNode | null;
     reporter: { accountId: string; displayName: string } | null;
     comment?: { comments: { body: AdfNode; author: { accountId: string } }[] };
@@ -30,7 +32,9 @@ interface IssueResponse {
 export async function fetchIssue(issueKey: string): Promise<IssueResponse> {
   const res = await api
     .asApp()
-    .requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,comment,reporter`);
+    .requestJira(
+      route`/rest/api/3/issue/${issueKey}?fields=summary,description,comment,reporter,priority,labels`,
+    );
   if (!res.ok) throw new Error(`Could not read ${issueKey} (Jira API ${res.status}).`);
   return (await res.json()) as IssueResponse;
 }
@@ -45,14 +49,23 @@ export async function analyseIssue(
 /** Runs the rules-based analysis on an already-fetched issue object.
  * Used by analyseRequest to avoid a second Jira fetch on the fallback path.
  */
-export function analyseIssueFromData(issue: IssueResponse): AnalysisResult & { issueKey: string } {
+export function analyseIssueFromData(
+  issue: IssueResponse,
+  sources?: GroundingSource[],
+): AnalysisResult & { issueKey: string } {
   const reporter = issue.fields.reporter;
   const customerComments = (issue.fields.comment?.comments ?? [])
     .filter((c) => reporter && c.author?.accountId === reporter.accountId)
     .map((c) => adfToText(c.body))
     .join(" ");
   const text = `${adfToText(issue.fields.description)} ${customerComments}`.trim();
-  const result = analyse(issue.fields.summary, text, reporter?.displayName ?? "there");
+  const result = analyse(
+    issue.fields.summary,
+    text,
+    reporter?.displayName ?? "there",
+    "friendly",
+    sources,
+  );
   return { ...result, issueKey: issue.key };
 }
 
@@ -88,6 +101,12 @@ export function buildReplyAdf(
 /** Jira's comment limit is 32,767 characters; keep room for the approval line. */
 export const MAX_REPLY_CHARS = 32_000;
 
+/** Who sees a posted comment. */
+export type Visibility = "internal" | "public";
+export const VISIBILITIES: readonly Visibility[] = ["internal", "public"];
+/** The Jira Service Management comment property that marks a comment internal. */
+export const PUBLIC_COMMENT_PROPERTY = "sd.public.comment";
+
 /** A write whose result we never saw: Jira may or may not have saved the comment. */
 export class OutcomeUnknownError extends Error {}
 
@@ -121,26 +140,48 @@ function replyText(body: AdfNode): string {
  * approved reply being posted twice, for example by replaying a Rovo
  * confirmation token.
  */
-export async function hasCommentWithText(issueKey: string, text: string): Promise<boolean> {
+export async function hasCommentWithText(
+  issueKey: string,
+  text: string,
+  visibility?: Visibility,
+): Promise<boolean> {
   const res = await withTimeout(
     api
       .asApp()
-      .requestJira(route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=100`),
+      .requestJira(
+        route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=100&expand=properties`,
+      ),
     COMMENT_READ_TIMEOUT_MS,
     `Jira took too long to list the comments on ${issueKey}. Nothing was posted.`,
   );
   if (!res.ok)
     throw new Error(`Could not read the comments on ${issueKey} (Jira API ${res.status}).`);
-  const data = (await res.json()) as { comments?: { body: AdfNode }[] };
+  const data = (await res.json()) as {
+    comments?: { body: AdfNode; properties?: { key: string; value?: { internal?: boolean } }[] }[];
+  };
   const wanted = comparable(text);
-  return (data.comments ?? []).some((c) => comparable(replyText(c.body)) === wanted);
+  return (data.comments ?? []).some((c) => {
+    if (comparable(replyText(c.body)) !== wanted) return false;
+    if (!visibility) return true;
+    const internal =
+      c.properties?.find((p) => p.key === PUBLIC_COMMENT_PROPERTY)?.value?.internal === true;
+    // An internal note and a customer reply with the same text are different posts.
+    return internal === (visibility === "internal");
+  });
+}
+
+export interface PostOptions {
+  /** Who approved; adds an "Approved by @agent" line. */
+  approverAccountId?: string;
+  approvalLabel?: string;
+  /** "internal" (default): a note agents see; "public": a reply the customer sees. */
+  visibility?: Visibility;
 }
 
 export async function postReply(
   issueKey: string,
   body: string,
-  approverAccountId?: string,
-  approvalLabel?: string,
+  { approverAccountId, approvalLabel, visibility = "internal" }: PostOptions = {},
 ): Promise<void> {
   const text = body.trim();
   if (!text) throw new Error("The reply is empty.");
@@ -153,7 +194,13 @@ export async function postReply(
     api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify({ body: buildReplyAdf(text, approverAccountId, approvalLabel) }),
+      body: JSON.stringify({
+        body: buildReplyAdf(text, approverAccountId, approvalLabel),
+        // JSM reads this comment property to decide who sees the comment.
+        properties: [
+          { key: PUBLIC_COMMENT_PROPERTY, value: { internal: visibility === "internal" } },
+        ],
+      }),
     }),
     COMMENT_WRITE_TIMEOUT_MS,
     // Jira may still have saved it: say so, so nobody retries blindly.
@@ -163,4 +210,162 @@ export async function postReply(
       ),
   );
   if (!res.ok) throw new Error(`Could not post the reply (Jira API ${res.status}).`);
+}
+
+// ---------------------------------------------------------------------------
+// Triage write-back: set the suggested priority and add a label, with undo.
+// ---------------------------------------------------------------------------
+
+/** Fixed category list the LLM and fallback must use for labels. */
+export const TRIAGE_CATEGORIES = [
+  "access", "billing", "network", "hardware", "software", "account", "request", "other",
+] as const;
+export type TriageCategory = (typeof TRIAGE_CATEGORIES)[number];
+
+/** "supportpilot-network", "supportpilot-billing", etc. */
+export function triageLabel(category: TriageCategory): string {
+  return `supportpilot-${category}`;
+}
+
+export interface TriageChange {
+  /** Priority name that was set. */
+  priority: string;
+  /** Priority ID that was set (used for undo). */
+  priorityId: string;
+  /** Priority name before apply (null if unknown). */
+  previousPriority: string | null;
+  /** Priority ID before apply (null if unknown; undo uses ID, not name). */
+  previousPriorityId: string | null;
+  label: string;
+  labelAdded: boolean;
+  /** True when apply kept the current priority because it was already higher. */
+  priorityKept: boolean;
+  /** Actual state read back from Jira after the write. */
+  actualPriority: string | null;
+}
+
+interface JiraPriority { id: string; name: string; }
+
+/**
+ * Returns the allowed priorities for the issue, ordered from highest to lowest
+ * (Jira returns them in that order from editmeta).
+ */
+async function fetchAllowedPriorities(issueKey: string): Promise<JiraPriority[]> {
+  const res = await withTimeout(
+    api.asApp().requestJira(
+      route`/rest/api/3/issue/${issueKey}/editmeta`,
+      { headers: { Accept: "application/json" } },
+    ),
+    COMMENT_READ_TIMEOUT_MS,
+    `Jira took too long to return editmeta for ${issueKey}.`,
+  );
+  if (!res.ok) return []; // editmeta may not be available; fall back to name-based
+  const data = (await res.json()) as {
+    fields?: { priority?: { allowedValues?: JiraPriority[] } };
+  };
+  return data.fields?.priority?.allowedValues ?? [];
+}
+
+/** Maps our urgency to the best available priority by rank (highest = index 0). */
+function pickPriority(
+  urgency: AnalysisResult["urgency"],
+  allowed: JiraPriority[],
+): JiraPriority | null {
+  if (allowed.length === 0) return null;
+  // Rank: urgent → top, high → 25%, medium → 50%, low → bottom.
+  const rank = { urgent: 0, high: 0.25, medium: 0.5, low: 1 }[urgency];
+  const idx = Math.min(allowed.length - 1, Math.round(rank * (allowed.length - 1)));
+  return allowed[idx] ?? null;
+}
+
+async function editIssue(issueKey: string, body: unknown, what: string): Promise<void> {
+  const res = await withTimeout(
+    api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}`, {
+      method: "PUT",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+    COMMENT_WRITE_TIMEOUT_MS,
+    `Jira took too long to ${what} on ${issueKey}.`,
+  );
+  if (!res.ok) throw new Error(`Could not ${what} on ${issueKey} (Jira API ${res.status}).`);
+}
+
+/** Reads the current priority name from Jira (for read-back after write). */
+async function readPriority(issueKey: string): Promise<string | null> {
+  try {
+    const issue = await withTimeout(
+      fetchIssue(issueKey),
+      COMMENT_READ_TIMEOUT_MS,
+      `Jira took too long to read back ${issueKey}.`,
+    );
+    return issue.fields.priority?.name ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sets the priority for `urgency` and adds the category label. Never called automatically. */
+export async function applyTriage(
+  issueKey: string,
+  urgency: AnalysisResult["urgency"],
+  category: TriageCategory,
+): Promise<TriageChange> {
+  const [issue, allowed] = await Promise.all([
+    withTimeout(fetchIssue(issueKey), COMMENT_READ_TIMEOUT_MS, `Jira took too long to return ${issueKey}.`),
+    fetchAllowedPriorities(issueKey),
+  ]);
+
+  const currentName = issue.fields.priority?.name ?? null;
+  const currentId = (issue.fields.priority as { id?: string } | null | undefined)?.id ?? null;
+  const label = triageLabel(category);
+  const labelAdded = !(issue.fields.labels ?? []).includes(label);
+
+  const suggested = pickPriority(urgency, allowed);
+
+  // Never lower the priority: if the current priority is already higher (lower index), keep it.
+  const currentIdx = allowed.findIndex((p) => p.id === currentId);
+  const suggestedIdx = suggested ? allowed.findIndex((p) => p.id === suggested.id) : -1;
+  const keepCurrent =
+    currentIdx !== -1 && suggestedIdx !== -1 && currentIdx < suggestedIdx;
+
+  const target = keepCurrent ? { id: currentId!, name: currentName! } : (suggested ?? { id: "", name: urgency });
+
+  const updateBody: Record<string, unknown> = {
+    update: { labels: [{ add: label }] },
+  };
+  if (!keepCurrent && target.id) {
+    updateBody.fields = { priority: { id: target.id } };
+  }
+  await editIssue(issueKey, updateBody, "apply the triage");
+
+  const actualPriority = await readPriority(issueKey);
+
+  return {
+    priority: target.name,
+    priorityId: target.id,
+    previousPriority: currentName,
+    previousPriorityId: currentId,
+    label,
+    labelAdded,
+    priorityKept: keepCurrent,
+    actualPriority,
+  };
+}
+
+/** Restores the previous priority by ID and removes the label this app added. */
+export async function undoTriage(issueKey: string, change: TriageChange): Promise<TriageChange> {
+  if (!change.label.startsWith("supportpilot-")) throw new Error("Not a SupportPilot label.");
+  const updateBody: Record<string, unknown> = {};
+  if (change.previousPriorityId) {
+    updateBody.fields = { priority: { id: change.previousPriorityId } };
+  }
+  if (change.labelAdded) {
+    updateBody.update = { labels: [{ remove: change.label }] };
+  }
+  if (Object.keys(updateBody).length > 0) {
+    await editIssue(issueKey, updateBody, "undo the triage");
+  }
+  const actualPriority = await readPriority(issueKey);
+  return { ...change, actualPriority };
 }
