@@ -21,6 +21,9 @@ dist-ssr
 .env.*
 !.env.example
 
+# Screenshots and materials (local only — not for the repository)
+public/materials/
+
 # Local tooling / generated files
 .mcp.json
 dotenv_guard.py
