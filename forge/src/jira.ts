@@ -1,6 +1,7 @@
 import api, { route } from "@forge/api";
 import { analyse } from "./ai";
 import type { AnalysisResult } from "./ai";
+import { withTimeout } from "./util";
 
 type AdfNode = { type?: string; text?: string; content?: AdfNode[] };
 
@@ -87,6 +88,10 @@ export function buildReplyAdf(
 /** Jira's comment limit is 32,767 characters; keep room for the approval line. */
 export const MAX_REPLY_CHARS = 32_000;
 
+/** Time limits for the comment calls; together they fit the 25 s resolver limit. */
+export const COMMENT_READ_TIMEOUT_MS = 8_000;
+export const COMMENT_WRITE_TIMEOUT_MS = 12_000;
+
 const comparable = (s: string) => s.replace(/\s+/g, " ").trim();
 
 /** The "Approved by @agent" line this app adds: a paragraph starting "Approved" with a mention. */
@@ -114,9 +119,13 @@ function replyText(body: AdfNode): string {
  * confirmation token.
  */
 export async function hasCommentWithText(issueKey: string, text: string): Promise<boolean> {
-  const res = await api
-    .asApp()
-    .requestJira(route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=100`);
+  const res = await withTimeout(
+    api
+      .asApp()
+      .requestJira(route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=100`),
+    COMMENT_READ_TIMEOUT_MS,
+    `Jira took too long to list the comments on ${issueKey}. Nothing was posted.`,
+  );
   if (!res.ok)
     throw new Error(`Could not read the comments on ${issueKey} (Jira API ${res.status}).`);
   const data = (await res.json()) as { comments?: { body: AdfNode }[] };
@@ -137,10 +146,15 @@ export async function postReply(
       `The reply is too long (${text.length} characters; the limit is ${MAX_REPLY_CHARS}).`,
     );
   }
-  const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ body: buildReplyAdf(text, approverAccountId, approvalLabel) }),
-  });
+  const res = await withTimeout(
+    api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ body: buildReplyAdf(text, approverAccountId, approvalLabel) }),
+    }),
+    COMMENT_WRITE_TIMEOUT_MS,
+    // Jira may still have saved it: say so, so nobody retries blindly.
+    `Jira did not confirm the reply on ${issueKey} in time. It may or may not have been posted: check the request's comments before trying again.`,
+  );
   if (!res.ok) throw new Error(`Could not post the reply (Jira API ${res.status}).`);
 }

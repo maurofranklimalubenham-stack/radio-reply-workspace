@@ -2,6 +2,7 @@
  * AI analysis functions — ported from src/services/ai.ts (Lovable app).
  * Pure functions, no external dependencies, run on Atlassian's servers.
  */
+import { customerFirstName } from "./util";
 
 export type Priority = "low" | "medium" | "high" | "urgent";
 export type Sentiment = "positive" | "neutral" | "negative";
@@ -186,7 +187,8 @@ export function analyse(
   const sentiment = detectSentiment(all);
   const urgency = detectUrgency(all, sentiment);
   const citations = rankArticles(all, KB_ARTICLES);
-  const firstName = reporterName.split(" ")[0] ?? "there";
+  // Same sanitising as the LLM path: the display name is customer-controlled.
+  const firstName = customerFirstName(reporterName, "there");
   const top = citations[0] ? KB_ARTICLES.find((a) => a.id === citations[0]!.articleId) : undefined;
   const guidance = top
     ? (top.body.split("\n\n")[0] ?? top.body)

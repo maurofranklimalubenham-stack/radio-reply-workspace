@@ -34,9 +34,9 @@ interface Analysis {
 
 type Phase =
   | { name: "loading" }
-  | { name: "ready"; result: Analysis }
+  | { name: "ready"; result: Analysis; postError?: string }
   | { name: "posting"; result: Analysis }
-  | { name: "posted"; issueKey: string }
+  | { name: "posted"; issueKey: string; alreadyPosted: boolean }
   | { name: "error"; message: string };
 
 const URGENCY: Record<Priority, "success" | "default" | "moved" | "removed"> = {
@@ -77,10 +77,12 @@ const App = () => {
     const { result } = phase;
     setPhase({ name: "posting", result });
     try {
-      await invoke("postReply", { body: draft });
-      setPhase({ name: "posted", issueKey: result.issueKey });
+      const res = (await invoke("postReply", { body: draft })) as { alreadyPosted?: boolean };
+      setPhase({ name: "posted", issueKey: result.issueKey, alreadyPosted: !!res?.alreadyPosted });
     } catch (e) {
-      setPhase({ name: "error", message: message(e) });
+      // Keep the analysis and the agent's edited draft; posting again is safe
+      // because the resolver skips a reply that is already on the request.
+      setPhase({ name: "ready", result, postError: message(e) });
     }
   };
 
@@ -105,7 +107,11 @@ const App = () => {
   if (phase.name === "posted") {
     return (
       <SectionMessage title="Reply posted" appearance="success">
-        <Text>Your approved reply was added to {phase.issueKey} as a comment.</Text>
+        <Text>
+          {phase.alreadyPosted
+            ? `This reply was already on ${phase.issueKey}, so it was not posted again.`
+            : `Your approved reply was added to ${phase.issueKey} as a comment.`}
+        </Text>
         <Button onClick={load}>Analyse again</Button>
       </SectionMessage>
     );
@@ -171,6 +177,16 @@ const App = () => {
           <Em>Review and edit the draft. Nothing is posted until you approve it.</Em>
         </Text>
       </Stack>
+
+      {phase.name === "ready" && phase.postError && (
+        <SectionMessage title="The reply was not confirmed" appearance="error">
+          <Text>{phase.postError}</Text>
+          <Text>
+            Your draft is kept. Approving again will not post a duplicate if the reply is already on
+            the request.
+          </Text>
+        </SectionMessage>
+      )}
 
       <ButtonGroup label="Reply actions">
         <Button appearance="primary" onClick={approve} isDisabled={posting || !draft.trim()}>
