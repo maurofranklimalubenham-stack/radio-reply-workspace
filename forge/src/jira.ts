@@ -10,7 +10,10 @@ export function adfToText(node: AdfNode | null | undefined): string {
   if (typeof node.text === "string") return node.text;
   const parts = (node.content ?? []).map(adfToText);
   const block = node.type === "paragraph" || node.type === "heading" || node.type === "listItem";
-  return parts.join(block ? "" : " ").replace(/\s+/g, " ").trim();
+  return parts
+    .join(block ? "" : " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 interface IssueResponse {
@@ -31,7 +34,9 @@ export async function fetchIssue(issueKey: string): Promise<IssueResponse> {
   return (await res.json()) as IssueResponse;
 }
 
-export async function analyseIssue(issueKey: string): Promise<AnalysisResult & { issueKey: string }> {
+export async function analyseIssue(
+  issueKey: string,
+): Promise<AnalysisResult & { issueKey: string }> {
   const issue = await fetchIssue(issueKey);
   return analyseIssueFromData(issue);
 }
@@ -56,7 +61,11 @@ export function analyseIssueFromData(issue: IssueResponse): AnalysisResult & { i
  * renders the mention as the agent's current display name, so no user-read
  * scope is needed.
  */
-export function buildReplyAdf(text: string, approverAccountId?: string) {
+export function buildReplyAdf(
+  text: string,
+  approverAccountId?: string,
+  approvalLabel = "Approved by ",
+) {
   const content: Record<string, unknown>[] = text
     .replace(/\r\n?/g, "\n")
     .split(/\n\s*\n/)
@@ -67,7 +76,7 @@ export function buildReplyAdf(text: string, approverAccountId?: string) {
     content.push({
       type: "paragraph",
       content: [
-        { type: "text", text: "Approved by ", marks: [{ type: "em" }] },
+        { type: "text", text: approvalLabel, marks: [{ type: "em" }] },
         { type: "mention", attrs: { id: approverAccountId } },
       ],
     });
@@ -80,31 +89,58 @@ export const MAX_REPLY_CHARS = 32_000;
 
 const comparable = (s: string) => s.replace(/\s+/g, " ").trim();
 
+/** The "Approved by @agent" line this app adds: a paragraph starting "Approved" with a mention. */
+function isApprovalParagraph(node: AdfNode): boolean {
+  const parts = node.content ?? [];
+  return (
+    node.type === "paragraph" &&
+    (parts[0]?.text ?? "").startsWith("Approved ") &&
+    parts.some((p) => p.type === "mention")
+  );
+}
+
+/** Comment text without the approval line, so a reply matches itself however it was approved. */
+function replyText(body: AdfNode): string {
+  return adfToText({
+    ...body,
+    content: (body.content ?? []).filter((n) => !isApprovalParagraph(n)),
+  });
+}
+
 /**
  * True if the request already has a comment with exactly this text
- * (whitespace-insensitive). Used to stop the same approved reply being posted
- * twice, for example by replaying a Rovo confirmation token.
+ * (whitespace-insensitive, ignoring the approval line). Used to stop the same
+ * approved reply being posted twice, for example by replaying a Rovo
+ * confirmation token.
  */
 export async function hasCommentWithText(issueKey: string, text: string): Promise<boolean> {
   const res = await api
     .asApp()
     .requestJira(route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=100`);
-  if (!res.ok) throw new Error(`Could not read the comments on ${issueKey} (Jira API ${res.status}).`);
+  if (!res.ok)
+    throw new Error(`Could not read the comments on ${issueKey} (Jira API ${res.status}).`);
   const data = (await res.json()) as { comments?: { body: AdfNode }[] };
   const wanted = comparable(text);
-  return (data.comments ?? []).some((c) => comparable(adfToText(c.body)) === wanted);
+  return (data.comments ?? []).some((c) => comparable(replyText(c.body)) === wanted);
 }
 
-export async function postReply(issueKey: string, body: string, approverAccountId?: string): Promise<void> {
+export async function postReply(
+  issueKey: string,
+  body: string,
+  approverAccountId?: string,
+  approvalLabel?: string,
+): Promise<void> {
   const text = body.trim();
   if (!text) throw new Error("The reply is empty.");
   if (text.length > MAX_REPLY_CHARS) {
-    throw new Error(`The reply is too long (${text.length} characters; the limit is ${MAX_REPLY_CHARS}).`);
+    throw new Error(
+      `The reply is too long (${text.length} characters; the limit is ${MAX_REPLY_CHARS}).`,
+    );
   }
   const res = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ body: buildReplyAdf(text, approverAccountId) }),
+    body: JSON.stringify({ body: buildReplyAdf(text, approverAccountId, approvalLabel) }),
   });
   if (!res.ok) throw new Error(`Could not post the reply (Jira API ${res.status}).`);
 }

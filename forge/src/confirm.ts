@@ -8,8 +8,12 @@
  * request, an expired token or a forged token is refused.
  *
  * The token is an HMAC signed with a secret kept in a Forge environment
- * variable, so the agent cannot produce a valid token on its own: the only way
- * to get one is to show the text in step 1.
+ * variable, so the agent cannot forge a token or change the text after step 1.
+ * It does NOT prove that a person approved: step 1 returns the token to the
+ * agent itself, which could call step 2 straight away. Human approval comes
+ * from the agent's instructions and Rovo's own confirmation before a CREATE
+ * action runs. What the token guarantees is that the text posted is exactly
+ * the text returned in step 1, for the same request, within the time limit.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 
@@ -38,7 +42,9 @@ function normalise(issueKey: string, body: string) {
 function sign(key: string, text: string, expiresAt: number, secret: string): string {
   // JSON keeps the three fields unambiguous: no separator inside one field can
   // shift text into another (for example into the expiry time).
-  return createHmac("sha256", secret).update(JSON.stringify([key, expiresAt, text])).digest("hex");
+  return createHmac("sha256", secret)
+    .update(JSON.stringify([key, expiresAt, text]))
+    .digest("hex");
 }
 
 export function issueToken(issueKey: string, body: string, now = Date.now()): string {
@@ -49,12 +55,17 @@ export function issueToken(issueKey: string, body: string, now = Date.now()): st
 
 export type TokenCheck = { ok: true } | { ok: false; reason: string };
 
-export function verifyToken(issueKey: string, body: string, token: string, now = Date.now()): TokenCheck {
+export function verifyToken(
+  issueKey: string,
+  body: string,
+  token: string,
+  now = Date.now(),
+): TokenCheck {
   const { key, text } = normalise(issueKey, body);
   const match = /^(\d+)\.([0-9a-f]{64})$/.exec(token.trim());
   if (!match) return { ok: false, reason: "The confirmation token is not valid." };
   const expiresAt = Number(match[1]);
-  if (now > expiresAt) return { ok: false, reason: "The confirmation token has expired." };
+  if (now >= expiresAt) return { ok: false, reason: "The confirmation token has expired." };
   const expected = Buffer.from(sign(key, text, expiresAt, getSecret()), "hex");
   const given = Buffer.from(match[2], "hex");
   if (!timingSafeEqual(expected, given)) {

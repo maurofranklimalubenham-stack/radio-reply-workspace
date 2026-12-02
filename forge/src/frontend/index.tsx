@@ -121,12 +121,16 @@ const App = () => {
         <Lozenge appearance={URGENCY[result.urgency]} isBold>
           {`Urgency: ${result.urgency}`}
         </Lozenge>
-        <Lozenge appearance={SENTIMENT[result.sentiment]}>{`Sentiment: ${result.sentiment}`}</Lozenge>
+        <Lozenge
+          appearance={SENTIMENT[result.sentiment]}
+        >{`Sentiment: ${result.sentiment}`}</Lozenge>
       </Inline>
 
       {result.flags && result.flags.length > 0 && (
         <SectionMessage title="Security notice" appearance="warning">
-          {result.flags.map((f, i) => <Text key={i}>{f}</Text>)}
+          {result.flags.map((f, i) => (
+            <Text key={i}>{f}</Text>
+          ))}
         </SectionMessage>
       )}
 
@@ -147,8 +151,8 @@ const App = () => {
         ))}
         <Text>
           <Em>
-            Sources come from a built-in sample knowledge base. Check details such as refund
-            windows against your own policies before approving.
+            Sources come from a built-in sample knowledge base. Check details such as refund windows
+            against your own policies before approving.
           </Em>
         </Text>
       </Stack>
@@ -183,8 +187,8 @@ const App = () => {
           {result.mode === "llm"
             ? "Analysed by Atlassian-hosted AI (Claude Haiku). No data leaves Atlassian cloud."
             : result.flags && result.flags.length > 0
-            ? "Held for manual review: the AI service refused or could not process this request."
-            : "AI unavailable: rules-based fallback. No external service called."}
+              ? "Held for manual review: the AI service refused or could not process this request."
+              : "AI unavailable: rules-based fallback. No external service called."}
         </Text>
       </Box>
     </Stack>

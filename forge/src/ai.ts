@@ -33,12 +33,36 @@ export interface KBArticle {
 }
 
 const STOP = new Set([
-  "the", "and", "for", "you", "our", "this", "that", "with", "have", "has",
-  "can", "how", "what", "are", "was", "but", "not", "any", "your", "from",
-  "since", "into", "need", "just",
+  "the",
+  "and",
+  "for",
+  "you",
+  "our",
+  "this",
+  "that",
+  "with",
+  "have",
+  "has",
+  "can",
+  "how",
+  "what",
+  "are",
+  "was",
+  "but",
+  "not",
+  "any",
+  "your",
+  "from",
+  "since",
+  "into",
+  "need",
+  "just",
 ]);
 const tokens = (s: string) =>
-  s.toLowerCase().match(/[a-z0-9]+/g)?.filter((w) => w.length > 2 && !STOP.has(w)) ?? [];
+  s
+    .toLowerCase()
+    .match(/[a-z0-9]+/g)
+    ?.filter((w) => w.length > 2 && !STOP.has(w)) ?? [];
 
 export function rankArticles(text: string, articles: KBArticle[], limit = 3): Citation[] {
   const q = new Set(tokens(text));
@@ -55,8 +79,14 @@ export function rankArticles(text: string, articles: KBArticle[], limit = 3): Ci
 }
 
 const INTENTS: { intent: string; keys: string[] }[] = [
-  { intent: "Billing — duplicate charge / refund", keys: ["charged", "charge", "refund", "invoice", "twice"] },
-  { intent: "Account access — sign-in / 2FA", keys: ["sign", "locked", "password", "authenticator", "2fa", "login"] },
+  {
+    intent: "Billing — duplicate charge / refund",
+    keys: ["charged", "charge", "refund", "invoice", "twice"],
+  },
+  {
+    intent: "Account access — sign-in / 2FA",
+    keys: ["sign", "locked", "password", "authenticator", "2fa", "login"],
+  },
   { intent: "Integrations — webhook failure", keys: ["webhook", "401", "api", "endpoint"] },
   { intent: "Orders — shipping delay", keys: ["order", "tracking", "shipping", "lost", "parcel"] },
   { intent: "How-to — data export", keys: ["export", "csv", "report"] },
@@ -75,7 +105,8 @@ export function classifyIntent(text: string): string {
 
 export function detectSentiment(text: string): Sentiment {
   const t = text.toLowerCase();
-  if (/(frustrat|angry|unacceptable|locked out|lost|today|asap|terrible)/.test(t)) return "negative";
+  if (/(frustrat|angry|unacceptable|locked out|lost|today|asap|terrible)/.test(t))
+    return "negative";
   if (/(thank|great|perfect|love|appreciate)/.test(t)) return "positive";
   return "neutral";
 }
@@ -100,20 +131,48 @@ const GREETING: Record<Tone, (n: string) => string> = {
  * your Jira or Confluence knowledge base in this version.
  */
 export const KB_ARTICLES: KBArticle[] = [
-  { id: "k1", title: "Can't sign in or lost access to 2FA", category: "Account & Security",
-    body: "If you can't sign in, use the 'Forgot password' link on the login page. Password reset emails expire after 30 minutes — check your spam folder if it doesn't arrive.\n\nIf you've lost your two-factor authentication device, contact your account admin. They can issue backup codes from Settings → Security after verifying your identity." },
-  { id: "k2", title: "Requesting a refund", category: "Billing",
-    body: "Annual plans can be refunded within 30 days of purchase. Monthly plans are not refunded for partial months, but you can cancel at any time and keep access until the end of the period.\n\nTo request a refund, reply to this message with your invoice number. Refunds are processed within 5–10 business days and returned to the original payment method." },
-  { id: "k3", title: "Charged twice for the same order", category: "Billing",
-    body: "A duplicate charge sometimes appears as a pending authorisation that clears automatically within 3 business days. If both charges have settled, please reply with the two invoice numbers and we will refund the duplicate in full. We'll confirm the timeline in writing once the refund is processed." },
-  { id: "k4", title: "How to export your data", category: "How-to",
-    body: "Go to Reports → Export, choose a date range and the columns you need, then click 'Export CSV'. Files with more than 50,000 rows are sent by email as a download link, usually within 15 minutes." },
-  { id: "k5", title: "Webhook deliveries are failing", category: "Integrations",
-    body: "Webhooks retry automatically up to 5 times. To find the error, go to Developers → Webhooks → Delivery log.\n\nCommon causes: 401 means your signing secret was rotated — regenerate it and update your endpoint. 404 means the endpoint URL has changed. A timeout means your server took longer than 10 seconds to respond." },
-  { id: "k6", title: "Changing or cancelling your plan", category: "Billing",
-    body: "You can upgrade or downgrade at any time. Upgrades take effect immediately and are charged on a prorated basis. Downgrades take effect at the end of your current billing period — your data is never deleted, but features above the new plan's limits become read-only." },
-  { id: "k7", title: "My order hasn't arrived", category: "Orders",
-    body: "Orders are dispatched within 2 business days. You'll receive a tracking number by email once the carrier scans the parcel.\n\nIf tracking hasn't updated in 5 business days, we'll open a trace with the carrier. If the parcel is confirmed lost, we'll send a replacement or issue a full refund — whichever you prefer." },
+  {
+    id: "k1",
+    title: "Can't sign in or lost access to 2FA",
+    category: "Account & Security",
+    body: "If you can't sign in, use the 'Forgot password' link on the login page. Password reset emails expire after 30 minutes — check your spam folder if it doesn't arrive.\n\nIf you've lost your two-factor authentication device, contact your account admin. They can issue backup codes from Settings → Security after verifying your identity.",
+  },
+  {
+    id: "k2",
+    title: "Requesting a refund",
+    category: "Billing",
+    body: "Annual plans can be refunded within 30 days of purchase. Monthly plans are not refunded for partial months, but you can cancel at any time and keep access until the end of the period.\n\nTo request a refund, reply to this message with your invoice number. Refunds are processed within 5–10 business days and returned to the original payment method.",
+  },
+  {
+    id: "k3",
+    title: "Charged twice for the same order",
+    category: "Billing",
+    body: "A duplicate charge sometimes appears as a pending authorisation that clears automatically within 3 business days. If both charges have settled, please reply with the two invoice numbers and we will refund the duplicate in full. We'll confirm the timeline in writing once the refund is processed.",
+  },
+  {
+    id: "k4",
+    title: "How to export your data",
+    category: "How-to",
+    body: "Go to Reports → Export, choose a date range and the columns you need, then click 'Export CSV'. Files with more than 50,000 rows are sent by email as a download link, usually within 15 minutes.",
+  },
+  {
+    id: "k5",
+    title: "Webhook deliveries are failing",
+    category: "Integrations",
+    body: "Webhooks retry automatically up to 5 times. To find the error, go to Developers → Webhooks → Delivery log.\n\nCommon causes: 401 means your signing secret was rotated — regenerate it and update your endpoint. 404 means the endpoint URL has changed. A timeout means your server took longer than 10 seconds to respond.",
+  },
+  {
+    id: "k6",
+    title: "Changing or cancelling your plan",
+    category: "Billing",
+    body: "You can upgrade or downgrade at any time. Upgrades take effect immediately and are charged on a prorated basis. Downgrades take effect at the end of your current billing period — your data is never deleted, but features above the new plan's limits become read-only.",
+  },
+  {
+    id: "k7",
+    title: "My order hasn't arrived",
+    category: "Orders",
+    body: "Orders are dispatched within 2 business days. You'll receive a tracking number by email once the carrier scans the parcel.\n\nIf tracking hasn't updated in 5 business days, we'll open a trace with the carrier. If the parcel is confirmed lost, we'll send a replacement or issue a full refund — whichever you prefer.",
+  },
 ];
 
 export function analyse(

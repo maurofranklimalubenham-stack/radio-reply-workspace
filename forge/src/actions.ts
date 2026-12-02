@@ -20,11 +20,15 @@ export async function analyseIssue(payload: { issueKey?: string }) {
  * Without a token it never posts: it returns the exact text to show the user
  * and a confirmation token. With a valid token for that same text it posts.
  */
-export async function postApprovedReply(payload: {
-  issueKey?: string;
-  body?: string;
-  confirmationToken?: string;
-}) {
+export async function postApprovedReply(
+  payload: {
+    issueKey?: string;
+    body?: string;
+    confirmationToken?: string;
+  },
+  // Forge passes the invocation context second; principal is the Rovo user.
+  context?: { principal?: { accountId?: string } },
+) {
   const issueKey = payload.issueKey?.trim().toUpperCase();
   const body = payload.body?.trim();
   if (!issueKey || !body) return { error: "A request key and the reply text are both required." };
@@ -63,8 +67,13 @@ export async function postApprovedReply(payload: {
       };
     }
 
-    await postReply(issueKey, body);
-    return { status: "posted", posted: true, message: `The approved reply was posted on ${issueKey}.` };
+    // Record who approved in Rovo, like the panel does; no line if Forge gives no user.
+    await postReply(issueKey, body, context?.principal?.accountId, "Approved in Rovo by ");
+    return {
+      status: "posted",
+      posted: true,
+      message: `The approved reply was posted on ${issueKey}.`,
+    };
   } catch (e) {
     return { posted: false, error: errorMessage(e) };
   }
