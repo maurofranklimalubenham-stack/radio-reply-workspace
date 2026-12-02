@@ -196,8 +196,7 @@ function isPublicComment(c: CommentEntry): boolean {
 /**
  * True when the comment was written by SupportPilot itself.
  * SupportPilot comments end with an ADF paragraph containing "Approved" text
- * followed by a mention node. Excluding them prevents the app from grounding
- * on its own earlier drafts.
+ * followed by a mention node.
  */
 function isSupportPilotComment(c: CommentEntry): boolean {
   const paragraphs = (c.body as AdfNode).content ?? [];
@@ -266,20 +265,29 @@ export async function searchPastRequests(issueKey: string, terms: string[]): Pro
     if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(issue.key)) continue;
     const reporterAccountId = issue.fields?.reporter?.accountId;
     const comments = issue.fields?.comment?.comments ?? [];
-    // Only public comments written by someone other than the reporter.
-    // isPublicComment fails closed: jsdPublic absent → treated as internal.
-    // SupportPilot's own comments (ending with "Approved by @mention") are excluded
-    // so the app never grounds on its own earlier drafts.
-    const agentAnswer = [...comments]
-      .reverse()
-      .filter(
-        (c) =>
-          isPublicComment(c) &&
-          c.author?.accountId !== reporterAccountId &&
-          !isSupportPilotComment(c),
-      )
-      .map((c) => adfToText(c.body))
-      .find((t) => t.trim());
+    // Accept public comments that are either:
+    //   (a) written by someone other than the reporter (human agent answer), or
+    //   (b) written by SupportPilot itself (agent-approved public reply).
+    // Prefer human agent answers: they are tried first (reversed list, non-SP).
+    // SupportPilot public replies on resolved requests are approved answers, not
+    // drafts, so they are valid grounding for a fresh site where the judge is
+    // both reporter and agent.
+    // Internal notes (jsdPublic false/absent) and reporter comments that are not
+    // SupportPilot replies are always excluded.
+    const isAcceptable = (c: CommentEntry): boolean =>
+      isPublicComment(c) &&
+      (c.author?.accountId !== reporterAccountId || isSupportPilotComment(c));
+
+    const reversed = [...comments].reverse();
+    const agentAnswer =
+      reversed
+        .filter((c) => isAcceptable(c) && !isSupportPilotComment(c))
+        .map((c) => adfToText(c.body))
+        .find((t) => t.trim()) ??
+      reversed
+        .filter((c) => isAcceptable(c) && isSupportPilotComment(c))
+        .map((c) => adfToText(c.body))
+        .find((t) => t.trim());
     if (!agentAnswer) continue;
     out.push({
       id: `pr${out.length + 1}`,

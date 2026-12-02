@@ -358,11 +358,42 @@ describe("past requests — only public agent answers", () => {
     expect(sources).toHaveLength(0);
   });
 
-  it("skips SupportPilot's own comments (Approved by @mention)", async () => {
+  it("uses a SupportPilot public approved reply when no human agent answer exists", async () => {
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).startsWith("/rest/api/3/search/jql")) {
         return { ok: true, json: async () => ({ issues: [makeIssue([
-          { body: "Thanks for reaching out.", authorId: agentId, jsdPublic: true, isSupportPilot: true },
+          // Only the reporter and SupportPilot commented; SupportPilot reply is public.
+          { body: "I need a refund.", authorId: customerId, jsdPublic: true },
+          { body: "We have processed your refund.", authorId: agentId, jsdPublic: true, isSupportPilot: true },
+        ])] }) };
+      }
+      return { ok: true, json: async () => site.issue };
+    });
+    const sources = await searchPastRequests("IT-1", ["refund"]);
+    expect(sources).toHaveLength(1);
+    expect(sources[0]!.body).toContain("processed your refund");
+  });
+
+  it("prefers a human agent answer over a SupportPilot reply on the same request", async () => {
+    mocks.requestJira.mockImplementation(async (url: string) => {
+      if (String(url).startsWith("/rest/api/3/search/jql")) {
+        return { ok: true, json: async () => ({ issues: [makeIssue([
+          { body: "SupportPilot draft reply.", authorId: agentId, jsdPublic: true, isSupportPilot: true },
+          { body: "Human agent answer.", authorId: agentId, jsdPublic: true },
+        ])] }) };
+      }
+      return { ok: true, json: async () => site.issue };
+    });
+    const sources = await searchPastRequests("IT-1", ["refund"]);
+    expect(sources).toHaveLength(1);
+    expect(sources[0]!.body).toContain("Human agent answer");
+  });
+
+  it("skips a SupportPilot internal note (jsdPublic false)", async () => {
+    mocks.requestJira.mockImplementation(async (url: string) => {
+      if (String(url).startsWith("/rest/api/3/search/jql")) {
+        return { ok: true, json: async () => ({ issues: [makeIssue([
+          { body: "Internal SP note.", authorId: agentId, jsdPublic: false, isSupportPilot: true },
         ])] }) };
       }
       return { ok: true, json: async () => site.issue };
