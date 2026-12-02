@@ -170,15 +170,44 @@ interface SearchIssue {
 
 type CommentEntry = {
   body: AdfNode;
+  /** jsdPublic is returned by POST /rest/api/3/search/jql on JSM comments. */
+  jsdPublic?: boolean;
   author?: { accountId?: string };
   properties?: { key: string; value?: { internal?: boolean } }[];
 };
 
-/** True when the comment is a public reply (not an internal note). */
+/**
+ * True when the comment is a public reply (not an internal note).
+ * FAIL CLOSED: if jsdPublic is absent, treat the comment as NOT public.
+ * The search/jql endpoint returns jsdPublic on JSM comments; the comment
+ * endpoint returns sd.public.comment properties instead. We handle both:
+ * jsdPublic takes precedence; fall back to the property only if jsdPublic
+ * is absent (e.g. non-JSM projects or future API changes).
+ */
 function isPublicComment(c: CommentEntry): boolean {
+  if (typeof c.jsdPublic === "boolean") return c.jsdPublic;
+  // Fallback: sd.public.comment property (comment endpoint only).
   const prop = c.properties?.find((p) => p.key === "sd.public.comment");
-  // If the property is absent the comment is public by default.
-  return prop === undefined || prop.value?.internal !== true;
+  if (prop !== undefined) return prop.value?.internal !== true;
+  // Neither field present: fail closed — treat as internal.
+  return false;
+}
+
+/**
+ * True when the comment was written by SupportPilot itself.
+ * SupportPilot comments end with an ADF paragraph containing "Approved" text
+ * followed by a mention node. Excluding them prevents the app from grounding
+ * on its own earlier drafts.
+ */
+function isSupportPilotComment(c: CommentEntry): boolean {
+  const paragraphs = (c.body as AdfNode).content ?? [];
+  const last = paragraphs[paragraphs.length - 1];
+  if (!last || last.type !== "paragraph") return false;
+  const parts = last.content ?? [];
+  return (
+    (parts[0]?.text ?? "").startsWith("Approved ") &&
+    parts.some((p) => p.type === "mention")
+  );
 }
 
 /**
@@ -237,16 +266,18 @@ export async function searchPastRequests(issueKey: string, terms: string[]): Pro
     if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(issue.key)) continue;
     const reporterAccountId = issue.fields?.reporter?.accountId;
     const comments = issue.fields?.comment?.comments ?? [];
-    // Only public comments written by someone other than the reporter (i.e. agent answers).
-    // The sd.public.comment property is returned inline with each comment when
-    // the comment endpoint is used; the search endpoint returns comments without
-    // properties, so we request them via expand=renderedFields is not available
-    // here. Instead we rely on the absence of the property meaning "public" and
-    // treat all non-reporter comments as potential agent answers. Internal notes
-    // are filtered out when the property IS present (returned by some JSM configs).
+    // Only public comments written by someone other than the reporter.
+    // isPublicComment fails closed: jsdPublic absent → treated as internal.
+    // SupportPilot's own comments (ending with "Approved by @mention") are excluded
+    // so the app never grounds on its own earlier drafts.
     const agentAnswer = [...comments]
       .reverse()
-      .filter((c) => isPublicComment(c) && c.author?.accountId !== reporterAccountId)
+      .filter(
+        (c) =>
+          isPublicComment(c) &&
+          c.author?.accountId !== reporterAccountId &&
+          !isSupportPilotComment(c),
+      )
       .map((c) => adfToText(c.body))
       .find((t) => t.trim());
     if (!agentAnswer) continue;

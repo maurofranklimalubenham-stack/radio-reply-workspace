@@ -96,12 +96,12 @@ const PAST_REFUND = {
         {
           body: adf("Hi, I was charged twice."),
           author: { accountId: "customer-1" },
-          properties: [],
+          jsdPublic: true,
         },
         {
           body: adf("Hi Bob, we refunded the duplicate charge today."),
           author: { accountId: "agent-1" },
-          properties: [],
+          jsdPublic: true,
         },
       ],
     },
@@ -269,18 +269,30 @@ describe("past requests — only public agent answers", () => {
   const agentId = "agent-1";
   const customerId = "customer-1";
 
-  const makeIssue = (comments: { body: string; authorId: string; internal?: boolean }[]) => ({
+  const makeIssue = (comments: { body: string; authorId: string; jsdPublic?: boolean; isSupportPilot?: boolean }[]) => ({
     key: "IT-9",
     fields: {
       summary: "Refund request",
       reporter: { accountId: customerId },
       comment: {
         comments: comments.map((c) => ({
-          body: adf(c.body),
+          body: c.isSupportPilot
+            ? {
+                type: "doc",
+                content: [
+                  { type: "paragraph", content: [{ type: "text", text: c.body }] },
+                  {
+                    type: "paragraph",
+                    content: [
+                      { type: "text", text: "Approved by " },
+                      { type: "mention", attrs: { id: "agent-1" } },
+                    ],
+                  },
+                ],
+              }
+            : adf(c.body),
           author: { accountId: c.authorId },
-          properties: c.internal
-            ? [{ key: "sd.public.comment", value: { internal: true } }]
-            : [],
+          jsdPublic: c.jsdPublic,
         })),
       },
     },
@@ -290,9 +302,9 @@ describe("past requests — only public agent answers", () => {
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).startsWith("/rest/api/3/search/jql")) {
         return { ok: true, json: async () => ({ issues: [makeIssue([
-          { body: "I need a refund.", authorId: customerId },
-          { body: "Internal: escalate to billing.", authorId: agentId, internal: true },
-          { body: "Hi, we have processed your refund.", authorId: agentId },
+          { body: "I need a refund.", authorId: customerId, jsdPublic: true },
+          { body: "Internal: escalate to billing.", authorId: agentId, jsdPublic: false },
+          { body: "Hi, we have processed your refund.", authorId: agentId, jsdPublic: true },
         ])] }) };
       }
       return { ok: true, json: async () => site.issue };
@@ -306,11 +318,25 @@ describe("past requests — only public agent answers", () => {
     expect(sources[0]!.body).not.toContain("escalate");
   });
 
+  it("skips a comment where jsdPublic is missing (fail closed)", async () => {
+    mocks.requestJira.mockImplementation(async (url: string) => {
+      if (String(url).startsWith("/rest/api/3/search/jql")) {
+        return { ok: true, json: async () => ({ issues: [makeIssue([
+          // jsdPublic absent — must be treated as internal (fail closed)
+          { body: "Agent answer with no jsdPublic.", authorId: agentId },
+        ])] }) };
+      }
+      return { ok: true, json: async () => site.issue };
+    });
+    const sources = await searchPastRequests("IT-1", ["refund"]);
+    expect(sources).toHaveLength(0);
+  });
+
   it("skips a request where only the customer commented", async () => {
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).startsWith("/rest/api/3/search/jql")) {
         return { ok: true, json: async () => ({ issues: [makeIssue([
-          { body: "I need a refund.", authorId: customerId },
+          { body: "I need a refund.", authorId: customerId, jsdPublic: true },
         ])] }) };
       }
       return { ok: true, json: async () => site.issue };
@@ -323,7 +349,20 @@ describe("past requests — only public agent answers", () => {
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).startsWith("/rest/api/3/search/jql")) {
         return { ok: true, json: async () => ({ issues: [makeIssue([
-          { body: "Internal: check billing.", authorId: agentId, internal: true },
+          { body: "Internal: check billing.", authorId: agentId, jsdPublic: false },
+        ])] }) };
+      }
+      return { ok: true, json: async () => site.issue };
+    });
+    const sources = await searchPastRequests("IT-1", ["refund"]);
+    expect(sources).toHaveLength(0);
+  });
+
+  it("skips SupportPilot's own comments (Approved by @mention)", async () => {
+    mocks.requestJira.mockImplementation(async (url: string) => {
+      if (String(url).startsWith("/rest/api/3/search/jql")) {
+        return { ok: true, json: async () => ({ issues: [makeIssue([
+          { body: "Thanks for reaching out.", authorId: agentId, jsdPublic: true, isSupportPilot: true },
         ])] }) };
       }
       return { ok: true, json: async () => site.issue };
