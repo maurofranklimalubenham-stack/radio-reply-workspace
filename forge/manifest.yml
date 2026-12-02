@@ -101,3 +101,5 @@ permissions:
   scopes:
     - read:jira-work
     - write:jira-work
+    # Forge storage: atomic claim of a used Rovo confirmation token (actions.ts).
+    - storage:app

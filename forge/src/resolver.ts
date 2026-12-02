@@ -1,6 +1,6 @@
 import Resolver from "@forge/resolver";
 import { analyseRequest } from "./analysis";
-import { postReply } from "./jira";
+import { hasCommentWithText, postReply } from "./jira";
 
 const resolver = new Resolver();
 
@@ -16,8 +16,13 @@ resolver.define("postReply", async ({ payload, context }) => {
   if (!issueKey) throw new Error("No request in context.");
   // The agent who clicked "Approve and post reply" — recorded on the comment.
   const approver = (context as { accountId?: string }).accountId;
+  // Makes "Try again" safe after a timeout: if Jira did save the earlier
+  // attempt, don't post the same reply a second time.
+  if (body?.trim() && (await hasCommentWithText(issueKey, body))) {
+    return { ok: true, alreadyPosted: true };
+  }
   await postReply(issueKey, body, approver);
-  return { ok: true };
+  return { ok: true, alreadyPosted: false };
 });
 
 export const handler = resolver.getDefinitions();

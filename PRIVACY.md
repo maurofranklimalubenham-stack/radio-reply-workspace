@@ -20,6 +20,7 @@ When an agent approves a reply, the app writes that reply to the request as a co
 - To analyse a request, the app sends the request text (summary, description and the reporter's comments) and the app's built-in sample help articles to **Claude Haiku through Atlassian's Forge LLMs API**. This model is hosted by Atlassian within Atlassian cloud; the app calls no AI service or other service outside Atlassian. Atlassian's own terms and its content moderation apply to that processing.
 - If the AI is unavailable, the app analyses the request with built-in rules inside the Forge function instead.
 - The app does not store or cache request content, AI output, personal data or Atlassian account IDs. Request text is held in memory only while the analysis runs, then discarded.
+- When a reply is posted through Rovo, the app keeps one record in Atlassian's Forge storage for one hour: the confirmation token's signature, the request key and the time. It is used only to stop the same approval posting twice, and is deleted automatically.
 - The app does not use the data to train any model, does not use cookies, tracking or analytics, and does not sell or share data.
 
 ## Your rights

@@ -18,6 +18,54 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Installation link in submission: `https://developer.atlassian.com/console/install/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7?product=jira`
 - Description, tagline and Built With tags updated to reflect what the app actually does
 
+### Changed — PR #6, not yet deployed
+- **Rovo posting is race-free** (`actions.ts`): before posting, the action claims the confirmation token in Forge storage (`kvs.set` with `keyPolicy: "FAIL_IF_EXISTS"`, 1-hour TTL). Of several calls with the same token, even at the same moment, only one posts. A clear Jira failure releases the claim; a Jira timeout keeps it, so a retry cannot duplicate. The "last 100 comments" check stays as an extra check.
+- **New scope `storage:app`** (required by `@forge/kvs`): the next deploy is a major version, and sites that already have the app must approve the upgrade.
+- Jira read (12 s), comment read (8 s) and comment write (12 s) are time-limited; a write timeout says the outcome is unknown.
+- A refusal that also mentions an outage fails closed to manual review.
+- Customer display name sanitised the same way in the rules fallback as in the LLM prompt.
+- Panel: a failed post keeps the edited draft; posting again skips a reply that is already on the request.
+- Confirmation token refused at its exact expiry millisecond; `extractJson` matches braces; Rovo posts record "Approved in Rovo by @user".
+- Lint runs from a clean install (ESLint config and dev dependencies in `forge/`); CI uses Node 22 and runs lint; `.gitattributes` forces LF line endings.
+
+---
+
+## [4.1.0] — 2026-12-02 — Hardening from adversarial judge tests (PR #4 + PR #5)
+
+### Security
+- **Rovo confirmation token** (`confirm.ts`): HMAC now signs `JSON.stringify([key, expiresAt, text])` instead of a template literal — a key with an embedded newline could previously shift text into the expiry field and produce a token that never expires
+- **Rovo confirmation token**: `issueKey` is validated against `/^[A-Z][A-Z0-9_]*-\d+$/` before signing
+- **Replay protection** (`actions.ts`, `jira.ts`): before posting, `hasCommentWithText` reads the last 100 comments and refuses to post the same text twice on the same request; uses the existing `read:jira-work` scope — no reinstall required
+- **Prompt injection** (`analysis.ts`): `reporter.displayName` (set by portal customers) now enters the prompt inside `<customer_request>`, escaped and limited to 40 characters; previously it was interpolated outside the data block
+- **`escapeDelimiters`** now also catches `< /customer_request>` (space before the slash)
+- **Fail-closed moderation** (`analysis.ts`): only `LlmOutputError` (our own output checks) and transient service errors (timeout, network, 429, 5xx) use the rules fallback; any other error — including content moderation with an unrecognised message — returns "Needs manual review" instead of running rules over potentially blocked text
+- **Closed-list flags**: any non-empty flag from the model maps to a single fixed `INJECTION_FLAG` string; model wording never reaches the panel
+
+### Fixed
+- Overlong draft (`analysis.ts`): a draft exceeding 2 000 characters now triggers `LlmOutputError` and falls back to rules, instead of being silently truncated and shown as a valid LLM reply
+- Duplicate citations merged, keeping the highest relevance
+- `intent`, `summary` and `reasoning` clipped to 80 / 400 / 600 characters respectively
+- CRLF line endings (`jira.ts`): `\r\n` and `\r` are normalised before splitting into ADF paragraphs
+- Empty paragraphs dropped from ADF output
+- Replies over 32 000 characters refused before calling Jira (Jira's comment limit is 32 767)
+
+### Added
+- `LlmOutputError` class distinguishes our own output checks from external service errors
+- `TRANSIENT_ERROR` regex covers timeout, network, rate-limit and 5xx patterns
+- `hasCommentWithText` exported from `jira.ts` for replay detection
+- `buildReplyAdf` exported from `jira.ts` (was inline in `postReply`)
+- `MAX_REPLY_CHARS` constant (32 000) exported from `jira.ts`
+- `ISSUE_KEY_PATTERN` exported from `confirm.ts`
+- Panel footer updated: moderation/unknown-error path now reads "Held for manual review: the AI service refused or could not process this request"
+- Panel citation section: added sample-KB disclaimer — "Sources come from a built-in sample knowledge base. Check details such as refund windows against your own policies before approving."
+- 12 new tests; 36/36 pass
+- `SUPPORTPILOT_CONFIRM_SECRET` configured in production and development environments
+
+### Deployed
+- `forge deploy -e production` from `main` (`6c4c56d`); published as version **4.1.0**
+- No permission changes — existing installations updated automatically, no `install --upgrade` required
+- Verified on `supportpilot-mauro.atlassian.net` and `supportpilot-judge-test.atlassian.net`
+
 ---
 
 ## [0.4.0] — 2026-12-01 — Production validated

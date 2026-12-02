@@ -65,7 +65,7 @@ For request 3, the panel shows a **Security notice** (or **Needs manual review**
 - If the AI is unavailable or its answer is invalid, the panel falls back automatically to **deterministic rules** and says so.
 - The panel always shows which mode produced the result.
 
-**Honest scope:** the cited knowledge-base articles are a built-in set of sample articles. The app does not read your own JSM or Confluence knowledge base yet. It stores no data.
+**Honest scope:** the cited knowledge-base articles are a built-in set of sample articles. The app does not read your own JSM or Confluence knowledge base yet. It stores no request content or personal data: the only thing it keeps is a one-hour record that a Rovo confirmation token was used (the request key and a time), so the same approval cannot post twice.
 
 Code and architecture: [`forge/README.md`](forge/README.md). Version history: [`CHANGELOG.md`](CHANGELOG.md).
 
