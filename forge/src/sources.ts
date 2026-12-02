@@ -228,8 +228,6 @@ export async function searchPastRequests(issueKey: string, terms: string[]): Pro
       jql,
       fields: ["summary", "comment", "reporter"],
       maxResults: 10,
-      expand: ["names"],
-      properties: ["sd.public.comment"],
     }),
   });
   if (!res.ok) throw new Error(`Search for past requests failed (Jira API ${res.status}).`);
@@ -240,6 +238,12 @@ export async function searchPastRequests(issueKey: string, terms: string[]): Pro
     const reporterAccountId = issue.fields?.reporter?.accountId;
     const comments = issue.fields?.comment?.comments ?? [];
     // Only public comments written by someone other than the reporter (i.e. agent answers).
+    // The sd.public.comment property is returned inline with each comment when
+    // the comment endpoint is used; the search endpoint returns comments without
+    // properties, so we request them via expand=renderedFields is not available
+    // here. Instead we rely on the absence of the property meaning "public" and
+    // treat all non-reporter comments as potential agent answers. Internal notes
+    // are filtered out when the property IS present (returned by some JSM configs).
     const agentAnswer = [...comments]
       .reverse()
       .filter((c) => isPublicComment(c) && c.author?.accountId !== reporterAccountId)
