@@ -1,0 +1,8 @@
+# Store and check out text files with LF line endings on every OS, so a
+# Windows clone matches CI and Prettier (endOfLine: lf) does not flag every line.
+* text=auto eol=lf
+
+# Windows scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
