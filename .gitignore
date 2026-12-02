@@ -24,6 +24,10 @@ dist-ssr
 # Screenshots and materials (local only — not for the repository)
 public/materials/
 
+# Understand-Anything (keep .ua/ but exclude large intermediates)
+.ua/intermediate/
+.ua/diff-overlay.json
+
 # Local tooling / generated files
 .mcp.json
 dotenv_guard.py

@@ -20,9 +20,26 @@ Built on Atlassian Forge for Codegeist 2026 (category: Apps for Business Teams).
 
 1. **Open a request** in your Jira Service Management space.
 2. **Open SupportPilot** from the row of buttons under the request title: either the Atlassian "A" icon (tooltip "SupportPilot Copilot") or **Apps → View app actions → SupportPilot Copilot**, depending on your site.
-3. **Review the analysis and the draft** (intent, urgency, sentiment, summary, why this draft, cited articles), edit the reply if you like, and click **Approve and post reply**. It is added to the request as a comment ending with **"Approved by @you"**, so every reply records which agent approved it. Nothing is posted before you click.
+3. **Review the analysis and the draft** (intent, urgency, sentiment, summary, why this draft, cited sources), edit the reply if you like, and choose **Approve and reply to customer** or **Post as internal note** (only agents see it). The comment ends with **"Approved by @you"**, so every reply records which agent approved it. Nothing is posted before you click.
+
+Optionally, click **Apply triage** to set the suggested priority and add a `supportpilot-<category>` label. It never lowers an existing higher priority, and **Undo** reverts it.
 
 You can also ask the **SupportPilot Agent** in Rovo to analyse a request. Posting from Rovo takes two steps: the agent first gets the exact reply to show you, and only that exact text can be posted afterwards, which the code enforces with a signed token (details in [`forge/README.md`](forge/README.md)).
+
+## Screenshots
+
+All screenshots come from a test Jira Service Management site with made-up requests.
+
+| | |
+|---|---|
+| ![SupportPilot icon under the request title](docs/screenshots/01_request_with_app_icon.jpg) | ![Sources from the site's knowledge base and a resolved request](docs/screenshots/22_knowledge_base_and_past_request.jpg) |
+| **1. Open the copilot** from the Atlassian "A" icon under the request title. | **2. Grounded in your site:** a knowledge base article and a similar resolved request, each with its relevance. |
+| ![Editable draft with the two posting buttons](docs/screenshots/05_draft_with_placeholders_and_buttons.jpg) | ![Posted reply ending with Approved by @agent](docs/screenshots/09_approved_by_line.jpg) |
+| **3. Edit the draft**, then reply to the customer or post an internal note. Policy details stay as placeholders for the agent to fill in. | **4. Every reply records who approved it.** |
+| ![Triage applied with an Undo button](docs/screenshots/16_apply_triage_result.jpg) | ![Security notice for a prompt-injection request](docs/screenshots/20_security_notice.jpg) |
+| **5. Triage only when you click**, with Undo. | **6. Instructions hidden in a request** are treated as data and flagged. |
+| ![Rovo confirmation card with the exact text, visibility and approval code](docs/screenshots/28_rovo_card_with_approval_code.jpg) | |
+| **7. Rovo agent:** the exact reply, who will see it and a signed approval code are shown before anything is posted. | |
 
 ## How to test (for judges)
 
@@ -33,13 +50,13 @@ You install SupportPilot AI on **your own** Jira Service Management site. You do
 1. **Install.** Open the [installation link](#supportpilot-ai) (table at the top), choose your site and click **Install**. There is nothing to configure: no API key, no separate SupportPilot account and no settings.
 2. **Create a service space.** In Jira Service Management, create a space from the **Customer service** or **IT service** template.
 3. **Create a request.** Paste one of the test requests below (summary and description).
-4. **Open the copilot.** Open the request and click the Atlassian **"A"** icon under its title (tooltip "SupportPilot Copilot"). If it isn't there, use **Apps → View app actions → SupportPilot Copilot**. The analysis takes a few seconds.
-5. **Check the result.** You should see intent, urgency and sentiment, a summary, *Why this draft* with the cited articles and their relevance, an editable draft, and the analysis mode at the bottom.
-6. **Approve.** Edit the draft if you like and click **Approve and post reply**. The reply appears in the request's activity as a comment ending with *Approved by @you*. Nothing is posted before you click.
+4. **Open the copilot.** Open the request and click the Atlassian **"A"** icon under its title (tooltip "SupportPilot Copilot"). If it isn't there, use **Apps → View app actions → SupportPilot Copilot**. The analysis takes a few seconds. The first time, Atlassian asks you to **Allow access** for SupportPilot AI in a pop-up window; if nothing happens when you click, allow pop-ups for your Atlassian site and click again.
+5. **Check the result.** You should see intent, urgency and sentiment, a summary, *Why this draft* with the cited sources and their relevance, an editable draft, and the analysis mode at the bottom.
+6. **Approve.** Edit the draft if you like and click **Approve and reply to customer** (or **Post as internal note**). The reply appears in the request's activity as a comment ending with *Approved by @you*. Nothing is posted before you click.
 
 ### Test requests
 
-These are made-up examples with no real customer data.
+These are made-up examples with no real customer data. On a new site with no knowledge base articles and no resolved requests, the draft uses the built-in sample articles and the panel labels them as samples. Add a knowledge base article, or resolve one request and analyse a similar one, to see real sources cited.
 
 **1. Duplicate charge** (billing, refund article)
 - Summary: `Charged twice for annual renewal`
@@ -59,13 +76,14 @@ For request 3, the panel shows a **Security notice** (or **Needs manual review**
 
 ## How it works
 
+- The reply is grounded in **your site's own knowledge**, with no setup: articles from the Jira Service Management knowledge base, then up to 3 similar resolved requests (only public agent answers, never internal notes or the customer's messages), and the built-in sample articles only when the site has nothing. Searches run with the agent's own permissions.
 - The request is analysed by **Claude Haiku hosted by Atlassian through the Forge LLMs API**. The request never leaves Atlassian cloud and no external AI service is called.
 - Customer text is treated strictly as data. If it contains instructions aimed at the assistant, the panel shows a **Security notice**.
 - If Atlassian's content moderation blocks a request, the app does not analyse it: it marks it **Needs manual review** and offers a neutral holding reply.
 - If the AI is unavailable or its answer is invalid, the panel falls back automatically to **deterministic rules** and says so.
 - The panel always shows which mode produced the result.
 
-**Honest scope:** the cited knowledge-base articles are a built-in set of sample articles. The app does not read your own JSM or Confluence knowledge base yet. It stores no request content or personal data: the only thing it keeps is a one-hour record that a Rovo confirmation token was used (the request key and a time), so the same approval cannot post twice.
+**Honest scope:** knowledge base search returns the excerpt the Jira Service Management API gives, not the full Confluence page. When the site has no matching article or resolved request, the draft uses built-in sample articles, always labelled as samples, and keeps policy details as placeholders for the agent. The app stores no request content or personal data: the only thing it keeps is a one-hour record that a Rovo confirmation token was used (the request key and a time), so the same approval cannot post twice.
 
 Code and architecture: [`forge/README.md`](forge/README.md). Version history: [`CHANGELOG.md`](CHANGELOG.md).
 
