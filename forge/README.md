@@ -17,7 +17,7 @@ The panel opens below the description and the analysis starts at once.
 
 2. **Finds grounding sources** with no setup (`src/sources.ts`), in this order, both searches running in parallel with a 4-second limit each:
    1. **Knowledge base** articles from the site's own Jira Service Management knowledge base, searched with the request's summary and key terms (`GET /rest/servicedeskapi/servicedesk/projectKey:{key}/knowledgebase/article`). Runs as the agent (`asUser()`), so only articles the agent can see are returned.
-   2. Up to 3 **similar resolved requests** in the same project (`statusCategory in (Done)` and a text search via `POST /rest/api/3/search/jql`). Only **public comments written by someone other than the reporter** are used as the answer — this includes agent replies and public comments posted by the app itself; internal notes and customer follow-ups are never sent to the model. Runs as the agent (`asUser()`).
+   2. Up to 3 **similar resolved requests** in the same project (`statusCategory in (Done)` and a text search via `POST /rest/api/3/search/jql`). Public comments qualify when their author account ID differs from the reporter's or they have SupportPilot's approval marker. Internal notes and other reporter comments are excluded, but comments from other customers may be included. Runs as the agent (`asUser()`).
    3. The built-in **sample articles**, only if the site returned nothing, and always labelled as samples.
 
    Key terms are validated before the JQL is built: only letters, digits and hyphens are allowed (max 30 chars each, max 6 terms), so customer text cannot inject JQL. The KB query is capped at 200 characters. A source that fails or is too slow is skipped; the next one is used.
@@ -55,7 +55,7 @@ In every case nothing is posted without the agent's approval.
 ## Honest scope
 
 - Knowledge base search is per service desk: the endpoint is `servicedesk/projectKey:{key}/knowledgebase/article`. Article text is the excerpt the API returns, not the full Confluence page.
-- Past requests use only public comments written by someone other than the reporter. Comments by bots or app accounts are included if they are public and non-reporter (a bot reply is treated as an agent answer). Internal notes and customer follow-ups are never used.
+- Past requests use public comments whose author account ID differs from the reporter's, or comments with SupportPilot's approval marker. Comments from other customers, bots or app accounts may be included; internal notes and other reporter comments are excluded.
 - If the site has no knowledge base articles or similar resolved requests, the bundled sample articles in `src/ai.ts` are used and labelled as samples.
 - Reads use `asUser()` (agent's own permissions); writes use `asApp()` (SupportPilot AI authorship). The `asUser()` fallback to `asApp()` is only for the Rovo path where there is no user context; HTTP 401/403 from `asUser()` propagates as an error.
 - Nothing is sent outside Atlassian cloud. The only data stored is a one-hour record in Forge storage that a Rovo confirmation token was used (its signature as the key, the request key and a time as the value); no request content or personal data.
@@ -115,4 +115,4 @@ Rovo posting needs a signing secret in each environment (once; at least 16 chara
 
 Test every change in development before deploying to production.
 
-After any change to `permissions.scopes`, run `forge install --upgrade` in each environment and consent once in the panel before testing. If the panel keeps asking for consent after that, check, in this order: that the scope is listed in `manifest.yml`, that `forge install --upgrade` completed for that environment, and which call raises `NeedsAuthenticationError` in `forge logs`. Change code only once those checks point to it: a repeated prompt can be stale installation state or a genuinely missing scope, and the symptom is the same.
+After any change to `permissions.scopes`, run `forge install --upgrade` in each environment and consent once in the panel before testing. If the panel keeps asking for consent after that, check, in this order: that the scope is listed in `manifest.yml`, that `forge install --upgrade` completed for that environment, and which call raises `NeedsAuthenticationError` in `forge logs -e production` for production or `forge logs -e <environment>` for another environment. Change code only once those checks point to it: a repeated prompt can be stale installation state or a genuinely missing scope, and the symptom is the same.

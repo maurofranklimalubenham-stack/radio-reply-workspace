@@ -76,7 +76,7 @@ For request 3, the panel shows a **Security notice** (or **Needs manual review**
 
 ## How it works
 
-- The reply is grounded in **your site's own knowledge**, with no setup: articles from the Jira Service Management knowledge base and up to 3 similar resolved requests (public answers from agents or from SupportPilot's own approved replies; never internal notes or the customer's messages), searched with the agent's own permissions. Built-in sample articles are used only when those searches return no sources or no user context exists.
+- The reply is grounded in **your site's own knowledge**, with no setup: articles from the Jira Service Management knowledge base and up to 3 similar resolved requests, searched with the agent's own permissions. Past-request sources use public comments whose author account ID differs from the reporter's, or comments with SupportPilot's approval marker; internal notes and other reporter comments are excluded. Comments from other customers may be included. Built-in sample articles are used only when those searches return no sources or no user context exists.
 - The request is analysed by **Claude Haiku hosted by Atlassian through the Forge LLMs API**. The request never leaves Atlassian cloud and no external AI service is called.
 - Customer text is treated strictly as data. If it contains instructions aimed at the assistant, the panel shows a **Security notice**.
 - If Atlassian's content moderation blocks a request, the app does not analyse it: it marks it **Needs manual review** and offers a neutral holding reply.

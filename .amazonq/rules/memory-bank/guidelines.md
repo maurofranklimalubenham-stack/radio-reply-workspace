@@ -73,7 +73,7 @@ const [kb, past] = await Promise.all([
 ```
 
 ### Permission (scope) changes
-Any change to `permissions.scopes` in `forge/manifest.yml` needs, in each environment: `forge deploy`, then `forge install --upgrade`, then one new consent per agent before testing. If the panel keeps asking for consent after that, check, in this order: that the scope is listed in `manifest.yml`, that `forge install --upgrade` completed for that environment, and which call raises `NeedsAuthenticationError` in `forge logs`. Change code only once those checks point to it: a repeated prompt can be stale installation state or a genuinely missing scope, and the symptom is the same.
+Any change to `permissions.scopes` in `forge/manifest.yml` needs, in each environment: `forge deploy`, then `forge install --upgrade`, then one new consent per agent before testing. If the panel keeps asking for consent after that, check, in this order: that the scope is listed in `manifest.yml`, that `forge install --upgrade` completed for that environment, and which call raises `NeedsAuthenticationError` in `forge logs -e production` for production or `forge logs -e <environment>` for another environment. Change code only once those checks point to it: a repeated prompt can be stale installation state or a genuinely missing scope, and the symptom is the same.
 
 ### Fail-Closed Defaults
 - Missing or ambiguous data defaults to the safer value: `isPublicComment` returns `false` when `jsdPublic` is absent
