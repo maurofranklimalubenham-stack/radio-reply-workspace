@@ -259,7 +259,14 @@ export async function postReply(
 
 /** Fixed category list the LLM and fallback must use for labels. */
 export const TRIAGE_CATEGORIES = [
-  "access", "billing", "network", "hardware", "software", "account", "request", "other",
+  "access",
+  "billing",
+  "network",
+  "hardware",
+  "software",
+  "account",
+  "request",
+  "other",
 ] as const;
 export type TriageCategory = (typeof TRIAGE_CATEGORIES)[number];
 
@@ -294,7 +301,10 @@ export interface TriageChange {
   priorityChangedByOther?: string;
 }
 
-interface JiraPriority { id: string; name: string; }
+interface JiraPriority {
+  id: string;
+  name: string;
+}
 
 /**
  * Returns the allowed priorities for the issue, ordered from highest to lowest
@@ -304,10 +314,9 @@ interface JiraPriority { id: string; name: string; }
 async function fetchAllowedPriorities(issueKey: string): Promise<JiraPriority[]> {
   const requester = await readAs();
   const res = await withTimeout(
-    requester.requestJira(
-      route`/rest/api/3/issue/${issueKey}/editmeta`,
-      { headers: { Accept: "application/json" } },
-    ),
+    requester.requestJira(route`/rest/api/3/issue/${issueKey}/editmeta`, {
+      headers: { Accept: "application/json" },
+    }),
     COMMENT_READ_TIMEOUT_MS,
     `Jira took too long to return editmeta for ${issueKey}.`,
   );
@@ -333,9 +342,9 @@ function pickPriority(
   if (allowed.length === 0) return null;
   const NAME_MAP: Record<AnalysisResult["urgency"], string[]> = {
     urgent: ["critical", "highest"],
-    high:   ["high"],
+    high: ["high"],
     medium: ["medium"],
-    low:    ["low"],
+    low: ["low"],
   };
   const candidates = NAME_MAP[urgency];
   const byName = allowed.find((p) => candidates.includes(p.name.toLowerCase()));
@@ -386,7 +395,11 @@ export async function applyTriage(
   category: TriageCategory,
 ): Promise<TriageChange> {
   const [issue, allowed] = await Promise.all([
-    withTimeout(fetchIssue(issueKey), COMMENT_READ_TIMEOUT_MS, `Jira took too long to return ${issueKey}.`),
+    withTimeout(
+      fetchIssue(issueKey),
+      COMMENT_READ_TIMEOUT_MS,
+      `Jira took too long to return ${issueKey}.`,
+    ),
     fetchAllowedPriorities(issueKey),
   ]);
 
@@ -401,10 +414,11 @@ export async function applyTriage(
   // Equal index (same priority) also counts as "kept" — no write needed for the priority field.
   const currentIdx = allowed.findIndex((p) => p.id === currentId);
   const suggestedIdx = suggested ? allowed.findIndex((p) => p.id === suggested.id) : -1;
-  const keepCurrent =
-    currentIdx !== -1 && suggestedIdx !== -1 && currentIdx <= suggestedIdx;
+  const keepCurrent = currentIdx !== -1 && suggestedIdx !== -1 && currentIdx <= suggestedIdx;
 
-  const target = keepCurrent ? { id: currentId!, name: currentName! } : (suggested ?? { id: "", name: urgency });
+  const target = keepCurrent
+    ? { id: currentId!, name: currentName! }
+    : (suggested ?? { id: "", name: urgency });
 
   const updateBody: Record<string, unknown> = {
     update: { labels: [{ add: label }] },
@@ -437,16 +451,14 @@ export async function undoTriage(issueKey: string, change: TriageChange): Promis
   // Read the current priority before touching anything.
   const current = await readPriority(issueKey);
   const priorityChangedByOther =
-    change.priorityId &&
-    current.id !== null &&
-    current.id !== change.priorityId;
+    change.priorityId && current.id !== null && current.id !== change.priorityId;
 
   const updateBody: Record<string, unknown> = {};
   if (priorityChangedByOther) {
     // Someone else changed the priority after triage: leave it alone.
     console.warn(
       `undoTriage: priority on ${issueKey} is now ${current.name} (id ${current.id}), ` +
-      `not the one SupportPilot set (id ${change.priorityId}). Priority left as-is.`,
+        `not the one SupportPilot set (id ${change.priorityId}). Priority left as-is.`,
     );
   } else if (change.previousPriorityId) {
     updateBody.fields = { priority: { id: change.previousPriorityId } };

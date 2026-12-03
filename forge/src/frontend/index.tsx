@@ -224,12 +224,12 @@ const App = () => {
             </Inline>
           )}
           {triage.status === "working" && <Spinner size="small" label="Updating the request" />}
-          {triage.status === "applied" && (() => {
+          {triage.status === "applied" &&
+            (() => {
               const c = triage.change;
               const priorityChanged = !c.priorityKept;
               // "already" only when the kept priority IS the suggestion (same ID).
-              const alreadyAtSuggested =
-                c.priorityKept && c.suggestedPriorityId === c.priorityId;
+              const alreadyAtSuggested = c.priorityKept && c.suggestedPriorityId === c.priorityId;
               const msg = priorityChanged
                 ? `Priority set to ${c.actualPriority ?? c.priority}${
                     c.previousPriority ? ` (was ${c.previousPriority})` : ""
@@ -249,19 +249,20 @@ const App = () => {
                 </Inline>
               );
             })()}
-          {triage.status === "undone" && (() => {
-            const c = triage.change;
-            const priorityMsg = c.priorityChangedByOther
-              ? `Priority was changed by someone else after triage. Left as ${c.priorityChangedByOther}.`
-              : `Priority ${c.actualPriority ?? c.previousPriority ?? "restored"}.`;
-            const labelMsg = c.labelAdded ? ` Label ${c.label} removed.` : "";
-            return (
-              <Inline space="space.100" alignBlock="center">
-                <Text>{`Triage undone: ${priorityMsg}${labelMsg}`}</Text>
-                <Button onClick={() => apply(result)}>Apply triage</Button>
-              </Inline>
-            );
-          })()}
+          {triage.status === "undone" &&
+            (() => {
+              const c = triage.change;
+              const priorityMsg = c.priorityChangedByOther
+                ? `Priority was changed by someone else after triage. Left as ${c.priorityChangedByOther}.`
+                : `Priority ${c.actualPriority ?? c.previousPriority ?? "restored"}.`;
+              const labelMsg = c.labelAdded ? ` Label ${c.label} removed.` : "";
+              return (
+                <Inline space="space.100" alignBlock="center">
+                  <Text>{`Triage undone: ${priorityMsg}${labelMsg}`}</Text>
+                  <Button onClick={() => apply(result)}>Apply triage</Button>
+                </Inline>
+              );
+            })()}
           {"error" in triage && triage.error && (
             <SectionMessage appearance="error">
               <Text>{triage.error}</Text>

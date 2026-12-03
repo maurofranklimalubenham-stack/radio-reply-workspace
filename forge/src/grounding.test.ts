@@ -269,7 +269,9 @@ describe("past requests — only public agent answers", () => {
   const agentId = "agent-1";
   const customerId = "customer-1";
 
-  const makeIssue = (comments: { body: string; authorId: string; jsdPublic?: boolean; isSupportPilot?: boolean }[]) => ({
+  const makeIssue = (
+    comments: { body: string; authorId: string; jsdPublic?: boolean; isSupportPilot?: boolean }[],
+  ) => ({
     key: "IT-9",
     fields: {
       summary: "Refund request",
@@ -301,11 +303,18 @@ describe("past requests — only public agent answers", () => {
   beforeEach(() => {
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).startsWith("/rest/api/3/search/jql")) {
-        return { ok: true, json: async () => ({ issues: [makeIssue([
-          { body: "I need a refund.", authorId: customerId, jsdPublic: true },
-          { body: "Internal: escalate to billing.", authorId: agentId, jsdPublic: false },
-          { body: "Hi, we have processed your refund.", authorId: agentId, jsdPublic: true },
-        ])] }) };
+        return {
+          ok: true,
+          json: async () => ({
+            issues: [
+              makeIssue([
+                { body: "I need a refund.", authorId: customerId, jsdPublic: true },
+                { body: "Internal: escalate to billing.", authorId: agentId, jsdPublic: false },
+                { body: "Hi, we have processed your refund.", authorId: agentId, jsdPublic: true },
+              ]),
+            ],
+          }),
+        };
       }
       return { ok: true, json: async () => site.issue };
     });
@@ -321,10 +330,17 @@ describe("past requests — only public agent answers", () => {
   it("skips a comment where jsdPublic is missing (fail closed)", async () => {
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).startsWith("/rest/api/3/search/jql")) {
-        return { ok: true, json: async () => ({ issues: [makeIssue([
-          // jsdPublic absent — must be treated as internal (fail closed)
-          { body: "Agent answer with no jsdPublic.", authorId: agentId },
-        ])] }) };
+        return {
+          ok: true,
+          json: async () => ({
+            issues: [
+              makeIssue([
+                // jsdPublic absent — must be treated as internal (fail closed)
+                { body: "Agent answer with no jsdPublic.", authorId: agentId },
+              ]),
+            ],
+          }),
+        };
       }
       return { ok: true, json: async () => site.issue };
     });
@@ -335,9 +351,14 @@ describe("past requests — only public agent answers", () => {
   it("skips a request where only the customer commented", async () => {
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).startsWith("/rest/api/3/search/jql")) {
-        return { ok: true, json: async () => ({ issues: [makeIssue([
-          { body: "I need a refund.", authorId: customerId, jsdPublic: true },
-        ])] }) };
+        return {
+          ok: true,
+          json: async () => ({
+            issues: [
+              makeIssue([{ body: "I need a refund.", authorId: customerId, jsdPublic: true }]),
+            ],
+          }),
+        };
       }
       return { ok: true, json: async () => site.issue };
     });
@@ -348,9 +369,16 @@ describe("past requests — only public agent answers", () => {
   it("skips a request where only an internal note exists", async () => {
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).startsWith("/rest/api/3/search/jql")) {
-        return { ok: true, json: async () => ({ issues: [makeIssue([
-          { body: "Internal: check billing.", authorId: agentId, jsdPublic: false },
-        ])] }) };
+        return {
+          ok: true,
+          json: async () => ({
+            issues: [
+              makeIssue([
+                { body: "Internal: check billing.", authorId: agentId, jsdPublic: false },
+              ]),
+            ],
+          }),
+        };
       }
       return { ok: true, json: async () => site.issue };
     });
@@ -361,11 +389,23 @@ describe("past requests — only public agent answers", () => {
   it("uses a SupportPilot public approved reply when no human agent answer exists", async () => {
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).startsWith("/rest/api/3/search/jql")) {
-        return { ok: true, json: async () => ({ issues: [makeIssue([
-          // Only the reporter and SupportPilot commented; SupportPilot reply is public.
-          { body: "I need a refund.", authorId: customerId, jsdPublic: true },
-          { body: "We have processed your refund.", authorId: agentId, jsdPublic: true, isSupportPilot: true },
-        ])] }) };
+        return {
+          ok: true,
+          json: async () => ({
+            issues: [
+              makeIssue([
+                // Only the reporter and SupportPilot commented; SupportPilot reply is public.
+                { body: "I need a refund.", authorId: customerId, jsdPublic: true },
+                {
+                  body: "We have processed your refund.",
+                  authorId: agentId,
+                  jsdPublic: true,
+                  isSupportPilot: true,
+                },
+              ]),
+            ],
+          }),
+        };
       }
       return { ok: true, json: async () => site.issue };
     });
@@ -377,10 +417,22 @@ describe("past requests — only public agent answers", () => {
   it("prefers a human agent answer over a SupportPilot reply on the same request", async () => {
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).startsWith("/rest/api/3/search/jql")) {
-        return { ok: true, json: async () => ({ issues: [makeIssue([
-          { body: "SupportPilot draft reply.", authorId: agentId, jsdPublic: true, isSupportPilot: true },
-          { body: "Human agent answer.", authorId: agentId, jsdPublic: true },
-        ])] }) };
+        return {
+          ok: true,
+          json: async () => ({
+            issues: [
+              makeIssue([
+                {
+                  body: "SupportPilot draft reply.",
+                  authorId: agentId,
+                  jsdPublic: true,
+                  isSupportPilot: true,
+                },
+                { body: "Human agent answer.", authorId: agentId, jsdPublic: true },
+              ]),
+            ],
+          }),
+        };
       }
       return { ok: true, json: async () => site.issue };
     });
@@ -392,9 +444,21 @@ describe("past requests — only public agent answers", () => {
   it("skips a SupportPilot internal note (jsdPublic false)", async () => {
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).startsWith("/rest/api/3/search/jql")) {
-        return { ok: true, json: async () => ({ issues: [makeIssue([
-          { body: "Internal SP note.", authorId: agentId, jsdPublic: false, isSupportPilot: true },
-        ])] }) };
+        return {
+          ok: true,
+          json: async () => ({
+            issues: [
+              makeIssue([
+                {
+                  body: "Internal SP note.",
+                  authorId: agentId,
+                  jsdPublic: false,
+                  isSupportPilot: true,
+                },
+              ]),
+            ],
+          }),
+        };
       }
       return { ok: true, json: async () => site.issue };
     });
@@ -431,20 +495,25 @@ describe("undo — priority changed by another agent", () => {
     mocks.requestJira.mockImplementation(async (url: string, init?: { method?: string }) => {
       if (init?.method === "PUT") return { ok: true };
       // GET issue: return Critical (id=1) — different from what SupportPilot set (id=2).
-      return { ok: true, json: async () => ({
-        key: "IT-1",
-        fields: {
-          summary: "Test",
-          description: null,
-          reporter: { accountId: "u1", displayName: "Alice" },
-          comment: { comments: [] },
-          priority: { id: "1", name: "Critical" },
-          labels: ["supportpilot-network"],
-        },
-      }) };
+      return {
+        ok: true,
+        json: async () => ({
+          key: "IT-1",
+          fields: {
+            summary: "Test",
+            description: null,
+            reporter: { accountId: "u1", displayName: "Alice" },
+            comment: { comments: [] },
+            priority: { id: "1", name: "Critical" },
+            labels: ["supportpilot-network"],
+          },
+        }),
+      };
     });
 
-    const result = await undoTriage("IT-1", change) as typeof change & { priorityChangedByOther?: string };
+    const result = (await undoTriage("IT-1", change)) as typeof change & {
+      priorityChangedByOther?: string;
+    };
 
     // Priority must NOT have been restored (no PUT with fields.priority).
     const puts = mocks.requestJira.mock.calls
@@ -521,7 +590,8 @@ describe("triage write-back", () => {
       const putCount = mocks.requestJira.mock.calls.filter(
         ([, i]) => (i as { method?: string } | undefined)?.method === "PUT",
       ).length;
-      if (putCount > 0) return { ok: true, json: async () => issueWith("1", "Critical", ["supportpilot-billing"]) };
+      if (putCount > 0)
+        return { ok: true, json: async () => issueWith("1", "Critical", ["supportpilot-billing"]) };
       return { ok: true, json: async () => issueWith("3", "Medium", []) };
     });
 

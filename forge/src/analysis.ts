@@ -31,7 +31,16 @@ export const JIRA_READ_TIMEOUT_MS = 12_000;
 
 const VALID_URGENCY = new Set(["low", "medium", "high", "urgent"]);
 const VALID_SENTIMENT = new Set(["positive", "neutral", "negative"]);
-const VALID_CATEGORY = new Set(["access", "billing", "network", "hardware", "software", "account", "request", "other"]);
+const VALID_CATEGORY = new Set([
+  "access",
+  "billing",
+  "network",
+  "hardware",
+  "software",
+  "account",
+  "request",
+  "other",
+]);
 
 /**
  * Neutralise anything in customer-controlled text that looks like a prompt

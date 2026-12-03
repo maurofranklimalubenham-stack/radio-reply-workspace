@@ -164,9 +164,7 @@ describe("analyseRequest — sample-safe drafting instruction", () => {
   });
 
   it("omits the placeholder instruction when at least one real source is present", async () => {
-    site.kb = [
-      { title: "Billing FAQ", excerpt: "We process refunds in 3 days." },
-    ];
+    site.kb = [{ title: "Billing FAQ", excerpt: "We process refunds in 3 days." }];
     // Override the mock so the KB URL pattern (which includes the project key) is matched.
     mocks.requestJira.mockImplementation(async (url: string) => {
       if (String(url).includes("/knowledgebase/article")) {
@@ -502,10 +500,9 @@ describe("auth routing — readAs falls back to asApp when there is no user cont
     // The shared mock has both pointing to mocks.requestJira; we verify the
     // call still goes through (i.e. readAs() does not propagate the throw).
     // We test this by making asUser throw and confirming fetchIssue resolves.
-    vi.spyOn(
-      (await import("@forge/api")).default,
-      "asUser",
-    ).mockImplementation(() => { throw new Error("No user context"); });
+    vi.spyOn((await import("@forge/api")).default, "asUser").mockImplementation(() => {
+      throw new Error("No user context");
+    });
 
     mocks.requestJira.mockResolvedValue({ ok: true, json: async () => fakeIssue() });
     // Should not throw — falls back to asApp.
@@ -531,10 +528,9 @@ describe("auth routing — writes always use asApp", () => {
     // In the shared mock both asApp and asUser point to mocks.requestJira.
     // What matters is that postReply does NOT call asUser() — we verify this
     // by making asUser throw and confirming postReply still succeeds.
-    vi.spyOn(
-      (await import("@forge/api")).default,
-      "asUser",
-    ).mockImplementation(() => { throw new Error("Should not be called for writes"); });
+    vi.spyOn((await import("@forge/api")).default, "asUser").mockImplementation(() => {
+      throw new Error("Should not be called for writes");
+    });
 
     mocks.requestJira.mockResolvedValue({ ok: true });
     const { postReply: pr } = await import("./jira");

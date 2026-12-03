@@ -5,7 +5,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const store = new Map<string, unknown>();
 
-const mocks = vi.hoisted(() => ({ requestJira: vi.fn(), kvsSet: vi.fn(), kvsGet: vi.fn(), kvsDelete: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  requestJira: vi.fn(),
+  kvsSet: vi.fn(),
+  kvsGet: vi.fn(),
+  kvsDelete: vi.fn(),
+}));
 
 vi.mock("@forge/llm", () => ({ chat: vi.fn() }));
 // A fake Forge storage. Like the real service, FAIL_IF_EXISTS checks and
@@ -38,15 +43,19 @@ const postCalls = () =>
   );
 
 function resetKvs() {
-  mocks.kvsSet.mockImplementation(async (key: string, value: unknown, options?: { keyPolicy?: string }) => {
-    await new Promise((r) => setTimeout(r, 0));
-    if (options?.keyPolicy === "FAIL_IF_EXISTS" && store.has(key)) {
-      throw new Error("Key already exists");
-    }
-    store.set(key, value);
-  });
+  mocks.kvsSet.mockImplementation(
+    async (key: string, value: unknown, options?: { keyPolicy?: string }) => {
+      await new Promise((r) => setTimeout(r, 0));
+      if (options?.keyPolicy === "FAIL_IF_EXISTS" && store.has(key)) {
+        throw new Error("Key already exists");
+      }
+      store.set(key, value);
+    },
+  );
   mocks.kvsGet.mockImplementation(async (key: string) => store.get(key));
-  mocks.kvsDelete.mockImplementation(async (key: string) => { store.delete(key); });
+  mocks.kvsDelete.mockImplementation(async (key: string) => {
+    store.delete(key);
+  });
 }
 
 beforeEach(() => {
@@ -457,14 +466,32 @@ describe("visibility: internal note or reply to the customer", () => {
 
   it("two different tokens with the same text and visibility: only one posts", async () => {
     // Get two separate tokens for the same text+visibility.
-    const t1 = (await postApprovedReply({ issueKey: "NS-1", body: REPLY, visibility: "internal" })) as { confirmationToken: string };
-    const t2 = (await postApprovedReply({ issueKey: "NS-1", body: REPLY, visibility: "internal" })) as { confirmationToken: string };
+    const t1 = (await postApprovedReply({
+      issueKey: "NS-1",
+      body: REPLY,
+      visibility: "internal",
+    })) as { confirmationToken: string };
+    const t2 = (await postApprovedReply({
+      issueKey: "NS-1",
+      body: REPLY,
+      visibility: "internal",
+    })) as { confirmationToken: string };
 
-    const r1 = await postApprovedReply({ issueKey: "NS-1", body: REPLY, visibility: "internal", confirmationToken: t1.confirmationToken });
+    const r1 = await postApprovedReply({
+      issueKey: "NS-1",
+      body: REPLY,
+      visibility: "internal",
+      confirmationToken: t1.confirmationToken,
+    });
     expect(r1).toMatchObject({ status: "posted" });
 
     // Second token: KVS claim succeeds (different key), but duplicate check catches it.
-    const r2 = await postApprovedReply({ issueKey: "NS-1", body: REPLY, visibility: "internal", confirmationToken: t2.confirmationToken });
+    const r2 = await postApprovedReply({
+      issueKey: "NS-1",
+      body: REPLY,
+      visibility: "internal",
+      confirmationToken: t2.confirmationToken,
+    });
     expect(r2).toMatchObject({ status: "already_posted", posted: false });
     expect(postCalls()).toHaveLength(1);
   });

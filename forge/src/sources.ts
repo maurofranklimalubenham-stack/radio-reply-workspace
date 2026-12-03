@@ -58,12 +58,53 @@ const stripHtml = (s: string) =>
 
 /** Stop-words that are too generic to be useful in JQL OR queries. */
 const JQL_STOP = new Set([
-  "please", "help", "issue", "problem", "since", "keeps", "working", "today",
-  "getting", "still", "when", "after", "been", "have", "with", "from", "that",
-  "this", "they", "them", "their", "there", "about", "would", "could", "should",
-  "home", "every", "minutes", "very", "afternoon", "call", "client", "connected", "try",
+  "please",
+  "help",
+  "issue",
+  "problem",
+  "since",
+  "keeps",
+  "working",
+  "today",
+  "getting",
+  "still",
+  "when",
+  "after",
+  "been",
+  "have",
+  "with",
+  "from",
+  "that",
+  "this",
+  "they",
+  "them",
+  "their",
+  "there",
+  "about",
+  "would",
+  "could",
+  "should",
+  "home",
+  "every",
+  "minutes",
+  "very",
+  "afternoon",
+  "call",
+  "client",
+  "connected",
+  "try",
   // JQL operators and common English words that happen to be short and uppercase
-  "or", "and", "not", "in", "is", "it", "hi", "my", "me", "we", "do",
+  "or",
+  "and",
+  "not",
+  "in",
+  "is",
+  "it",
+  "hi",
+  "my",
+  "me",
+  "we",
+  "do",
 ]);
 
 /**
@@ -123,10 +164,7 @@ const stripHighlight = (s: string) => s.replace(/@@@hl@@@|@@@endhl@@@/g, "");
  * ones that let them see the KB in the browser. Falls back to empty if the
  * user context is not available (e.g. Rovo actions, which run as the app).
  */
-export async function searchKnowledgeBase(
-  query: string,
-  projectKey: string,
-): Promise<Source[]> {
+export async function searchKnowledgeBase(query: string, projectKey: string): Promise<Source[]> {
   if (!query.trim() || !projectKey) return [];
   let requester: ReturnType<typeof api.asUser>;
   try {
@@ -134,11 +172,10 @@ export async function searchKnowledgeBase(
   } catch {
     return []; // no user context (Rovo)
   }
-  const res = await requester
-    .requestJira(
-      route`/rest/servicedeskapi/servicedesk/projectKey:${projectKey}/knowledgebase/article?query=${query}&highlight=true&limit=${String(MAX_KB)}`,
-      { headers: { Accept: "application/json", "X-ExperimentalApi": "opt-in" } },
-    );
+  const res = await requester.requestJira(
+    route`/rest/servicedeskapi/servicedesk/projectKey:${projectKey}/knowledgebase/article?query=${query}&highlight=true&limit=${String(MAX_KB)}`,
+    { headers: { Accept: "application/json", "X-ExperimentalApi": "opt-in" } },
+  );
   if (!res.ok) throw new Error(`Knowledge base search failed (Jira API ${res.status}).`);
   const data = (await res.json()) as { values?: KbArticleDto[] };
   return (data.values ?? [])
@@ -203,10 +240,7 @@ function isSupportPilotComment(c: CommentEntry): boolean {
   const last = paragraphs[paragraphs.length - 1];
   if (!last || last.type !== "paragraph") return false;
   const parts = last.content ?? [];
-  return (
-    (parts[0]?.text ?? "").startsWith("Approved ") &&
-    parts.some((p) => p.type === "mention")
-  );
+  return (parts[0]?.text ?? "").startsWith("Approved ") && parts.some((p) => p.type === "mention");
 }
 
 /**
@@ -275,8 +309,7 @@ export async function searchPastRequests(issueKey: string, terms: string[]): Pro
     // Internal notes (jsdPublic false/absent) and reporter comments that are not
     // SupportPilot replies are always excluded.
     const isAcceptable = (c: CommentEntry): boolean =>
-      isPublicComment(c) &&
-      (c.author?.accountId !== reporterAccountId || isSupportPilotComment(c));
+      isPublicComment(c) && (c.author?.accountId !== reporterAccountId || isSupportPilotComment(c));
 
     const reversed = [...comments].reverse();
     const agentAnswer =
