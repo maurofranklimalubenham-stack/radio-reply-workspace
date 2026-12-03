@@ -92,7 +92,7 @@ In every case nothing is posted without the agent's approval.
 | `src/confirm.ts` | Signed confirmation token for Rovo posting: issue and verify |
 | `src/jira.ts` | Jira REST calls: read the request (`asUser()`), post the approved comment (`asApp()`), apply and undo triage (`asApp()`) |
 | `src/util.ts` | Shared helpers: `withTimeout`, `customerFirstName`, `escapeDelimiters` |
-| `src/*.test.ts` | Vitest suite, run in CI (`npm test`) — 68 tests |
+| `src/*.test.ts` | Vitest suite, run in CI (`npm test`) |
 
 ## Develop and deploy
 
@@ -104,7 +104,7 @@ npm install
 forge variables set --encrypt SUPPORTPILOT_CONFIRM_SECRET
 forge deploy
 forge install          # first install on a new site
-forge install --upgrade  # subsequent deploys on an existing install
+forge install --upgrade --confirm-scopes  # subsequent deploys on an existing install
 
 forge variables set --encrypt -e production SUPPORTPILOT_CONFIRM_SECRET
 forge deploy -e production
@@ -115,4 +115,4 @@ Rovo posting needs a signing secret in each environment (once; at least 16 chara
 
 Test every change in development before deploying to production.
 
-After any change to `permissions.scopes`, run `forge install --upgrade` in each environment and consent once in the panel before testing. If the panel keeps asking for consent after that, check that the scope is present in `manifest.yml` and that the install completed without errors — a repeated prompt after a successful upgrade and consent is a Forge platform quirk, not a missing permission.
+After any change to `permissions.scopes`, run `forge install --upgrade` in each environment and consent once in the panel before testing. If the panel keeps asking for consent after that, check, in this order: that the scope is listed in `manifest.yml`, that `forge install --upgrade` completed for that environment, and which call raises `NeedsAuthenticationError` in `forge logs`. Change code only once those checks point to it: a repeated prompt can be stale installation state or a genuinely missing scope, and the symptom is the same.

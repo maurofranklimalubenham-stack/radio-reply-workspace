@@ -69,14 +69,14 @@ cd forge
 npm install
 npm run build          # tsc --noEmit (type-check)
 npm run lint           # eslint src
-npm test               # vitest run (68 tests)
+npm test               # vitest run
 
 # Set each signing secret before deploying its matching environment.
 # Both commands prompt securely for the value; never pass the secret as an argument.
 forge variables set --encrypt SUPPORTPILOT_CONFIRM_SECRET
 forge deploy                          # deploy development with its variable
 forge install          # first install on a new site
-forge install --upgrade               # subsequent deploys on an existing install
+forge install --upgrade --confirm-scopes  # subsequent deploys on an existing install
 
 forge variables set --encrypt -e production SUPPORTPILOT_CONFIRM_SECRET
 forge deploy -e production            # deploy production with its variable
