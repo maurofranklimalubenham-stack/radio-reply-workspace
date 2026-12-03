@@ -92,7 +92,7 @@ Code and architecture: [`forge/README.md`](forge/README.md). Version history: [`
 | Folder | What it is | Connected to Jira? |
 |---|---|---|
 | `forge/` | **The SupportPilot app** that is installed and judged: the Copilot panel and the Rovo agent. | Yes |
-| `src/` (repository root) | A separate web prototype built with Lovable, showing a wider product vision (dashboard, inbox, analytics) with sample data. | No |
+| `src/` (repository root) | A separate web prototype showing a wider product vision (dashboard, inbox, analytics) with sample data. | No |
 
 ## Policies
 
@@ -100,7 +100,7 @@ Code and architecture: [`forge/README.md`](forge/README.md). Version history: [`
 
 ## Separate web prototype (not connected to Jira)
 
-Live at https://radio-reply-workspace.lovable.app, in clearly labelled demo mode with sample data. Its Knowledge base and Settings pages are not finished, and its AI and Atlassian service layers (`src/services/ai.ts`, `src/services/atlassian.ts`) are deliberately not connected. It is not part of the installed app.
+Live at https://tanstack-start-ts-97df84.stayai.space/, in clearly labelled demo mode with sample data. Its Knowledge base and Settings pages are not finished, and its AI and Atlassian service layers (`src/services/ai.ts`, `src/services/atlassian.ts`) are deliberately not connected. It is not part of the installed app.
 
 To run it locally (Node.js and npm):
 
