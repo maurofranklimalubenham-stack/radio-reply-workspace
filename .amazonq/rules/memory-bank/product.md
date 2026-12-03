@@ -17,7 +17,7 @@ Key value: zero-setup AI assistance inside JSM — no external API keys, no sepa
 - **Content moderation fallback**: if Atlassian blocks a request, the app marks it "Needs manual review" and offers a neutral holding reply
 - **Deterministic fallback**: if the AI is unavailable or returns an invalid response, the panel falls back to rule-based logic and labels the mode
 - **Rovo agent integration**: agents can invoke SupportPilot from Rovo chat; posting requires a two-step signed-token confirmation to prevent accidental or duplicate posts
-- **No data storage**: the only persisted data is a one-hour record that a Rovo confirmation token was used (request key + timestamp), preventing replay attacks
+- **Limited data storage**: the only persisted data is a record that a Rovo confirmation token was used (request key + timestamp), preventing replay attacks. It has a one-hour TTL; Forge may retain it for up to 48 hours after expiry before deleting it.
 
 ## Target Users
 

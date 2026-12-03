@@ -76,14 +76,14 @@ For request 3, the panel shows a **Security notice** (or **Needs manual review**
 
 ## How it works
 
-- The reply is grounded in **your site's own knowledge**, with no setup: articles from the Jira Service Management knowledge base and up to 3 similar resolved requests, searched with the agent's own permissions. Past-request sources use public comments whose author account ID differs from the reporter's, or comments with SupportPilot's approval marker; internal notes and other reporter comments are excluded. Comments from other customers may be included. Built-in sample articles are used only when those searches return no sources or no user context exists.
+- The reply is grounded in **your site's own knowledge**, with no setup: articles from the Jira Service Management knowledge base and up to 3 similar resolved requests, searched with the agent's own permissions. Past-request sources use public comments whose author and reporter account IDs are present and differ, or comments with SupportPilot's approval marker; internal notes and other comments with missing or matching IDs are excluded. Comments from other customers may be included. Built-in sample articles are used only when those searches return no sources or no user context exists.
 - The request is analysed by **Claude Haiku hosted by Atlassian through the Forge LLMs API**. The request never leaves Atlassian cloud and no external AI service is called.
 - Customer text is treated strictly as data. If it contains instructions aimed at the assistant, the panel shows a **Security notice**.
 - If Atlassian's content moderation blocks a request, the app does not analyse it: it marks it **Needs manual review** and offers a neutral holding reply.
 - If the AI is unavailable or its answer is invalid, the panel falls back automatically to **deterministic rules** and says so.
 - The panel always shows which mode produced the result.
 
-**Honest scope:** knowledge base search returns the excerpt the Jira Service Management API gives, not the full Confluence page. When the site has no matching article or resolved request, the draft uses built-in sample articles, always labelled as samples, and keeps policy details as placeholders for the agent. The app stores no request content or personal data: the only thing it keeps is a one-hour record that a Rovo confirmation token was used (the request key and a time), so the same approval cannot post twice.
+**Honest scope:** knowledge base search returns the excerpt the Jira Service Management API gives, not the full Confluence page. When the site has no matching article or resolved request, the draft uses built-in sample articles, always labelled as samples, and keeps policy details as placeholders for the agent. The app stores no request content or personal data: the only thing it keeps is a record that a Rovo confirmation token was used (the request key and a time), so the same approval cannot post twice. The record has a one-hour TTL; Forge may retain it for up to 48 hours after expiry before deletion.
 
 Code and architecture: [`forge/README.md`](forge/README.md). Version history: [`CHANGELOG.md`](CHANGELOG.md).
 

@@ -270,12 +270,13 @@ describe("past requests — only public agent answers", () => {
   const customerId = "customer-1";
 
   const makeIssue = (
-    comments: { body: string; authorId: string; jsdPublic?: boolean; isSupportPilot?: boolean }[],
+    comments: { body: string; authorId?: string; jsdPublic?: boolean; isSupportPilot?: boolean }[],
+    reporterId: string | null = customerId,
   ) => ({
     key: "IT-9",
     fields: {
       summary: "Refund request",
-      reporter: { accountId: customerId },
+      reporter: reporterId === null ? null : { accountId: reporterId },
       comment: {
         comments: comments.map((c) => ({
           body: c.isSupportPilot
@@ -364,6 +365,56 @@ describe("past requests — only public agent answers", () => {
     });
     const sources = await searchPastRequests("IT-1", ["refund"]);
     expect(sources).toHaveLength(0);
+  });
+
+  it.each([
+    { reporterId: customerId, authorId: undefined },
+    { reporterId: customerId, authorId: "" },
+    { reporterId: null, authorId: agentId },
+    { reporterId: "", authorId: agentId },
+    { reporterId: "", authorId: "" },
+  ])("excludes unmarked public comments when either account ID is missing", async (ids) => {
+    mocks.requestJira.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        issues: [
+          makeIssue(
+            [{ body: "Unverified answer.", authorId: ids.authorId, jsdPublic: true }],
+            ids.reporterId,
+          ),
+        ],
+      }),
+    });
+
+    expect(await searchPastRequests("IT-1", ["refund"])).toHaveLength(0);
+  });
+
+  it.each([
+    { reporterId: customerId, authorId: customerId },
+    { reporterId: "", authorId: undefined },
+  ])("accepts a public approval-marked comment independently of account IDs", async (ids) => {
+    mocks.requestJira.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        issues: [
+          makeIssue(
+            [
+              {
+                body: "Approved answer.",
+                authorId: ids.authorId,
+                jsdPublic: true,
+                isSupportPilot: true,
+              },
+            ],
+            ids.reporterId,
+          ),
+        ],
+      }),
+    });
+
+    const sources = await searchPastRequests("IT-1", ["refund"]);
+    expect(sources).toHaveLength(1);
+    expect(sources[0]!.body).toContain("Approved answer.");
   });
 
   it("skips a request where only an internal note exists", async () => {
