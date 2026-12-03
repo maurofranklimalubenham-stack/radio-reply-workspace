@@ -47,12 +47,10 @@ const CATEGORIES = new Set(TRIAGE_CATEGORIES);
 resolver.define("applyTriage", async ({ payload, context }) => {
   const { urgency, category } = payload as { urgency: string; category?: string };
   if (!URGENCIES.has(urgency)) throw new Error("Unknown urgency.");
-  const safeCategory = (CATEGORIES.has(category as TriageCategory) ? category : "other") as TriageCategory;
-  return applyTriage(
-    issueKeyOf(context),
-    urgency as AnalysisResult["urgency"],
-    safeCategory,
-  );
+  const safeCategory = (
+    CATEGORIES.has(category as TriageCategory) ? category : "other"
+  ) as TriageCategory;
+  return applyTriage(issueKeyOf(context), urgency as AnalysisResult["urgency"], safeCategory);
 });
 
 resolver.define("undoTriage", async ({ payload, context }) => {

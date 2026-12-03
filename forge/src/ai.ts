@@ -104,10 +104,29 @@ const INTENTS: { intent: string; keys: string[] }[] = [
 ];
 
 const INTENT_CATEGORY: { keys: string[]; category: string }[] = [
-  { keys: ["charged", "charge", "refund", "invoice", "billing", "plan", "downgrade", "upgrade", "renew"], category: "billing" },
-  { keys: ["sign", "locked", "password", "authenticator", "2fa", "login", "access"], category: "access" },
+  {
+    keys: [
+      "charged",
+      "charge",
+      "refund",
+      "invoice",
+      "billing",
+      "plan",
+      "downgrade",
+      "upgrade",
+      "renew",
+    ],
+    category: "billing",
+  },
+  {
+    keys: ["sign", "locked", "password", "authenticator", "2fa", "login", "access"],
+    category: "access",
+  },
   { keys: ["webhook", "api", "endpoint", "integration"], category: "software" },
-  { keys: ["vpn", "network", "wifi", "internet", "connection", "disconnecting", "connectivity"], category: "network" },
+  {
+    keys: ["vpn", "network", "wifi", "internet", "connection", "disconnecting", "connectivity"],
+    category: "network",
+  },
   { keys: ["order", "tracking", "shipping", "parcel", "delivery"], category: "request" },
   { keys: ["export", "csv", "report", "data"], category: "software" },
   { keys: ["hardware", "device", "printer", "monitor", "keyboard", "mouse"], category: "hardware" },

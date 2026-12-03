@@ -99,18 +99,19 @@ In every case nothing is posted without the agent's approval.
 ```bash
 cd forge
 npm install
-forge deploy                    # development environment
-forge deploy -e production      # production, used by the installation link
+# Set each signing secret before deploying its matching environment.
+# Forge prompts securely for each value; do not pass secrets as arguments.
+forge variables set --encrypt SUPPORTPILOT_CONFIRM_SECRET
+forge deploy
+forge install --upgrade
+
+forge variables set --encrypt -e production SUPPORTPILOT_CONFIRM_SECRET
+forge deploy -e production
 forge install --upgrade -e production --confirm-scopes
 ```
 
-Rovo posting needs a signing secret in each environment (once; at least 16 characters, keep it private):
-
-```bash
-forge variables set --encrypt SUPPORTPILOT_CONFIRM_SECRET <random-secret>
-forge variables set --encrypt -e production SUPPORTPILOT_CONFIRM_SECRET <random-secret>
-```
-
-Deploy again after setting it.
+Rovo posting needs a signing secret in each environment (once; at least 16 characters, keep it private). The commands above prompt for it without exposing it in shell history or process arguments.
 
 Test every change in development before deploying to production.
+
+After any change to `permissions.scopes`, run `forge install --upgrade` in each environment and consent again once in the panel before testing; until then the panel can keep asking for consent.
