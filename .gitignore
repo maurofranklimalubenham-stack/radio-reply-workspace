@@ -33,6 +33,10 @@ public/materials/
 .ua/intermediate/
 .ua/diff-overlay.json
 
+# Untracked local directories
+Claude outputs/
+knowledge-base-simulator/
+
 # Local tooling / generated files
 .mcp.json
 dotenv_guard.py
