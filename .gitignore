@@ -21,6 +21,11 @@ dist-ssr
 .env.*
 !.env.example
 
+# Strategy and competitive documents (local only)
+SupportPilot AI * Decis*.md
+docs/SupportPilot Competitive Brief.md
+docs/SupportPilot-Competitor-Analysis.xlsx
+
 # Screenshots and materials (local only — not for the repository)
 public/materials/
 

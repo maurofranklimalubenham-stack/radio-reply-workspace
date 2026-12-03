@@ -17,7 +17,7 @@ The panel opens below the description and the analysis starts at once.
 
 2. **Finds grounding sources** with no setup (`src/sources.ts`), in this order, both searches running in parallel with a 4-second limit each:
    1. **Knowledge base** articles from the site's own Jira Service Management knowledge base, searched with the request's summary and key terms (`GET /rest/servicedeskapi/servicedesk/projectKey:{key}/knowledgebase/article`). Runs as the agent (`asUser()`), so only articles the agent can see are returned.
-   2. Up to 3 **similar resolved requests** in the same project (`statusCategory in (Done)` and a text search via `POST /rest/api/3/search/jql`). Only **public comments written by someone other than the reporter** are used as the answer — internal notes and customer follow-ups are never sent to the model. Runs as the agent (`asUser()`).
+   2. Up to 3 **similar resolved requests** in the same project (`statusCategory in (Done)` and a text search via `POST /rest/api/3/search/jql`). Public comments qualify when their author and reporter account IDs are present and differ, or they have SupportPilot's approval marker. Internal notes and other comments with missing or matching IDs are excluded, but comments from other customers may be included. Runs as the agent (`asUser()`).
    3. The built-in **sample articles**, only if the site returned nothing, and always labelled as samples.
 
    Key terms are validated before the JQL is built: only letters, digits and hyphens are allowed (max 30 chars each, max 6 terms), so customer text cannot inject JQL. The KB query is capped at 200 characters. A source that fails or is too slow is skipped; the next one is used.
@@ -37,7 +37,7 @@ The Rovo agent uses the same analysis through two actions, `analyse-issue` (GET)
 1. The first call to `post-approved-reply` **never posts**. It needs a `visibility` (`internal` or `public`) and returns the exact text to show the user and a confirmation token: an HMAC of the request key, the text, the visibility and an expiry time, signed with a secret the agent never sees.
 2. After the user approves that text, the agent calls the action again with the same text, the same visibility and the token. A changed text, a changed visibility (an approved internal note cannot become a customer reply), another request, an expired token (15 min) or a made-up token is refused, and nothing is posted.
 
-What the code guarantees: posting always takes two separate calls, and the second can only post the exact text returned by the first, for the same request, within 15 minutes. Each token posts at most once: before posting, the app claims the token in Forge storage with a write that fails if the key already exists, so of several calls with the same token, even at the same moment, only one posts. The claim lasts an hour, longer than the token. On a definite 4xx failure the claim is released so the user can retry; on a 5xx, timeout or network error the outcome is unknown and the claim is kept, so a retry cannot post a duplicate. A visibility-aware duplicate check (same text and same visibility already on the request) catches two different tokens for the same reply. If the KVS write fails for a reason other than a key conflict, the action returns `approval_status_unknown` and posts nothing. Request keys must look like Jira keys. The agent cannot make up a token or change the text after the first call. If the secret is not set, posting from Rovo is disabled and the panel still works.
+What the code guarantees: posting always takes two separate calls, and the second can only post the exact text returned by the first, for the same request, within 15 minutes. Each token posts at most once: before posting, the app claims the token in Forge storage with a write that fails if the key already exists, so of several calls with the same token, even at the same moment, only one posts. The claim has a one-hour TTL, longer than the token; Forge may retain it for up to 48 hours after expiry before deletion. On a definite 4xx failure the claim is released so the user can retry; on a 5xx, timeout or network error the outcome is unknown and the claim is kept, so a retry cannot post a duplicate. A visibility-aware duplicate check (same text and same visibility already on the request) catches two different tokens for the same reply. If the KVS write fails for a reason other than a key conflict, the action returns `approval_status_unknown` and posts nothing. Request keys must look like Jira keys. The agent cannot make up a token or change the text after the first call. If the secret is not set, posting from Rovo is disabled and the panel still works.
 
 ## Safety and fallbacks
 
@@ -55,10 +55,10 @@ In every case nothing is posted without the agent's approval.
 ## Honest scope
 
 - Knowledge base search is per service desk: the endpoint is `servicedesk/projectKey:{key}/knowledgebase/article`. Article text is the excerpt the API returns, not the full Confluence page.
-- Past requests use only public comments written by someone other than the reporter. Comments by bots or app accounts are included if they are public and non-reporter (a bot reply is treated as an agent answer). Internal notes and customer follow-ups are never used.
+- Past requests use public comments whose author and reporter account IDs are present and differ, or comments with SupportPilot's approval marker. Comments from other customers, bots or app accounts may be included; internal notes and other comments with missing or matching IDs are excluded.
 - If the site has no knowledge base articles or similar resolved requests, the bundled sample articles in `src/ai.ts` are used and labelled as samples.
 - Reads use `asUser()` (agent's own permissions); writes use `asApp()` (SupportPilot AI authorship). The `asUser()` fallback to `asApp()` is only for the Rovo path where there is no user context; HTTP 401/403 from `asUser()` propagates as an error.
-- Nothing is sent outside Atlassian cloud. The only data stored is a one-hour record in Forge storage that a Rovo confirmation token was used (its signature as the key, the request key and a time as the value); no request content or personal data.
+- Nothing is sent outside Atlassian cloud. The only data stored is a record in Forge storage that a Rovo confirmation token was used (its signature as the key, the request key and a time as the value); no request content or personal data. It has a one-hour TTL; Forge may retain it for up to 48 hours after expiry before deletion.
 - Forge LLMs usage is billed to the developer, not to the site that installs the app.
 
 ## Scopes
@@ -92,7 +92,7 @@ In every case nothing is posted without the agent's approval.
 | `src/confirm.ts` | Signed confirmation token for Rovo posting: issue and verify |
 | `src/jira.ts` | Jira REST calls: read the request (`asUser()`), post the approved comment (`asApp()`), apply and undo triage (`asApp()`) |
 | `src/util.ts` | Shared helpers: `withTimeout`, `customerFirstName`, `escapeDelimiters` |
-| `src/*.test.ts` | Vitest suite, run in CI (`npm test`) — 84 tests |
+| `src/*.test.ts` | Vitest suite, run in CI (`npm test`) |
 
 ## Develop and deploy
 
@@ -103,7 +103,8 @@ npm install
 # Forge prompts securely for each value; do not pass secrets as arguments.
 forge variables set --encrypt SUPPORTPILOT_CONFIRM_SECRET
 forge deploy
-forge install --upgrade
+forge install          # first install on a new site
+forge install --upgrade --confirm-scopes  # subsequent deploys on an existing install
 
 forge variables set --encrypt -e production SUPPORTPILOT_CONFIRM_SECRET
 forge deploy -e production
@@ -114,4 +115,4 @@ Rovo posting needs a signing secret in each environment (once; at least 16 chara
 
 Test every change in development before deploying to production.
 
-After any change to `permissions.scopes`, run `forge install --upgrade` in each environment and consent again once in the panel before testing; until then the panel can keep asking for consent.
+After any change to `permissions.scopes`, run `forge install --upgrade` in each environment and consent once in the panel before testing. If the panel keeps asking for consent after that, check, in this order: that the scope is listed in `manifest.yml`, that `forge install --upgrade` completed for that environment, and which call raises `NeedsAuthenticationError` in `forge logs -e production` for production or `forge logs -e <environment>` for another environment. Change code only once those checks point to it: a repeated prompt can be stale installation state or a genuinely missing scope, and the symptom is the same.

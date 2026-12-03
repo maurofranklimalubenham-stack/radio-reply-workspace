@@ -257,9 +257,8 @@ function sanitiseJqlTerm(term: string): string | null {
  * Similar resolved requests in the same project.
  * Uses asUser() for the same reason as searchKnowledgeBase: the agent's
  * permissions determine which requests they can see.
- * Only public comments written by someone other than the reporter are used
- * as the "answer" — internal notes and customer follow-ups are never sent
- * to the model.
+ * Uses public comments whose author and reporter account IDs are present and
+ * differ, or which have the SupportPilot approval marker.
  */
 export async function searchPastRequests(issueKey: string, terms: string[]): Promise<Source[]> {
   const project = issueKey.split("-")[0] ?? "";
@@ -300,16 +299,19 @@ export async function searchPastRequests(issueKey: string, terms: string[]): Pro
     const reporterAccountId = issue.fields?.reporter?.accountId;
     const comments = issue.fields?.comment?.comments ?? [];
     // Accept public comments that are either:
-    //   (a) written by someone other than the reporter (human agent answer), or
-    //   (b) written by SupportPilot itself (agent-approved public reply).
+    //   (a) written by someone other than the reporter, with both IDs present, or
+    //   (b) marked as an approved SupportPilot reply.
     // Prefer human agent answers: they are tried first (reversed list, non-SP).
     // SupportPilot public replies on resolved requests are approved answers, not
     // drafts, so they are valid grounding for a fresh site where the judge is
     // both reporter and agent.
-    // Internal notes (jsdPublic false/absent) and reporter comments that are not
-    // SupportPilot replies are always excluded.
+    // Internal notes and unmarked comments with missing or matching IDs are excluded.
     const isAcceptable = (c: CommentEntry): boolean =>
-      isPublicComment(c) && (c.author?.accountId !== reporterAccountId || isSupportPilotComment(c));
+      isPublicComment(c) &&
+      (Boolean(
+        reporterAccountId && c.author?.accountId && c.author.accountId !== reporterAccountId,
+      ) ||
+        isSupportPilotComment(c));
 
     const reversed = [...comments].reverse();
     const agentAnswer =
