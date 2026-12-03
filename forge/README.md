@@ -17,7 +17,7 @@ The panel opens below the description and the analysis starts at once.
 
 2. **Finds grounding sources** with no setup (`src/sources.ts`), in this order, both searches running in parallel with a 4-second limit each:
    1. **Knowledge base** articles from the site's own Jira Service Management knowledge base, searched with the request's summary and key terms (`GET /rest/servicedeskapi/servicedesk/projectKey:{key}/knowledgebase/article`). Runs as the agent (`asUser()`), so only articles the agent can see are returned.
-   2. Up to 3 **similar resolved requests** in the same project (`statusCategory in (Done)` and a text search via `POST /rest/api/3/search/jql`). Only **public comments written by someone other than the reporter** are used as the answer — internal notes and customer follow-ups are never sent to the model. Runs as the agent (`asUser()`).
+   2. Up to 3 **similar resolved requests** in the same project (`statusCategory in (Done)` and a text search via `POST /rest/api/3/search/jql`). Only **public comments written by someone other than the reporter** are used as the answer — this includes agent replies and public comments posted by the app itself; internal notes and customer follow-ups are never sent to the model. Runs as the agent (`asUser()`).
    3. The built-in **sample articles**, only if the site returned nothing, and always labelled as samples.
 
    Key terms are validated before the JQL is built: only letters, digits and hyphens are allowed (max 30 chars each, max 6 terms), so customer text cannot inject JQL. The KB query is capped at 200 characters. A source that fails or is too slow is skipped; the next one is used.
@@ -92,7 +92,7 @@ In every case nothing is posted without the agent's approval.
 | `src/confirm.ts` | Signed confirmation token for Rovo posting: issue and verify |
 | `src/jira.ts` | Jira REST calls: read the request (`asUser()`), post the approved comment (`asApp()`), apply and undo triage (`asApp()`) |
 | `src/util.ts` | Shared helpers: `withTimeout`, `customerFirstName`, `escapeDelimiters` |
-| `src/*.test.ts` | Vitest suite, run in CI (`npm test`) — 84 tests |
+| `src/*.test.ts` | Vitest suite, run in CI (`npm test`) — 68 tests |
 
 ## Develop and deploy
 
@@ -103,7 +103,8 @@ npm install
 # Forge prompts securely for each value; do not pass secrets as arguments.
 forge variables set --encrypt SUPPORTPILOT_CONFIRM_SECRET
 forge deploy
-forge install --upgrade
+forge install          # first install on a new site
+forge install --upgrade  # subsequent deploys on an existing install
 
 forge variables set --encrypt -e production SUPPORTPILOT_CONFIRM_SECRET
 forge deploy -e production
@@ -114,4 +115,4 @@ Rovo posting needs a signing secret in each environment (once; at least 16 chara
 
 Test every change in development before deploying to production.
 
-After any change to `permissions.scopes`, run `forge install --upgrade` in each environment and consent again once in the panel before testing; until then the panel can keep asking for consent.
+After any change to `permissions.scopes`, run `forge install --upgrade` in each environment and consent once in the panel before testing. If the panel keeps asking for consent after that, check that the scope is present in `manifest.yml` and that the install completed without errors — a repeated prompt after a successful upgrade and consent is a Forge platform quirk, not a missing permission.

@@ -30,7 +30,7 @@ Só entra no projeto o que aumenta a pontuação dos jurados ou protege a versã
 | --- | --- | --- |
 | GitHub Actions | Sim, versão simples | Verifica tipos e corre testes das duas apps a cada push. Evita partir a produção e mostra rigor técnico. O deploy automático da Forge fica de fora, para não guardar o token da Atlassian no GitHub. |
 | Docker | Não | A Forge é serverless e a Atlassian aloja a app. Não acrescenta nada que os jurados avaliem. |
-| Postgres | Não | A app não guarda dados, o que é um ponto forte na política de privacidade. Se um dia for preciso, a Forge tem armazenamento próprio. |
+| Postgres | Não | A app não guarda conteúdo de pedidos nem dados pessoais. O único dado guardado é uma reserva de uma hora no armazenamento Forge para evitar que o mesmo token Rovo seja usado duas vezes. A Forge tem armazenamento próprio para qualquer necessidade futura. |
 | Autenticação Supabase | Não | Só serve a app web, que não é avaliada. |
 | Marketplace | Não | Publicar desativaria o link de instalação que os jurados usam. |
 
