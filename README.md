@@ -2,7 +2,7 @@
 
 **An AI copilot for Jira Service Management agents.** It reads a customer request, drafts a reply grounded in help articles, and posts nothing until a human approves it.
 
-Built on Atlassian Forge for Codegeist 2026 (category: Apps for Business Teams).
+Built on Atlassian Forge for Codegeist 2026 (category: Apps for Business Teams; Rovo MCP tools are also available for the Atlassian MCP prize).
 
 | | |
 |---|---|
@@ -25,6 +25,12 @@ Built on Atlassian Forge for Codegeist 2026 (category: Apps for Business Teams).
 Optionally, click **Apply triage** to set the suggested priority and add a `supportpilot-<category>` label. It never lowers an existing higher priority, and **Undo** reverts it.
 
 You can also ask the **SupportPilot Agent** in Rovo to analyse a request. Posting from Rovo takes two steps: the agent first gets the exact reply to show you, and only that exact text can be posted afterwards, which the code enforces with a signed token (details in [`forge/README.md`](forge/README.md)).
+
+### Use SupportPilot from an MCP client
+
+SupportPilot exposes its analysis and reply workflow through Atlassian's Rovo MCP server. Atlassian currently classifies connections from third-party MCP clients as a Preview feature. A site or organisation admin must enable the app's MCP tools for that site, then connect a compatible client to `https://mcp.atlassian.com/forge/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7` with Atlassian OAuth. The client can analyse a request and propose a reply, but it cannot publish directly: the proposal is saved for up to 15 minutes, and a JSM agent must open the request's SupportPilot panel and approve or reject the exact text and audience. Only the same Atlassian user who approved it can publish it from the MCP client. MCP publication is authored by **SupportPilot AI** and records the approver.
+
+Because the MCP analysis result and reply are returned to the connected AI client, the customer's request content may be processed by that client's provider under its own terms. The in-app Forge LLM call is hosted by Atlassian; connecting a third-party MCP client is a separate data flow. The client must have consent to use this Forge app as the Jira user; access and comment permissions are checked, and failures do not fall back to app access.
 
 ## Screenshots
 
@@ -77,13 +83,13 @@ For request 3, the panel shows a **Security notice** (or **Needs manual review**
 ## How it works
 
 - The reply is grounded in **your site's own knowledge**, with no setup: articles from the Jira Service Management knowledge base and up to 3 similar resolved requests, searched with the agent's own permissions. Past-request sources use public comments whose author and reporter account IDs are present and differ, or comments with SupportPilot's approval marker; internal notes and other comments with missing or matching IDs are excluded. Comments from other customers may be included. Built-in sample articles are used only when those searches return no sources or no user context exists.
-- The request is analysed by **Claude Haiku hosted by Atlassian through the Forge LLMs API**. The request never leaves Atlassian cloud and no external AI service is called.
+- The in-app analysis uses **Claude Haiku hosted by Atlassian through the Forge LLMs API**. That model call stays on Atlassian infrastructure. When a third-party MCP client is connected, data returned by the MCP tools may be sent to that client's AI provider; see [Privacy](PRIVACY.md).
 - Customer text is treated strictly as data. If it contains instructions aimed at the assistant, the panel shows a **Security notice**.
 - If Atlassian's content moderation blocks a request, the app does not analyse it: it marks it **Needs manual review** and offers a neutral holding reply.
 - If the AI is unavailable or its answer is invalid, the panel falls back automatically to **deterministic rules** and says so.
 - The panel always shows which mode produced the result.
 
-**Honest scope:** knowledge base search returns the excerpt the Jira Service Management API gives, not the full Confluence page. When the site has no matching article or resolved request, the draft uses built-in sample articles, always labelled as samples, and keeps policy details as placeholders for the agent. The app stores no request content or personal data: the only thing it keeps is a record that a Rovo confirmation token was used (the request key and a time), so the same approval cannot post twice. The record has a one-hour TTL; Forge may retain it for up to 48 hours after expiry before deletion.
+**Honest scope:** knowledge base search returns the excerpt the Jira Service Management API gives, not the full Confluence page. When the site has no matching article or resolved request, the draft uses built-in sample articles, always labelled as samples, and keeps policy details as placeholders for the agent. The app does not retain request content after analysis. For an MCP reply awaiting approval, Forge storage temporarily holds the exact proposed reply, request key, visibility, requesting/approving Atlassian account IDs and short-lived decision/publication status for 15 minutes; Forge may retain expired records for up to 48 hours before deletion. Rovo's separate one-hour used-token record remains as described in [`forge/README.md`](forge/README.md).
 
 Code and architecture: [`forge/README.md`](forge/README.md). Version history: [`CHANGELOG.md`](CHANGELOG.md).
 

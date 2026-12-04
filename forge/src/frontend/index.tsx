@@ -60,6 +60,25 @@ interface TriageChange {
   priorityChangedByOther?: string;
 }
 
+type McpApprovalStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "publishing"
+  | "published"
+  | "uncertain"
+  | "expired"
+  | "unavailable";
+
+interface McpApproval {
+  id?: string;
+  issueKey?: string;
+  body?: string;
+  visibility?: Visibility;
+  expiresAt?: number;
+  status: McpApprovalStatus;
+}
+
 type Phase =
   | { name: "loading" }
   | { name: "ready"; result: Analysis; postError?: string }
@@ -100,6 +119,9 @@ const App = () => {
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const [draft, setDraft] = useState("");
   const [triage, setTriage] = useState<Triage>({ status: "idle" });
+  const [mcpApproval, setMcpApproval] = useState<McpApproval | null>(null);
+  const [approvalBusy, setApprovalBusy] = useState(false);
+  const [approvalError, setApprovalError] = useState("");
 
   const load = async () => {
     setPhase({ name: "loading" });
@@ -113,8 +135,42 @@ const App = () => {
     }
   };
 
+  const refreshMcpApproval = async () => {
+    try {
+      const result = (await invoke("getMcpApproval")) as McpApproval | null;
+      setMcpApproval(result);
+      setApprovalError("");
+    } catch (e) {
+      setApprovalError(message(e));
+    }
+  };
+
+  const decideMcpApproval = async (decision: "approved" | "rejected") => {
+    if (!mcpApproval?.id) return;
+    setApprovalBusy(true);
+    setApprovalError("");
+    try {
+      await invoke("decideMcpApproval", { approvalId: mcpApproval.id, decision });
+      await refreshMcpApproval();
+    } catch (e) {
+      setApprovalError(message(e));
+    } finally {
+      setApprovalBusy(false);
+    }
+  };
+
   useEffect(() => {
     load();
+    refreshMcpApproval();
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") refreshMcpApproval();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
   }, []);
 
   const post = async (visibility: Visibility) => {
@@ -161,37 +217,126 @@ const App = () => {
     }
   };
 
+  const mcpApprovalCard = mcpApproval && mcpApproval.status !== "unavailable" && (
+    <SectionMessage
+      title={
+        mcpApproval.status === "pending"
+          ? "MCP reply needs your review"
+          : mcpApproval.status === "approved"
+            ? "MCP reply approved"
+            : mcpApproval.status === "rejected"
+              ? "MCP reply rejected"
+              : mcpApproval.status === "published"
+                ? "MCP reply published"
+                : mcpApproval.status === "expired"
+                  ? "MCP approval expired"
+                  : mcpApproval.status === "uncertain"
+                    ? "Check the request before retrying"
+                    : "MCP reply is being processed"
+      }
+      appearance={mcpApproval.status === "pending" ? "warning" : "information"}
+    >
+      {mcpApproval.body && (
+        <Stack space="space.050">
+          <Text>
+            <Strong>Audience:</Strong>{" "}
+            {mcpApproval.visibility === "internal"
+              ? "agents only (internal note)"
+              : "customer (public reply)"}
+          </Text>
+          <Text>
+            <Strong>Exact proposed text:</Strong>
+          </Text>
+          <Text>{mcpApproval.body}</Text>
+        </Stack>
+      )}
+      {mcpApproval.status === "pending" ? (
+        <Stack space="space.100">
+          <Text>
+            Nothing has been posted. Approve only if this exact text and audience are right; then
+            return to the MCP client to publish.
+          </Text>
+          <ButtonGroup label="MCP reply approval">
+            <Button
+              appearance="primary"
+              onClick={() => decideMcpApproval("approved")}
+              isDisabled={approvalBusy}
+            >
+              Approve exact text
+            </Button>
+            <Button onClick={() => decideMcpApproval("rejected")} isDisabled={approvalBusy}>
+              Reject
+            </Button>
+          </ButtonGroup>
+        </Stack>
+      ) : mcpApproval.status === "approved" ? (
+        <Text>
+          The reply is not posted yet. Return to the same MCP client and account to publish this
+          approval before it expires.
+        </Text>
+      ) : mcpApproval.status === "rejected" ? (
+        <Text>Nothing was posted. Ask the MCP client for a new draft if needed.</Text>
+      ) : mcpApproval.status === "published" ? (
+        <Text>This approval has already been handled; it cannot post a second time.</Text>
+      ) : mcpApproval.status === "expired" ? (
+        <Text>
+          Nothing was posted from this expired approval. Request a fresh approval in the MCP client.
+        </Text>
+      ) : mcpApproval.status === "uncertain" ? (
+        <Text>
+          The publish result is uncertain. Check the request comments before taking another action;
+          this approval cannot be retried.
+        </Text>
+      ) : (
+        <Text>Check the request comments before trying again.</Text>
+      )}
+      {approvalError && <Text>{approvalError}</Text>}
+      <Button appearance="subtle" onClick={refreshMcpApproval} isDisabled={approvalBusy}>
+        Refresh approval status
+      </Button>
+    </SectionMessage>
+  );
+
   if (phase.name === "loading") {
     return (
-      <Inline space="space.100" alignBlock="center">
-        <Spinner size="small" label="Analysing" />
-        <Text>Analysing this request…</Text>
-      </Inline>
+      <Stack space="space.200">
+        {mcpApprovalCard}
+        <Inline space="space.100" alignBlock="center">
+          <Spinner size="small" label="Analysing" />
+          <Text>Analysing this request…</Text>
+        </Inline>
+      </Stack>
     );
   }
 
   if (phase.name === "error") {
     return (
-      <SectionMessage title="SupportPilot could not finish" appearance="error">
-        <Text>{phase.message}</Text>
-        <Button onClick={load}>Try again</Button>
-      </SectionMessage>
+      <Stack space="space.200">
+        {mcpApprovalCard}
+        <SectionMessage title="SupportPilot could not finish" appearance="error">
+          <Text>{phase.message}</Text>
+          <Button onClick={load}>Try again</Button>
+        </SectionMessage>
+      </Stack>
     );
   }
 
   if (phase.name === "posted") {
     return (
-      <SectionMessage
-        title={phase.visibility === "internal" ? "Internal note added" : "Reply sent to customer"}
-        appearance="success"
-      >
-        <Text>
-          {phase.alreadyPosted
-            ? `This text was already on ${phase.issueKey} as ${WHERE[phase.visibility]}, so it was not posted again.`
-            : `Your approved text was added to ${phase.issueKey} as ${WHERE[phase.visibility]}.`}
-        </Text>
-        <Button onClick={load}>Analyse again</Button>
-      </SectionMessage>
+      <Stack space="space.200">
+        {mcpApprovalCard}
+        <SectionMessage
+          title={phase.visibility === "internal" ? "Internal note added" : "Reply sent to customer"}
+          appearance="success"
+        >
+          <Text>
+            {phase.alreadyPosted
+              ? `This text was already on ${phase.issueKey} as ${WHERE[phase.visibility]}, so it was not posted again.`
+              : `Your approved text was added to ${phase.issueKey} as ${WHERE[phase.visibility]}.`}
+          </Text>
+          <Button onClick={load}>Analyse again</Button>
+        </SectionMessage>
+      </Stack>
     );
   }
 
@@ -203,6 +348,8 @@ const App = () => {
 
   return (
     <Stack space="space.200">
+      {mcpApprovalCard}
+
       <Inline space="space.100" shouldWrap>
         <Lozenge appearance="inprogress">{result.intent}</Lozenge>
         <Lozenge appearance={URGENCY[result.urgency]} isBold>

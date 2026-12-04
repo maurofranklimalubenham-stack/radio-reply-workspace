@@ -143,6 +143,28 @@ export const VISIBILITIES: readonly Visibility[] = ["internal", "public"];
 /** The Jira Service Management comment property that marks a comment internal. */
 export const PUBLIC_COMMENT_PROPERTY = "sd.public.comment";
 
+/**
+ * An approval must come from a current JSM agent who can add comments to this
+ * request. This check deliberately uses asUser() and never falls back to the
+ * app identity.
+ */
+export async function currentUserCanApproveReply(issueKey: string): Promise<boolean> {
+  const res = await api
+    .asUser()
+    .requestJira(
+      route`/rest/api/3/mypermissions?issueKey=${issueKey}&permissions=SERVICEDESK_AGENT,ADD_COMMENTS`,
+      { headers: { Accept: "application/json" } },
+    );
+  if (!res.ok) throw new Error(`Could not verify Jira agent permissions (API ${res.status}).`);
+  const data = (await res.json()) as {
+    permissions?: Record<string, { havePermission?: boolean }>;
+  };
+  return (
+    data.permissions?.SERVICEDESK_AGENT?.havePermission === true &&
+    data.permissions?.ADD_COMMENTS?.havePermission === true
+  );
+}
+
 /** A write whose result we never saw: Jira may or may not have saved the comment. */
 export class OutcomeUnknownError extends Error {}
 
