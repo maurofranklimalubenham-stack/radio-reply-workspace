@@ -30,7 +30,7 @@ The panel opens below the description and the analysis starts at once.
 
 6. **Apply triage** (only when clicked): sets the suggested priority by ID from editmeta (never lowers an existing higher priority) and adds a `supportpilot-<category>` label. The panel says what changed and offers **Undo**. Undo reads the current priority before restoring: if another agent changed it after triage, the priority is left as-is and the panel says so; only the label is removed. Writes always use `asApp()` so changes are authored by "SupportPilot AI".
 
-7. **Posts only when the agent chooses**: **Post as internal note** (only agents see it) or **Approve and reply to customer**. Visibility is set with the Jira Service Management comment property `sd.public.comment`. The comment ends with _Approved by @agent_. Writes always use `asApp()`.
+7. **Posts only when the agent chooses**: **Post as internal note** (only agents see it) or **Approve and reply to customer**. Visibility uses Jira Service Management's dedicated request-comment API and its explicit `public` field. Publication succeeds only after the response confirms the requested visibility. The comment records the approving account ID. Writes always use `asApp()`.
 
 The Rovo agent uses the same analysis through two actions, `analyse-issue` (GET) and `post-approved-reply` (CREATE). Posting from Rovo takes two steps, enforced in code (`src/confirm.ts`):
 
@@ -76,11 +76,10 @@ In every case nothing is posted without the agent's approval.
 | Scope | Why |
 |---|---|
 | `read:jira-work` | Read issues, comments, editmeta (classic scope covers all Jira reads) |
-| `read:comment:jira` | Required by the Jira OpenAPI spec for `POST .../comment` with granular write scopes |
-| `read:comment.property:jira` | Same — needed to read `sd.public.comment` on existing comments |
+| `read:comment:jira` | Read Jira comments for analysis and duplicate checks |
+| `read:comment.property:jira` | Read legacy `sd.public.comment` properties on existing comments |
 | `read:group:jira`, `read:project:jira`, `read:project-role:jira`, `read:user:jira`, `read:avatar:jira` | Required by the Jira OpenAPI spec for `POST .../comment` with granular write scopes |
-| `write:comment:jira` | Post comments (internal notes and customer replies) |
-| `write:comment.property:jira` | Set `sd.public.comment` to control who sees the comment |
+| `write:servicedesk-request` | Post JSM request comments with explicit public/internal visibility |
 | `write:issue:jira` | Edit priority and labels (triage write-back) — does **not** grant "delete issues" |
 | `read:servicedesk-request` | Read JSM service desk metadata |
 | `read:knowledgebase:jira-service-management` | Search the site's knowledge base articles with `asUser()` |

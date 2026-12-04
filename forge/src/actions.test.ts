@@ -43,7 +43,7 @@ import { issueToken, verifyToken, SECRET_ENV, TOKEN_TTL_MS } from "./confirm";
 
 const SECRET = "test-secret-0123456789abcdef";
 const REPLY = "Thanks for waiting. We refunded the duplicate charge.";
-const posted: unknown[] = [];
+const posted: { body: string; public: boolean }[] = [];
 const postCalls = () =>
   mocks.requestJira.mock.calls.filter(
     (call: unknown[]) => (call[1] as { method?: string } | undefined)?.method === "POST",
@@ -88,17 +88,22 @@ beforeEach(() => {
         return { ok: true, json: async () => mocks.agentPermissions() };
       }
       if (init?.method === "POST") {
-        posted.push(JSON.parse(init.body!).body);
-        return { ok: true };
+        const payload = JSON.parse(init.body!) as { body: string; public: boolean };
+        posted.push(payload);
+        return {
+          ok: true,
+          json: async () => ({
+            id: String(10020 + posted.length),
+            body: payload.body,
+            public: payload.public,
+          }),
+        };
       }
-      // GET: return comments with empty properties so visibility checks work.
+      // GET: the dedicated JSM endpoint returns explicit visibility.
       return {
         ok: true,
         json: async () => ({
-          comments: posted.map((body) => ({
-            body,
-            properties: [{ key: "sd.public.comment", value: { internal: true } }],
-          })),
+          values: posted,
         }),
       };
     },
@@ -182,11 +187,9 @@ describe("SupportPilot MCP approval workflow", () => {
     expect([published, replay].some((r) => r.status === "posted")).toBe(true);
     expect(postCalls()).toHaveLength(1);
     const postInit = postCalls()[0]![1] as { body: string };
-    const postedBody = JSON.parse(postInit.body).body as {
-      content: { content: { text?: string }[] }[];
-    };
-    expect(postedBody.content[0]?.content[0]?.text).toBe(REPLY);
-    expect(postInit.body).toContain('"internal":false');
+    const postedBody = JSON.parse(postInit.body) as { body: string; public: boolean };
+    expect(postedBody.body).toContain(REPLY);
+    expect(postedBody.public).toBe(true);
   });
 
   it("rejects empty, oversized, malformed-key and unsupported-visibility requests", async () => {
@@ -365,13 +368,7 @@ describe("hardening from the judge's tests", () => {
     const ctx = { principal: { accountId: "acc-123" } };
 
     expect(await postApprovedReply(again, ctx)).toMatchObject({ status: "posted", posted: true });
-    const last = (
-      posted[0] as {
-        content: { content: { type: string; text?: string; attrs?: { id: string } }[] }[];
-      }
-    ).content.at(-1)!.content;
-    expect(last[0].text).toBe("Approved in Rovo by ");
-    expect(last[1]).toMatchObject({ type: "mention", attrs: { id: "acc-123" } });
+    expect(posted[0]?.body).toContain("\n\nApproved in Rovo by [acc-123]");
     // The approval line must not hide the duplicate.
     expect(await postApprovedReply(again, ctx)).toMatchObject({
       status: "already_posted",
@@ -517,7 +514,8 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
 describe("visibility: internal note or reply to the customer", () => {
   const lastPostBody = () =>
     JSON.parse((postCalls().at(-1)![1] as { body: string }).body) as {
-      properties: { key: string; value: { internal: boolean } }[];
+      body: string;
+      public: boolean;
     };
 
   it("requires a visibility and posts nothing without one", async () => {
@@ -527,7 +525,7 @@ describe("visibility: internal note or reply to the customer", () => {
     expect(mocks.requestJira).not.toHaveBeenCalled();
   });
 
-  it("an internal note is posted with sd.public.comment internal=true", async () => {
+  it("an internal note is posted with public=false", async () => {
     const first = (await postApprovedReply({
       issueKey: "NS-1",
       body: REPLY,
@@ -539,12 +537,10 @@ describe("visibility: internal note or reply to the customer", () => {
       visibility: "internal",
       confirmationToken: first.confirmationToken,
     });
-    expect(lastPostBody().properties).toEqual([
-      { key: "sd.public.comment", value: { internal: true } },
-    ]);
+    expect(lastPostBody().public).toBe(false);
   });
 
-  it("a customer reply is posted with internal=false", async () => {
+  it("a customer reply is posted with public=true", async () => {
     const first = (await postApprovedReply({
       issueKey: "NS-1",
       body: REPLY,
@@ -558,7 +554,7 @@ describe("visibility: internal note or reply to the customer", () => {
         confirmationToken: first.confirmationToken,
       }),
     ).toMatchObject({ status: "posted", visibility: "public" });
-    expect(lastPostBody().properties[0].value.internal).toBe(false);
+    expect(lastPostBody().public).toBe(true);
   });
 
   it("refuses a token approved as an internal note when used for a customer reply", async () => {

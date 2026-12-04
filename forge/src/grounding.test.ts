@@ -580,22 +580,20 @@ describe("undo — priority changed by another agent", () => {
 
 describe("visibility of posted comments", () => {
   it("defaults to an internal note", async () => {
-    mocks.requestJira.mockResolvedValue({ ok: true });
+    mocks.requestJira.mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "10020", public: false }),
+    });
     await postReply("IT-1", "Thanks.");
     const sent = JSON.parse((mocks.requestJira.mock.calls[0][1] as { body: string }).body);
-    expect(sent.properties).toEqual([{ key: "sd.public.comment", value: { internal: true } }]);
+    expect(sent.public).toBe(false);
   });
 
   it("an internal note with the same text does not block a customer reply", async () => {
     mocks.requestJira.mockResolvedValue({
       ok: true,
       json: async () => ({
-        comments: [
-          {
-            body: adf("Thanks."),
-            properties: [{ key: "sd.public.comment", value: { internal: true } }],
-          },
-        ],
+        values: [{ body: "Thanks.", public: false }],
       }),
     });
     expect(await hasCommentWithText("IT-1", "Thanks.", "internal")).toBe(true);
