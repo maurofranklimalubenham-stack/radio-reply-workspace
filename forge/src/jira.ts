@@ -227,11 +227,7 @@ export interface PostOptions {
 export async function postReply(
   issueKey: string,
   body: string,
-  {
-    approverAccountId,
-    approvalLabel = "Approved by ",
-    visibility = "internal",
-  }: PostOptions = {},
+  { approverAccountId, approvalLabel = "Approved by ", visibility = "internal" }: PostOptions = {},
 ): Promise<void> {
   const text = body.trim();
   if (!text) throw new Error("The reply is empty.");

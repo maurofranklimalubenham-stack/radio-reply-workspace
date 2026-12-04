@@ -312,12 +312,15 @@ describe("buildReplyAdf", () => {
 
 describe("postReply", () => {
   it("sends the approver mention in the comment body", async () => {
-    mocks.requestJira.mockResolvedValue({ ok: true });
+    mocks.requestJira.mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "10020", public: false }),
+    });
     await postReply("IT-1", "Thanks for waiting.", { approverAccountId: "acc-123" });
     const init = mocks.requestJira.mock.calls[0][1] as { body: string };
-    expect(JSON.parse(init.body).body.content.at(-1).content[1]).toEqual({
-      type: "mention",
-      attrs: { id: "acc-123" },
+    expect(JSON.parse(init.body)).toEqual({
+      body: "Thanks for waiting.\n\nApproved by [acc-123]",
+      public: false,
     });
   });
 
@@ -338,6 +341,28 @@ describe("postReply", () => {
     await pending;
 
     expect((error as Error).message).toContain("may or may not have been posted");
+  });
+
+  it("rejects a successful response when Jira reports the wrong visibility", async () => {
+    mocks.requestJira.mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "10020", public: true }),
+    });
+
+    await expect(
+      postReply("IT-1", "Internal details.", { visibility: "internal" }),
+    ).rejects.toThrow("reported the comment on IT-1 as public");
+  });
+
+  it("treats a missing visibility in the Jira response as unconfirmed", async () => {
+    mocks.requestJira.mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "10020" }),
+    });
+
+    await expect(postReply("IT-1", "Internal details.")).rejects.toThrow(
+      "visibility cannot be confirmed",
+    );
   });
 });
 
@@ -532,7 +557,10 @@ describe("auth routing — writes always use asApp", () => {
       throw new Error("Should not be called for writes");
     });
 
-    mocks.requestJira.mockResolvedValue({ ok: true });
+    mocks.requestJira.mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "10020", public: false }),
+    });
     const { postReply: pr } = await import("./jira");
     // Must not throw even though asUser would throw.
     await expect(pr("IT-1", "Hello.")).resolves.toBeUndefined();

@@ -156,11 +156,11 @@ app:
 permissions:
   scopes:
     - read:jira-work
-    # Granular write scopes instead of write:jira-work (so consent does not claim "delete issues").
-    - write:comment:jira
-    - write:comment.property:jira
+    # JSM's dedicated request-comment endpoint accepts an explicit public field.
+    - write:servicedesk-request
+    # Granular scope for issue fields (so consent does not claim "delete issues").
     - write:issue:jira
-    # Read scopes required by the Jira OpenAPI spec for POST .../comment (addComment).
+    # Read scopes for Jira issue/comments and legacy comment properties.
     # read:jira-work covers issue/comment reads broadly but the token service
     # requires these granular scopes when granular write scopes are also present.
     - read:comment:jira
