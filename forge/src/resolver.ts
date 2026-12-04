@@ -7,11 +7,13 @@ import {
   undoTriage,
   VISIBILITIES,
   TRIAGE_CATEGORIES,
+  currentUserCanApproveReply,
   type TriageChange,
   type TriageCategory,
   type Visibility,
 } from "./jira";
 import type { AnalysisResult } from "./ai";
+import { decideMcpApproval, getMcpApproval as readMcpApproval } from "./mcp-approval";
 
 const resolver = new Resolver();
 
@@ -20,6 +22,8 @@ const issueKeyOf = (context: unknown) => {
   if (!key) throw new Error("No request in context.");
   return key;
 };
+
+const accountIdOf = (context: unknown) => (context as { accountId?: string }).accountId;
 
 resolver.define("analyse", async ({ context }) => analyseRequest(issueKeyOf(context)));
 
@@ -56,6 +60,35 @@ resolver.define("applyTriage", async ({ payload, context }) => {
 resolver.define("undoTriage", async ({ payload, context }) => {
   const change = await undoTriage(issueKeyOf(context), payload as TriageChange);
   return { ok: true, change };
+});
+
+resolver.define("getMcpApproval", async ({ context }) => {
+  const issueKey = issueKeyOf(context);
+  const pending = await readMcpApproval(issueKey);
+  if (!pending) return null;
+  const accountId = accountIdOf(context);
+  if (!accountId || !(await currentUserCanApproveReply(issueKey))) {
+    return { status: "unavailable" as const };
+  }
+  return pending;
+});
+
+resolver.define("decideMcpApproval", async ({ payload, context }) => {
+  const issueKey = issueKeyOf(context);
+  const accountId = accountIdOf(context);
+  const { approvalId, decision } = payload as { approvalId?: string; decision?: string };
+  if (!accountId)
+    throw new Error("Jira could not identify the current user. No approval was recorded.");
+  if (!approvalId) throw new Error("Refresh the panel and select an active MCP approval.");
+  if (decision !== "approved" && decision !== "rejected")
+    throw new Error("Unknown approval decision.");
+  if (!(await currentUserCanApproveReply(issueKey))) {
+    throw new Error(
+      "Only a Jira Service Management agent with comment permission can approve this reply.",
+    );
+  }
+  const result = await decideMcpApproval({ issueKey, approvalId, accountId, decision });
+  return { status: result.decision, issueKey };
 });
 
 export const handler = resolver.getDefinitions();

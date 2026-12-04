@@ -1,6 +1,6 @@
 # SupportPilot AI — Forge app
 
-The Forge app submitted to Codegeist 2026. It adds a **SupportPilot Copilot** issue panel to Jira Service Management requests and a **SupportPilot Agent** for Rovo. For who it's for, the installation link and the 3-step guide, see the [main README](../README.md).
+The Forge app submitted to Codegeist 2026. It adds a **SupportPilot Copilot** issue panel to Jira Service Management requests, a **SupportPilot Agent** for Rovo, and MCP tools exposed through Atlassian's Rovo MCP server. For who it's for, the installation link and the 3-step guide, see the [main README](../README.md).
 
 ## Where to find it in Jira
 
@@ -22,7 +22,7 @@ The panel opens below the description and the analysis starts at once.
 
    Key terms are validated before the JQL is built: only letters, digits and hyphens are allowed (max 30 chars each, max 6 terms), so customer text cannot inject JQL. The KB query is capped at 200 characters. A source that fails or is too slow is skipped; the next one is used.
 
-3. **Sends the request and sources to Claude Haiku** (`claude-haiku-5-5`) through the Forge LLMs API (`@forge/llm`). All untrusted text (customer request, source titles, source bodies) is wrapped in XML data blocks and delimiter look-alikes (`<customer_request>`, `<sources>`, `<source>`) are escaped, so customer text cannot close a data block and inject instructions. The model is hosted by Atlassian; the request never leaves Atlassian cloud.
+3. **Sends the request and sources to Claude Haiku** (`claude-haiku-5-5`) through the Forge LLMs API (`@forge/llm`). All untrusted text (customer request, source titles, source bodies) is wrapped in XML data blocks and delimiter look-alikes (`<customer_request>`, `<sources>`, `<source>`) are escaped, so customer text cannot close a data block and inject instructions. The Forge LLM call is hosted by Atlassian; separately, when an external MCP client is connected, request-derived results returned by MCP may be processed by that client's AI provider.
 
 4. **Validates the JSON** the model returns: urgency and sentiment must be allowed values, a citation must be one of the sources actually retrieved (with a title-match safety net), relevance is clamped to 0–1, the draft is capped in length.
 
@@ -38,6 +38,15 @@ The Rovo agent uses the same analysis through two actions, `analyse-issue` (GET)
 2. After the user approves that text, the agent calls the action again with the same text, the same visibility and the token. A changed text, a changed visibility (an approved internal note cannot become a customer reply), another request, an expired token (15 min) or a made-up token is refused, and nothing is posted.
 
 What the code guarantees: posting always takes two separate calls, and the second can only post the exact text returned by the first, for the same request, within 15 minutes. Each token posts at most once: before posting, the app claims the token in Forge storage with a write that fails if the key already exists, so of several calls with the same token, even at the same moment, only one posts. The claim has a one-hour TTL, longer than the token; Forge may retain it for up to 48 hours after expiry before deletion. On a definite 4xx failure the claim is released so the user can retry; on a 5xx, timeout or network error the outcome is unknown and the claim is kept, so a retry cannot post a duplicate. A visibility-aware duplicate check (same text and same visibility already on the request) catches two different tokens for the same reply. If the KVS write fails for a reason other than a key conflict, the action returns `approval_status_unknown` and posts nothing. Request keys must look like Jira keys. The agent cannot make up a token or change the text after the first call. If the secret is not set, posting from Rovo is disabled and the panel still works.
+
+The Forge app also exposes `analyse-issue`, `request-reply-approval` and `publish-approved-reply` as tools through `rovo:mcp`:
+
+1. `analyse-issue` reads and analyses the request as the connected Atlassian user.
+2. `request-reply-approval` stores the exact proposed text and audience in Forge KVS for 15 minutes. It never posts a comment.
+3. The JSM agent opens the request's SupportPilot panel, reviews the exact text and audience, then approves or rejects it. Only an agent with `SERVICEDESK_AGENT` and `ADD_COMMENTS` permission can decide.
+4. `publish-approved-reply` accepts only the short-lived approval ID. It requires the same Atlassian account that approved the request, verifies agent/comment permission again, and can claim the approval once in KVS. It posts the immutable text and visibility with `asApp()` so the author remains **SupportPilot AI**. A definite Jira 4xx failure releases the claim; timeout, network, server or storage uncertainty keeps it locked and asks the agent to check the request rather than risk a duplicate.
+
+Atlassian classifies connections from third-party MCP clients as a Preview feature. External MCP exposure is disabled by default. A site or organisation admin must enable the selected tools for each app installation under Atlassian Administration → Apps → Sites → Connected apps. The client connects to `https://mcp.atlassian.com/forge/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7` through Atlassian OAuth 2.1. The user needs an app-consent entry for reliable `asUser()` calls; MCP reads do not fall back to `asApp()`. The final app-authored write is allowed only after the Jira panel approval and a fresh user-permission check. The MCP endpoint and third-party clients are a separate data flow: request-derived results returned to the client may be processed under that provider's own terms.
 
 ## Safety and fallbacks
 
@@ -58,7 +67,8 @@ In every case nothing is posted without the agent's approval.
 - Past requests use public comments whose author and reporter account IDs are present and differ, or comments with SupportPilot's approval marker. Comments from other customers, bots or app accounts may be included; internal notes and other comments with missing or matching IDs are excluded.
 - If the site has no knowledge base articles or similar resolved requests, the bundled sample articles in `src/ai.ts` are used and labelled as samples.
 - Reads use `asUser()` (agent's own permissions); writes use `asApp()` (SupportPilot AI authorship). The `asUser()` fallback to `asApp()` is only for the Rovo path where there is no user context; HTTP 401/403 from `asUser()` propagates as an error.
-- Nothing is sent outside Atlassian cloud. The only data stored is a record in Forge storage that a Rovo confirmation token was used (its signature as the key, the request key and a time as the value); no request content or personal data. It has a one-hour TTL; Forge may retain it for up to 48 hours after expiry before deletion.
+- The in-app Forge LLM call is hosted by Atlassian. If a third-party MCP client is connected, request-derived analysis and proposed replies are returned to that client and may be processed under the provider's separate terms.
+- MCP approvals temporarily store the proposed reply, request key, visibility, requester/approver account IDs and decision/publication status in Forge KVS for 15 minutes; Forge may retain expired records for up to 48 hours before deletion. Rovo's used-token record contains the token signature, request key and time for one hour, with the same Forge deletion retention window.
 - Forge LLMs usage is billed to the developer, not to the site that installs the app.
 
 ## Scopes
@@ -74,7 +84,7 @@ In every case nothing is posted without the agent's approval.
 | `write:issue:jira` | Edit priority and labels (triage write-back) — does **not** grant "delete issues" |
 | `read:servicedesk-request` | Read JSM service desk metadata |
 | `read:knowledgebase:jira-service-management` | Search the site's knowledge base articles with `asUser()` |
-| `storage:app` | Atomic claim of a used Rovo confirmation token |
+| `storage:app` | Atomic Rovo token claims and short-lived MCP reply approval state |
 
 `write:jira-work` is **not** used. The granular write scopes above replace it, so the consent screen no longer says "delete issues".
 
@@ -82,13 +92,14 @@ In every case nothing is posted without the agent's approval.
 
 | File | Purpose |
 |---|---|
-| `manifest.yml` | `llm` module (Claude), issue panel (UI Kit, `render: native`), resolver, Rovo agent, two actions, scopes |
+| `manifest.yml` | `llm` module (Claude), issue panel (UI Kit, `render: native`), resolver, Rovo agent, MCP server, actions, scopes and Rovo discovery metadata |
 | `src/analysis.ts` | Single analysis entry point: prompt, Forge LLMs call, validation, moderation handling, fallback |
 | `src/sources.ts` | Finds the sources: knowledge base (`asUser()`), similar resolved requests (`asUser()`), sample articles |
 | `src/ai.ts` | Deterministic fallback rules and the sample knowledge-base articles |
 | `src/frontend/index.tsx` | The panel UI, built with UI Kit (`@forge/react`) |
-| `src/resolver.ts` | Resolver functions called by the panel: `analyse`, `postReply`, `applyTriage`, `undoTriage` |
-| `src/actions.ts` | Rovo action handlers: `analyseIssue`, `postApprovedReply` (two-step) |
+| `src/resolver.ts` | Resolver functions called by the panel: analysis, posting, triage and MCP approval review |
+| `src/actions.ts` | Rovo and MCP action handlers: analysis, signed Rovo posting, and the panel-approved MCP publication flow |
+| `src/mcp-approval.ts` | Short-lived MCP approval record, one-time decision and publish claim |
 | `src/confirm.ts` | Signed confirmation token for Rovo posting: issue and verify |
 | `src/jira.ts` | Jira REST calls: read the request (`asUser()`), post the approved comment (`asApp()`), apply and undo triage (`asApp()`) |
 | `src/util.ts` | Shared helpers: `withTimeout`, `customerFirstName`, `escapeDelimiters` |

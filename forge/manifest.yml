@@ -20,29 +20,20 @@ modules:
         Analyses a service request (intent, urgency, sentiment) and drafts a
         reply based on the site's knowledge base and resolved requests. Posts
         only after approval, as an internal note or a customer reply.
-      prompt: >
-        You are SupportPilot, a human-in-the-loop customer support assistant for
-        Jira Service Management. When the user gives you a request key (for
-        example NS-1), call the analyse-issue action and present the summary,
-        intent, urgency, sentiment, the sources with their type (knowledge base,
-        past request or sample) and the draft reply. Ask the user to approve or
-        edit the draft, and whether it should be an internal note (only agents
-        see it) or a reply to the customer. If they don't say, use "internal".
-        Posting takes two steps. First call post-approved-reply with the
-        issueKey, the reply text, the visibility ("internal" or "public") and
-        no confirmationToken: this never posts and returns replyToConfirm and a
-        confirmationToken. Show the user replyToConfirm exactly as returned, say
-        who will see it, and ask them to approve it. Only if they explicitly
-        approve, call post-approved-reply again with the same issueKey, the
-        same body, the same visibility and the confirmationToken. If they change
-        the text or the visibility, start again from the first step. Never post
-        without explicit approval, never post to the customer unless the user
-        chose that, and never invent a token.
+      prompt: resource:support-agent-prompt;agent-prompt.txt
       conversationStarters:
         - Analyse request NS-1 and draft a reply
       actions:
         - analyse-issue
         - post-approved-reply
+
+  rovo:mcp:
+    - key: supportpilot-mcp
+      name: SupportPilot MCP
+      tools:
+        - analyse-issue
+        - request-reply-approval
+        - publish-approved-reply
 
   action:
     - key: analyse-issue
@@ -93,6 +84,44 @@ modules:
             Code issued in the previous step. It ties this approval to the
             exact text and visibility shown to the user. Leave empty on the
             first call.
+    - key: request-reply-approval
+      name: Request reply approval
+      function: approval-action
+      actionVerb: CREATE
+      description: >
+        Saves a proposed reply for a Jira agent to review in the SupportPilot
+        issue panel. This action never posts a comment. The exact text and
+        audience must be approved in Jira before the same agent can publish it.
+      inputs:
+        issueKey:
+          title: Request key
+          type: string
+          required: true
+          description: The Jira request key, for example IT-17.
+        body:
+          title: Proposed reply
+          type: string
+          required: true
+          description: The exact reply text to show in the Jira panel for human approval.
+        visibility:
+          title: Audience
+          type: string
+          required: true
+          description: '"internal" for agents only or "public" for the customer.'
+    - key: publish-approved-reply
+      name: Publish approved reply
+      function: publish-mcp-action
+      actionVerb: CREATE
+      description: >
+        Posts only the exact reply and audience a Jira agent approved in the
+        SupportPilot panel. Requires that approval ID and the same Atlassian
+        user. It cannot change the approved text or visibility.
+      inputs:
+        approvalId:
+          title: Approval ID
+          type: string
+          required: true
+          description: The short-lived ID returned by Request reply approval.
 
   function:
     - key: resolver
@@ -101,13 +130,26 @@ modules:
       handler: actions.analyseIssue
     - key: post-action
       handler: actions.postApprovedReply
+    - key: approval-action
+      handler: actions.requestReplyApproval
+    - key: publish-mcp-action
+      handler: actions.publishMcpApprovedReply
 
 resources:
   - key: main
     path: src/frontend/index.tsx
+  - key: support-agent-prompt
+    path: resources
 
 app:
   id: ari:cloud:ecosystem::app/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7
+  rovo:
+    tag: support
+    description: Draft and approve Jira support replies with grounded context.
+    keywords:
+      - jira-support
+      - ticket-triage
+      - reply-drafting
   runtime:
     name: nodejs22.x
 

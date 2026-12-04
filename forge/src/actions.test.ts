@@ -7,6 +7,7 @@ const store = new Map<string, unknown>();
 
 const mocks = vi.hoisted(() => ({
   requestJira: vi.fn(),
+  agentPermissions: vi.fn(),
   kvsSet: vi.fn(),
   kvsGet: vi.fn(),
   kvsDelete: vi.fn(),
@@ -31,7 +32,13 @@ vi.mock("@forge/api", () => ({
     String.raw({ raw: strings }, ...values),
 }));
 
-import { postApprovedReply } from "./actions";
+import {
+  analyseIssue,
+  postApprovedReply,
+  publishMcpApprovedReply,
+  requestReplyApproval,
+} from "./actions";
+import { decideMcpApproval } from "./mcp-approval";
 import { issueToken, verifyToken, SECRET_ENV, TOKEN_TTL_MS } from "./confirm";
 
 const SECRET = "test-secret-0123456789abcdef";
@@ -67,10 +74,19 @@ beforeEach(() => {
   store.clear();
   posted.length = 0;
   resetKvs();
+  mocks.agentPermissions.mockReturnValue({
+    permissions: {
+      SERVICEDESK_AGENT: { havePermission: true },
+      ADD_COMMENTS: { havePermission: true },
+    },
+  });
   // A tiny fake Jira: GET lists the comments posted so far (with properties),
   // POST adds one.
   mocks.requestJira.mockImplementation(
     async (_url: string, init?: { method?: string; body?: string }) => {
+      if (String(_url).includes("/mypermissions?")) {
+        return { ok: true, json: async () => mocks.agentPermissions() };
+      }
       if (init?.method === "POST") {
         posted.push(JSON.parse(init.body!).body);
         return { ok: true };
@@ -91,6 +107,103 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env[SECRET_ENV];
+});
+
+describe("Rovo and MCP analysis input validation", () => {
+  it("rejects malformed issue keys before reading Jira", async () => {
+    expect(await analyseIssue({ issueKey: "NS-1\n9999999999999" })).toMatchObject({
+      error: "Please give a valid Jira request key, for example NS-1.",
+    });
+    expect(mocks.requestJira).not.toHaveBeenCalled();
+  });
+});
+
+describe("SupportPilot MCP approval workflow", () => {
+  const context = { principal: { accountId: "agent-1" } };
+
+  it("requesting approval stores the exact reply and never posts", async () => {
+    const result = await requestReplyApproval(
+      { issueKey: "ns-1", body: REPLY, visibility: "internal" },
+      context,
+    );
+
+    expect(result).toMatchObject({ status: "approval_required", posted: false, issueKey: "NS-1" });
+    expect((result as { approvalId: string }).approvalId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(postCalls()).toHaveLength(0);
+  });
+
+  it("refuses approval requests from non-agents", async () => {
+    mocks.agentPermissions.mockReturnValue({
+      permissions: {
+        SERVICEDESK_AGENT: { havePermission: false },
+        ADD_COMMENTS: { havePermission: true },
+      },
+    });
+    const result = await requestReplyApproval(
+      { issueKey: "NS-1", body: REPLY, visibility: "public" },
+      context,
+    );
+    expect(result).toMatchObject({ status: "refused", posted: false });
+    expect(store.size).toBe(0);
+    expect(postCalls()).toHaveLength(0);
+  });
+
+  it("cannot publish until an agent approves in Jira, then posts once as the same agent", async () => {
+    const request = (await requestReplyApproval(
+      { issueKey: "NS-1", body: REPLY, visibility: "public" },
+      context,
+    )) as { approvalId: string };
+
+    const beforeApproval = await publishMcpApprovedReply(
+      { approvalId: request.approvalId },
+      context,
+    );
+    expect(beforeApproval).toMatchObject({ status: "refused", posted: false });
+    expect(postCalls()).toHaveLength(0);
+
+    await decideMcpApproval({
+      issueKey: "NS-1",
+      approvalId: request.approvalId,
+      accountId: "agent-1",
+      decision: "approved",
+    });
+
+    const otherAgent = await publishMcpApprovedReply(
+      { approvalId: request.approvalId },
+      { principal: { accountId: "agent-2" } },
+    );
+    expect(otherAgent).toMatchObject({ status: "refused", posted: false });
+    expect(postCalls()).toHaveLength(0);
+
+    const [published, replay] = await Promise.all([
+      publishMcpApprovedReply({ approvalId: request.approvalId }, context),
+      publishMcpApprovedReply({ approvalId: request.approvalId }, context),
+    ]);
+    expect([published, replay].some((r) => r.status === "posted")).toBe(true);
+    expect(postCalls()).toHaveLength(1);
+    const postInit = postCalls()[0]![1] as { body: string };
+    const postedBody = JSON.parse(postInit.body).body as {
+      content: { content: { text?: string }[] }[];
+    };
+    expect(postedBody.content[0]?.content[0]?.text).toBe(REPLY);
+    expect(postInit.body).toContain('"internal":false');
+  });
+
+  it("rejects empty, oversized, malformed-key and unsupported-visibility requests", async () => {
+    for (const payload of [
+      { issueKey: "NS-1", body: "  ", visibility: "internal" },
+      { issueKey: "NS-1", body: "x".repeat(32_001), visibility: "internal" },
+      { issueKey: "NS/1", body: REPLY, visibility: "internal" },
+      { issueKey: "NS-1", body: REPLY, visibility: "customer" },
+    ]) {
+      expect(await requestReplyApproval(payload, context)).toMatchObject({
+        status: "refused",
+        posted: false,
+      });
+    }
+    expect(postCalls()).toHaveLength(0);
+    expect(store.size).toBe(0);
+  });
 });
 
 describe("postApprovedReply — step 1 (no token)", () => {

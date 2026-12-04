@@ -205,3 +205,36 @@ export const MAX_REPLY_CHARS = 32_000;
 export const SOURCE_TIMEOUT_MS = 4_000;
 ```
 Numeric literals use `_` separators for readability (`32_000`, `1_000_000`).
+
+---
+
+## Git & Pull Request Workflow
+
+### Credentials
+- Windows Credential Manager stores `maurolima-sys` (wrong). Always bypass it with the token from `.env` (`GITHUB_TOKEN`).
+- Push and API calls use the token inline in the URL — never store or log it:
+  ```
+  git -c credential.helper= push "https://maurofranklimalubenham-stack:<TOKEN>@github.com/maurofranklimalubenham-stack/radio-reply-workspace.git" <branch>
+  ```
+
+### Branch → PR → Merge flow
+1. Work on a feature/fix branch (e.g. `docs/review-fixes`, `forge/some-fix`).
+2. Commit all changes; verify with `git log --oneline -6` and `git diff origin/main...HEAD --stat`.
+3. Push with the token URL above.
+4. Confirm the branch reached GitHub: `git ls-remote origin <branch>` — must return the commit SHA.
+5. Open PR via GitHub API (Windows: use `curl` with `-d` JSON body; avoid `sed` — not available on cmd):
+   ```
+   curl -s -X POST https://api.github.com/repos/maurofranklimalubenham-stack/radio-reply-workspace/pulls \
+     -H "Authorization: token <TOKEN>" \
+     -H "Content-Type: application/json" \
+     -d "{\"title\":\"...\",\"head\":\"<branch>\",\"base\":\"main\",\"body\":\"...\"}"
+   ```
+   Filter response with `findstr /i "html_url number message"` to get the PR URL.
+6. **Wait for CodeRabbit review before merging.** CodeRabbit posts automatically; Qodo also reviews.
+7. Merge on GitHub UI (or API). Delete the branch after merge.
+
+### PR body template
+Include: Summary, Commits list (SHA + message), Changes grouped by type (Docs / Fix / Chore / Tests).
+
+### Rule: CodeRabbit must review before merge
+Never merge a PR before CodeRabbit has posted its review. If it posts "Review failed — pull request is closed", the merge happened too fast; open a new PR if re-review is needed.
