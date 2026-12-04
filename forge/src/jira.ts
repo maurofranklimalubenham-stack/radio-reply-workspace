@@ -140,7 +140,7 @@ export const MAX_REPLY_CHARS = 32_000;
 /** Who sees a posted comment. */
 export type Visibility = "internal" | "public";
 export const VISIBILITIES: readonly Visibility[] = ["internal", "public"];
-/** The Jira Service Management comment property that marks a comment internal. */
+/** Legacy Jira Service Management comment property, used to read older comments. */
 export const PUBLIC_COMMENT_PROPERTY = "sd.public.comment";
 
 /**
@@ -174,22 +174,9 @@ export const COMMENT_WRITE_TIMEOUT_MS = 12_000;
 
 const comparable = (s: string) => s.replace(/\s+/g, " ").trim();
 
-/** The "Approved by @agent" line this app adds: a paragraph starting "Approved" with a mention. */
-function isApprovalParagraph(node: AdfNode): boolean {
-  const parts = node.content ?? [];
-  return (
-    node.type === "paragraph" &&
-    (parts[0]?.text ?? "").startsWith("Approved ") &&
-    parts.some((p) => p.type === "mention")
-  );
-}
-
-/** Comment text without the approval line, so a reply matches itself however it was approved. */
-function replyText(body: AdfNode): string {
-  return adfToText({
-    ...body,
-    content: (body.content ?? []).filter((n) => !isApprovalParagraph(n)),
-  });
+/** Comment text without the audit line, so a reply matches after approval. */
+function replyText(body: string): string {
+  return body.replace(/\n\s*\nApproved (?:by|through SupportPilot MCP by )\[[^\]]+\]\s*$/, "");
 }
 
 /**
@@ -208,24 +195,20 @@ export async function hasCommentWithText(
   const requester = await readAs();
   const res = await withTimeout(
     requester.requestJira(
-      route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=100&expand=properties`,
+      route`/rest/servicedeskapi/request/${issueKey}/comment?start=0&limit=100`,
     ),
     COMMENT_READ_TIMEOUT_MS,
     `Jira took too long to list the comments on ${issueKey}. Nothing was posted.`,
   );
   if (!res.ok)
     throw new Error(`Could not read the comments on ${issueKey} (Jira API ${res.status}).`);
-  const data = (await res.json()) as {
-    comments?: { body: AdfNode; properties?: { key: string; value?: { internal?: boolean } }[] }[];
-  };
+  const data = (await res.json()) as { values?: { body?: string; public?: boolean }[] };
   const wanted = comparable(text);
-  return (data.comments ?? []).some((c) => {
-    if (comparable(replyText(c.body)) !== wanted) return false;
+  return (data.values ?? []).some((c) => {
+    if (typeof c.body !== "string" || comparable(replyText(c.body)) !== wanted) return false;
     if (!visibility) return true;
-    const internal =
-      c.properties?.find((p) => p.key === PUBLIC_COMMENT_PROPERTY)?.value?.internal === true;
     // An internal note and a customer reply with the same text are different posts.
-    return internal === (visibility === "internal");
+    return c.public === (visibility === "public");
   });
 }
 
@@ -244,7 +227,11 @@ export interface PostOptions {
 export async function postReply(
   issueKey: string,
   body: string,
-  { approverAccountId, approvalLabel, visibility = "internal" }: PostOptions = {},
+  {
+    approverAccountId,
+    approvalLabel = "Approved by ",
+    visibility = "internal",
+  }: PostOptions = {},
 ): Promise<void> {
   const text = body.trim();
   if (!text) throw new Error("The reply is empty.");
@@ -253,26 +240,42 @@ export async function postReply(
       `The reply is too long (${text.length} characters; the limit is ${MAX_REPLY_CHARS}).`,
     );
   }
+  const expectedPublic = visibility === "public";
+  const approvalLine = approverAccountId ? `\n\n${approvalLabel}[${approverAccountId}]` : "";
   const res = await withTimeout(
-    writeAs().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
+    writeAs().requestJira(route`/rest/servicedeskapi/request/${issueKey}/comment`, {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({
-        body: buildReplyAdf(text, approverAccountId, approvalLabel),
-        // JSM reads this comment property to decide who sees the comment.
-        properties: [
-          { key: PUBLIC_COMMENT_PROPERTY, value: { internal: visibility === "internal" } },
-        ],
+        body: `${text}${approvalLine}`,
+        public: expectedPublic,
       }),
     }),
     COMMENT_WRITE_TIMEOUT_MS,
-    // Jira may still have saved it: say so, so nobody retries blindly.
     () =>
       new OutcomeUnknownError(
         `Jira did not confirm the reply on ${issueKey} in time. It may or may not have been posted: check the request's comments before trying again.`,
       ),
   );
   if (!res.ok) throw new Error(`Could not post the reply (Jira API ${res.status}).`);
+  let posted: { id?: string; public?: boolean };
+  try {
+    posted = (await res.json()) as { id?: string; public?: boolean };
+  } catch {
+    throw new OutcomeUnknownError(
+      `Jira created the comment on ${issueKey}, but did not return a readable result. Its visibility cannot be confirmed; check the request before retrying.`,
+    );
+  }
+  if (!posted.id || typeof posted.public !== "boolean") {
+    throw new OutcomeUnknownError(
+      `Jira returned an incomplete result after posting on ${issueKey}. Its visibility cannot be confirmed; check the request before retrying.`,
+    );
+  }
+  if (posted.public !== expectedPublic) {
+    throw new OutcomeUnknownError(
+      `Jira reported the comment on ${issueKey} as ${posted.public ? "public" : "internal"}, but ${visibility === "internal" ? "an internal note" : "a public reply"} was requested. Do not retry; inspect the request immediately.`,
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
