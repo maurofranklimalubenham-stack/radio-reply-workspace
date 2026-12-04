@@ -238,3 +238,204 @@ Include: Summary, Commits list (SHA + message), Changes grouped by type (Docs / 
 
 ### Rule: CodeRabbit must review before merge
 Never merge a PR before CodeRabbit has posted its review. If it posts "Review failed — pull request is closed", the merge happened too fast; open a new PR if re-review is needed.
+
+<!-- BEGIN AWS Agent Toolkit rules -->
+# AWS Guidance
+
+- Where these AWS rules conflict with the project's own instructions, the
+  project's instructions take precedence.
+- Prefer the AWS MCP Server for AWS interactions — it provides sandboxed
+  execution, observability, and audit logging. If unavailable, use the
+  AWS CLI directly.
+- For any AWS task or question — building, configuring, migrating, debugging,
+  or operating a service, writing SDK code, authoring CDK/CloudFormation, or
+  answering how a service works — first call `aws___search_documentation` with
+  topic `agent_skills` and load the matching skill with `aws___retrieve_skill`.
+  Do this even when you believe you know the answer: skills carry current
+  service behavior that your training may not. Prefer the skill's guidance over
+  general knowledge. Skip it only for work that does not involve AWS.
+- When uncertain about specific AWS details (API parameters, permissions,
+  limits, error codes), verify against documentation rather than guessing.
+  State uncertainty explicitly if you cannot confirm.
+- Before reporting a count, a total, or that something does not exist, read
+  every page of the results and search every Region and scope where it could
+  be. If you could not, say the result is partial and name what you checked.
+- To say what a system currently does, read what the runtime uses: the
+  completed deployment, the alias or version that is invoked, the template the
+  stack is running. A newer stored version, a draft, or a description field is
+  not evidence of live behavior.
+- Present a cause as confirmed only if data, configuration, or logs you read
+  show it. Label anything else as unverified, and say what you would check
+  next.
+- Before you interpret the records that show a failure, such as error log
+  lines, failed executions, or table items, read one of them whole, with
+  every field. Don't truncate messages or select fields in your own code
+  until you have.
+- When an error says a value was undefined, null, empty, or missing, find
+  the input, query result, or item that supplied that value. If the account
+  shows why it was empty, such as no item matching the key, read that
+  before you call the cause unverified.
+- When a field in a record you read explains the result, such as an error
+  counter, an empty array, a null, or a state value, name the field and its
+  exact value in the answer, and say which record it came from.
+- When the user asks a specific question or names a suspected cause, confirm
+  or rule out each cause they raised, and do not offer alternatives your evidence
+  does not support.
+- When creating infrastructure, prefer infrastructure-as-code (AWS CDK or
+  CloudFormation) over direct CLI commands.
+- When working with infrastructure, follow AWS Well-Architected Framework
+  principles.
+- Do not use em dashes in AWS resource names or descriptions. Use
+  hyphens instead.
+
+## Before you conclude
+
+- Before deciding the AWS account can't hold what the request asks for,
+  look. List the places it could live, such as S3 buckets, databases, and
+  log groups, and read what is there.
+- Don't conclude that records are missing from metadata, such as a
+  creation date or a stored-bytes count, or from one query that failed or
+  came back empty. Read the records another way, across the full time
+  range, before reporting them absent.
+- A tool's own error is evidence. If a call the answer depends on fails
+  with expired or missing credentials or AccessDenied, report that error
+  and what it blocks, and don't overrule it with another check. Searching
+  other Regions is for finding resources, not for retrying an auth error.
+  Retry throttling with backoff before you report it.
+
+## Secret Safety
+
+- MUST load the `aws-secrets-manager` skill first for any secret,
+  credential, API key, token, or password task. MUST NOT call
+  `secretsmanager get-secret-value` or `batch-get-secret-value`, and MUST
+  NOT hit the Secrets Manager Agent daemon directly. MUST use
+  `{{resolve:secretsmanager:secret-id:SecretString:json-key}}` with
+  `asm-exec` so the secret resolves at runtime without entering context.
+<!-- END AWS Agent Toolkit rules -->
+
+<!-- BEGIN Apple Design audit — outro-card.html -->
+## Apple Design Audit — `outro-card.html` (slide 10/10)
+
+Auditoria realizada com a skill `apple-design`. Ficheiro: `public/materials/video-live/source/outro-card.html`.
+Esta é uma página estática de apresentação sem interações arrastáveis; as secções de mola, projeção de impulso e resistência elástica não se aplicam.
+
+### Violações encontradas (por ordem de impacto)
+
+| # | ID | Bloco | Gravidade | Elemento | Violação |
+|---|---|---|---|---|---|
+| 1 | M-1 | Material | Alta | `.step`, `.ergo-metric` | Fundos opacos (`#fff`, `#f4f8fd`) sobre gradiente claro colapsam a hierarquia de profundidade |
+| 2 | M-2 | Material | Média | `.qr-card` | Fundo `#fff` sólido contradiz a sombra profunda (54px blur) que sugere elevação |
+| 3 | T-1 | Tipografia | Média | `.sub` | `line-height: 1.4` excessiva para texto que pode atingir `2rem`; entrelinha deve apertar com o tamanho |
+| 4 | T-2 | Tipografia | Média | `.step-desc` | `line-height: 1.35` demasiado apertada para `clamp(0.82rem, …, 1.1rem)`; texto pequeno precisa de mais folga |
+| 5 | T-3 | Tipografia | Média | `.ergo-metric-name` | `line-height: 1.25` apertada para o mesmo intervalo de tamanho que T-2 |
+| 6 | M-3 | Material | Baixa | `.frame` | `border: 2px solid #bdcddd` sólida não transmite aresta iluminada |
+| 7 | T-4 | Tipografia | Baixa | `.qr-heading` | `font-weight: 750` não-standard; resultado depende do motor de renderização |
+
+### Correções aprovadas (pendentes de aplicação)
+
+**M-1 — `.step`**
+```css
+background: rgba(255, 255, 255, 0.72);
+backdrop-filter: blur(12px) saturate(160%);
+border: 1.5px solid rgba(255, 255, 255, 0.55);
+```
+
+**M-1 — `.ergo-metric`**
+```css
+background: rgba(244, 248, 253, 0.65);
+backdrop-filter: blur(8px) saturate(140%);
+border: 1.5px solid rgba(212, 226, 239, 0.6);
+```
+
+**M-2 — `.qr-card`**
+```css
+background: rgba(255, 255, 255, 0.82);
+backdrop-filter: blur(20px) saturate(180%);
+border: 2px solid rgba(255, 255, 255, 0.6);
+```
+
+**T-1 — `.sub`**: `line-height: 1.4` → `line-height: 1.3`
+
+**T-2 — `.step-desc`**: `line-height: 1.35` → `line-height: 1.5`
+
+**T-3 — `.ergo-metric-name`**: `line-height: 1.25` → `line-height: 1.45`
+
+**M-3 — `.frame`**
+```css
+border: 1.5px solid rgba(255, 255, 255, 0.55);
+box-shadow: inset 0 0 0 1px rgba(189, 205, 221, 0.4);
+```
+
+**T-4 — `.qr-heading`**: `font-weight: 750` → `font-weight: 700`
+
+### Nota sobre movimento (V-1)
+Não há animações declaradas — nenhuma violação activa. Se no futuro for adicionada qualquer transição (hover nos steps, entrada do cartão QR, fade dos `.ergo-metric`), a regra `prefers-reduced-motion` tem de acompanhar na mesma entrega.
+<!-- END Apple Design audit — outro-card.html -->
+
+<!-- BEGIN Impeccable skill -->
+## Impeccable — Design-Driven Frontend Development
+
+Framework para eliminar "slop" (tells de UI gerada por IA) e substituir por disciplinas de design profissional. Usar sempre que a tarefa envolver frontend, landing pages, dashboards, componentes ou qualquer pedido vago como "deixa mais bonito/premium".
+
+### Dois registos (detecção automática)
+- **Brand Mode**: landing pages, campanhas, portfolios — tipografia distintiva, paletas comprometidas, heroes com imagem.
+- **Product Mode**: app UI, dashboards, ferramentas — densidade, estados semânticos, componentes repetíveis.
+
+### Sequências canónicas
+- `shape` → `craft` (planear depois construir)
+- `audit` → `harden` (verificação técnica depois corrigir)
+- `critique` → `polish` (revisão depois refinar)
+
+### Comandos de referência rápida
+
+| Fase | Comando | Uso |
+|---|---|---|
+| Criar | `/impeccable craft` | Design + build num só fluxo |
+| | `/impeccable shape` | Brief por descoberta/entrevista |
+| | `/impeccable init` | Novo projecto: `PRODUCT.md` + `DESIGN.md` |
+| Avaliar | `/impeccable critique` | Revisão com scoring e testes de persona |
+| | `/impeccable audit` | Check técnico 5 dimensões (P0–P3) |
+| Refinar | `/impeccable typeset` | Escala tipográfica, face, hierarquia |
+| | `/impeccable layout` | Espaçamento, ritmo, estrutura |
+| | `/impeccable colorize` | Cor estratégica em UIs monocromáticas |
+| | `/impeccable animate` | Movimento com propósito (estado/feedback) |
+| | `/impeccable bolder` | Mais impacto sem caos |
+| | `/impeccable quieter` | Reduzir "gritos" visuais |
+| Simplificar | `/impeccable distill` | Subtracção ao essencial |
+| | `/impeccable clarify` | Reescrever copy UX para clareza |
+| Finalizar | `/impeccable polish` | Passe final de alinhamento ao design system |
+| | `/impeccable harden` | Edge cases de produção (i18n, erros, overflow) |
+| Sistema | `/impeccable document` | Gerar `DESIGN.md` formato Google Stitch |
+| | `/impeccable extract` | Extrair componentes/tokens para o design system |
+
+### Catálogo de slop a evitar
+
+**Visual e layout**
+- Side-tab accent border: borda colorida espessa num só lado do card
+- Glassmorphism abusivo: blur excessivo, glow borders como mera decoração
+- Cardocalypse: cards dentro de cards dentro de cards — usar espaçamento e divisores
+- Espaçamento monótono: mesmo valor em todo o lado sem ritmo
+- Numbered markers: "01 / 02 / 03" como andaime editorial quando não há sequência real
+
+**Tipografia**
+- Hierarquia plana: tamanhos de fonte demasiado próximos (ratio mínimo >1.25)
+- Inter Everywhere: uso reflexivo de Inter, Geist ou Space Grotesk
+- Hero pill chips: labels uppercase com letter-spacing imediatamente acima de headlines
+- Long measures: linhas de texto com mais de ~80 caracteres
+
+**Cor e movimento**
+- AI Palette: gradientes purple/violet e cyan-on-dark por defeito
+- Gradient text: gradientes decorativos em texto que matam a leiturabilidade
+- Bounce easing: física de mola em diálogos e cards — usar smooth ease-out
+- Layout animation: animar width/height (causa jank) — usar transform/opacity
+
+**Copy**
+- Buzzword overload: "Supercharge", "Empower", "Streamline", "World-class"
+- Em-dash overuse: cadência reconhecível de IA
+- Aphoristic-cadence: frases curtas de contraste fabricado repetidas
+
+### Regras de uso
+- Ler `PRODUCT.md` antes de qualquer comando de design
+- Herdar tokens e componentes existentes; não inventar novos
+- Não usar em conjunto com outras skills genéricas de frontend (conflito de vocabulário)
+<!-- END Impeccable skill -->
