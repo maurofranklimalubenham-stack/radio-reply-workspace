@@ -1,0 +1,3 @@
+The support team shares its service portal link. This handoff is an illustration; SupportPilot does not send it. The customer opens the portal, describes the issue, and submits a request. Jira routes it to the support queue.
+
+Here, a customer reports a home connection that keeps dropping before a presentation. We follow that request into Jira, where the agent opens SupportPilot Copilot from the app icon.

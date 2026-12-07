@@ -1,0 +1,3 @@
+The external MCP workflow is separate from the standard Jira experience and from Rovo. A connected client can request read-only analysis and propose a reply. Before publication, a Jira agent must review the exact wording and audience, then approve it.
+
+Rovo is a separate integration. It first presents the exact reply and audience. Posting needs a second call with the same request, text, audience, and approval token.

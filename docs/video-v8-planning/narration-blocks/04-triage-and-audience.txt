@@ -1,0 +1,3 @@
+SupportPilot can suggest a priority and category. Jira fields change only when the agent selects Apply triage. The panel confirms the change, and Undo restores the previous priority and removes the label.
+
+The agent can edit the draft, then choose its audience. An internal note is visible to agents; an approved reply is public. Nothing is posted until an agent chooses an action. In this example, the agent approves a public reply, and the customer can see it in the portal.

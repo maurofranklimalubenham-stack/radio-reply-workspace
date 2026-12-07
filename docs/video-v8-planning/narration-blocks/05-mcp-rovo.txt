@@ -1,0 +1,3 @@
+External MCP is separate from the Jira panel and from Rovo. In the intended workflow, a connected client can request read-only analysis and receive a reply proposal. A Jira agent reviews the exact text and audience before approving publication. The cards here are illustrative; no MCP call, approval, publication, or API check is shown.
+
+Rovo is a separate integration. The redacted test-site captures illustrate its two-step flow: first, review the exact reply and audience; then, make a second call using the same request, text, and audience, together with the approval token.

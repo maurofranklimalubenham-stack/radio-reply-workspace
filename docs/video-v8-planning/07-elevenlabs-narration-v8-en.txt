@@ -1,0 +1,27 @@
+Every support request starts with a person. An agent must understand the issue, find useful context, and write a response. SupportPilot helps with that first pass inside Jira Service Management, while the agent makes every decision.
+
+A Jira site admin installs SupportPilot once for the support team. Customers use the team's existing service portal; they do not install the app or need a separate SupportPilot account.
+
+The support team shares its own service portal link; SupportPilot does not send it. This handoff is illustrative. The portal footage shows a customer entering the form; the submission itself is not shown. A separate graphic explains the usual route into a Jira queue. Next, we switch to an existing Jira test request about a home connection that keeps dropping before a presentation. The agent opens SupportPilot Copilot from the app icon.
+
+
+
+The panel suggests likely intent, urgency, sentiment, and a concise summary. The app's configured model is Claude Haiku 5.5, accessed through Atlassian Forge. Treat the analysis as guidance, not an automatic decision. If the AI result cannot be used, the panel identifies its rules-based fallback.
+
+Here's why this draft includes a source. In this example, SupportPilot cites a similar resolved request in the same project, with 95 percent relevance. It is a past request, not a knowledge-base article. Internal notes are excluded. An eligible public answer may come from another customer's request, so the agent should check its relevance and personal details before relying on it. Matching site articles may appear too; built-in samples are labelled.
+
+SupportPilot can suggest a priority and category. Jira fields change only when the agent selects Apply triage. The panel confirms the change, and Undo restores the previous priority and removes the label.
+
+The agent can edit the draft, then choose its audience. An internal note is visible to agents; an approved reply is public. Nothing is posted until an agent chooses an action. In this example, the agent approves a public reply, and the customer can see it in the portal.
+
+External MCP is separate from the Jira panel and from Rovo. In the intended workflow, a connected client can request read-only analysis and receive a reply proposal. A Jira agent reviews the exact text and audience before approving publication. The cards here are illustrative; no MCP call, approval, publication, or API check is shown.
+
+Rovo is a separate integration. The redacted test-site captures illustrate its two-step flow: first, review the exact reply and audience; then, make a second call using the same request, text, and audience, together with the approval token.
+
+
+
+A separate test request demonstrates the Security notice. SupportPilot treats instructions inside customer text as data, not commands. If Atlassian content moderation blocks a request, the app marks it for manual review.
+
+Inside Jira, analysis uses Claude Haiku through Atlassian Forge. With an external MCP client, request-derived analysis and proposed replies return to that client and may be processed by its AI provider under its own terms. Forge temporarily stores the exact MCP reply and approval metadata for 15 minutes; expired records may remain for up to 48 hours before deletion.
+
+SupportPilot brings a customer request and useful context into the agent's workflow. The agent stays in control. Scan the QR code for the Devpost project, installation link, and testing instructions. The QR code opens the project page, not a customer support portal.

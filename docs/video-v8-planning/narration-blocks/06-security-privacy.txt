@@ -1,0 +1,3 @@
+A separate test request demonstrates the Security notice. SupportPilot treats instructions inside customer text as data, not commands. If Atlassian content moderation blocks a request, the app marks it for manual review.
+
+Inside Jira, analysis uses Claude Haiku through Atlassian Forge. With an external MCP client, request-derived analysis and proposed replies return to that client and may be processed by its AI provider under its own terms. Forge temporarily stores the exact MCP reply and approval metadata for 15 minutes; expired records may remain for up to 48 hours before deletion.

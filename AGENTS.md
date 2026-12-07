@@ -105,3 +105,7 @@ Constraints for each level:
 - MUST flag best practices and explain trade-offs
 - MUST still execute the user's choice if they disagree with a suggestion
 <!-- END AWS Agent Toolkit rules -->
+
+## Video production
+
+For any task involving video planning, recording, narration, editing, captions, export, or publication, read [`docs/VIDEO_PRODUCTION_RULES.md`](docs/VIDEO_PRODUCTION_RULES.md) first, then the current stage-specific plan and checklists it references. Treat project plans as specifications, not as permission to edit media, perform Jira actions, or publish externally. Keep the active capture holds and evidence gaps intact until they are explicitly reviewed and cleared.

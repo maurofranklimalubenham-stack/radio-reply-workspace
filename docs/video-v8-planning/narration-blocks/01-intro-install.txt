@@ -1,0 +1,3 @@
+Every support request starts with a person. An agent must understand the issue, find useful context, and write a response. SupportPilot helps with that first pass inside Jira Service Management, while the agent makes every decision.
+
+A Jira site admin installs SupportPilot once for the support team. Customers use the team's existing service portal; they do not install the app or need a separate SupportPilot account.

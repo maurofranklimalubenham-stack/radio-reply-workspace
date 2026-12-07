@@ -1,0 +1,3 @@
+The panel suggests likely intent, urgency, sentiment, and a concise summary. The app's configured model is Claude Haiku 5.5, accessed through Atlassian Forge. Treat the analysis as guidance, not an automatic decision. If the AI result cannot be used, the panel identifies its rules-based fallback.
+
+Here's why this draft includes a source. In this example, SupportPilot cites a similar resolved request in the same project, with 95 percent relevance. It is a past request, not a knowledge-base article. Internal notes are excluded. An eligible public answer may come from another customer's request, so the agent should check its relevance and personal details before relying on it. Matching site articles may appear too; built-in samples are labelled.

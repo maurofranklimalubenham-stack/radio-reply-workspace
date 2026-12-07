@@ -1,0 +1,1 @@
+SupportPilot brings a customer request and useful context into the agent's workflow. The agent stays in control. Scan the QR code for the Devpost project, installation link, and testing instructions. The QR code opens the project page, not a customer support portal.
