@@ -1,0 +1,161 @@
+{
+  "block": "04b-internal-note",
+  "audio": "ElevenLabs_2026-12-07T17_31_04_Frank_ivc_s50_sim81_v4.mp3",
+  "duration_seconds": 13.400813,
+  "model": "pause-anchored timing (ffmpeg silencedetect -35 dB / 0.18 s); words = approved text, not ASR",
+  "language": "en",
+  "exact_word_match_rate": 1.0,
+  "transcript": "Internal notes stay internal. Here, an agent posts a note from the SupportPilot panel. In Jira, agents see it, marked internal. In the customer portal, the same request shows nothing.",
+  "words": [
+    {
+      "text": "Internal",
+      "start": 0.0,
+      "end": 0.611
+    },
+    {
+      "text": "notes",
+      "start": 0.631,
+      "end": 1.053
+    },
+    {
+      "text": "stay",
+      "start": 1.073,
+      "end": 1.431
+    },
+    {
+      "text": "internal",
+      "start": 1.451,
+      "end": 2.062
+    },
+    {
+      "text": "Here",
+      "start": 2.773,
+      "end": 3.109
+    },
+    {
+      "text": "an",
+      "start": 3.391,
+      "end": 3.552
+    },
+    {
+      "text": "agent",
+      "start": 3.572,
+      "end": 3.868
+    },
+    {
+      "text": "posts",
+      "start": 3.888,
+      "end": 4.184
+    },
+    {
+      "text": "a",
+      "start": 4.204,
+      "end": 4.32
+    },
+    {
+      "text": "note",
+      "start": 4.34,
+      "end": 4.591
+    },
+    {
+      "text": "from",
+      "start": 4.611,
+      "end": 4.862
+    },
+    {
+      "text": "the",
+      "start": 4.882,
+      "end": 5.088
+    },
+    {
+      "text": "SupportPilot",
+      "start": 5.108,
+      "end": 5.721
+    },
+    {
+      "text": "panel",
+      "start": 5.741,
+      "end": 6.037
+    },
+    {
+      "text": "In",
+      "start": 6.576,
+      "end": 6.796
+    },
+    {
+      "text": "Jira",
+      "start": 6.816,
+      "end": 7.157
+    },
+    {
+      "text": "agents",
+      "start": 7.47,
+      "end": 7.845
+    },
+    {
+      "text": "see",
+      "start": 7.865,
+      "end": 8.092
+    },
+    {
+      "text": "it",
+      "start": 8.112,
+      "end": 8.289
+    },
+    {
+      "text": "marked",
+      "start": 8.574,
+      "end": 9.003
+    },
+    {
+      "text": "internal",
+      "start": 9.023,
+      "end": 9.564
+    },
+    {
+      "text": "In",
+      "start": 10.09,
+      "end": 10.226
+    },
+    {
+      "text": "the",
+      "start": 10.246,
+      "end": 10.421
+    },
+    {
+      "text": "customer",
+      "start": 10.441,
+      "end": 10.812
+    },
+    {
+      "text": "portal",
+      "start": 10.832,
+      "end": 11.124
+    },
+    {
+      "text": "the",
+      "start": 11.366,
+      "end": 11.591
+    },
+    {
+      "text": "same",
+      "start": 11.611,
+      "end": 11.884
+    },
+    {
+      "text": "request",
+      "start": 11.904,
+      "end": 12.325
+    },
+    {
+      "text": "shows",
+      "start": 12.345,
+      "end": 12.668
+    },
+    {
+      "text": "nothing",
+      "start": 12.688,
+      "end": 13.108
+    }
+  ]
+}

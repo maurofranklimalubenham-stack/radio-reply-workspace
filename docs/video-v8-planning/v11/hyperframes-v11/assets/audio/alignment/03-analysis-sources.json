@@ -1,0 +1,732 @@
+{
+  "block": "03-analysis-sources",
+  "audio": "ElevenLabs_2026-12-05T19_02_23_Frank_ivc_s50_sim81_v4.mp3",
+  "duration_seconds": 54.360813,
+  "model": "faster-whisper-small (local cache)",
+  "language": "en",
+  "exact_word_match_rate": 0.9833,
+  "transcript": "The panel suggests likely intent, urgency, sentiment, and a concise summary. The app's configured model is Claude Haiku 5.5, accessed through Atlassian Forge. Treat the analysis as guidance, not an automatic decision. If the AI result cannot be used, the panel identifies its rules-based fallback. Here's why this draft includes a source. In this example, SupportPilot cites a similar resolved request in the same project with 95% relevance. It is a past request, not a knowledge-based article. Internal notes are excluded. An eligible public answer may come from another customer's request, so the agent should check its relevance and personal details before relying on it. Matching site articles may appear too. Built-in samples are labelled.",
+  "words": [
+    {
+      "text": "The",
+      "start": 0.0,
+      "end": 0.18,
+      "match": true
+    },
+    {
+      "text": "panel",
+      "start": 0.18,
+      "end": 0.46,
+      "match": true
+    },
+    {
+      "text": "suggests",
+      "start": 0.46,
+      "end": 0.8,
+      "match": true
+    },
+    {
+      "text": "likely",
+      "start": 0.8,
+      "end": 1.46,
+      "match": true
+    },
+    {
+      "text": "intent",
+      "start": 1.46,
+      "end": 2.04,
+      "match": true
+    },
+    {
+      "text": "urgency",
+      "start": 2.5,
+      "end": 2.96,
+      "match": true
+    },
+    {
+      "text": "sentiment",
+      "start": 3.52,
+      "end": 3.82,
+      "match": true
+    },
+    {
+      "text": "and",
+      "start": 4.24,
+      "end": 4.54,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 4.54,
+      "end": 4.72,
+      "match": true
+    },
+    {
+      "text": "concise",
+      "start": 4.72,
+      "end": 5.18,
+      "match": true
+    },
+    {
+      "text": "summary",
+      "start": 5.18,
+      "end": 5.7,
+      "match": true
+    },
+    {
+      "text": "The",
+      "start": 6.48,
+      "end": 6.5,
+      "match": true
+    },
+    {
+      "text": "app's",
+      "start": 6.5,
+      "end": 6.84,
+      "match": true
+    },
+    {
+      "text": "configured",
+      "start": 6.84,
+      "end": 7.24,
+      "match": true
+    },
+    {
+      "text": "model",
+      "start": 7.24,
+      "end": 7.7,
+      "match": true
+    },
+    {
+      "text": "is",
+      "start": 7.7,
+      "end": 8.02,
+      "match": true
+    },
+    {
+      "text": "Claude",
+      "start": 8.02,
+      "end": 8.44,
+      "match": true
+    },
+    {
+      "text": "Haiku",
+      "start": 8.44,
+      "end": 8.84,
+      "match": true
+    },
+    {
+      "text": "5",
+      "start": 8.84,
+      "end": 9.3,
+      "match": true
+    },
+    {
+      "text": "5",
+      "start": 9.3,
+      "end": 9.96,
+      "match": true
+    },
+    {
+      "text": "accessed",
+      "start": 10.22,
+      "end": 10.72,
+      "match": true
+    },
+    {
+      "text": "through",
+      "start": 10.72,
+      "end": 11.16,
+      "match": true
+    },
+    {
+      "text": "Atlassian",
+      "start": 11.16,
+      "end": 11.78,
+      "match": true
+    },
+    {
+      "text": "Forge",
+      "start": 11.78,
+      "end": 12.36,
+      "match": true
+    },
+    {
+      "text": "Treat",
+      "start": 12.88,
+      "end": 13.1,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 13.1,
+      "end": 13.28,
+      "match": true
+    },
+    {
+      "text": "analysis",
+      "start": 13.28,
+      "end": 13.68,
+      "match": true
+    },
+    {
+      "text": "as",
+      "start": 13.68,
+      "end": 14.06,
+      "match": true
+    },
+    {
+      "text": "guidance",
+      "start": 14.06,
+      "end": 14.52,
+      "match": true
+    },
+    {
+      "text": "not",
+      "start": 15.0,
+      "end": 15.32,
+      "match": true
+    },
+    {
+      "text": "an",
+      "start": 15.32,
+      "end": 15.58,
+      "match": true
+    },
+    {
+      "text": "automatic",
+      "start": 15.58,
+      "end": 15.96,
+      "match": true
+    },
+    {
+      "text": "decision",
+      "start": 15.96,
+      "end": 16.52,
+      "match": true
+    },
+    {
+      "text": "If",
+      "start": 17.08,
+      "end": 17.24,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 17.24,
+      "end": 17.36,
+      "match": true
+    },
+    {
+      "text": "AI",
+      "start": 17.36,
+      "end": 17.62,
+      "match": true
+    },
+    {
+      "text": "result",
+      "start": 17.62,
+      "end": 18.08,
+      "match": true
+    },
+    {
+      "text": "cannot",
+      "start": 18.08,
+      "end": 18.5,
+      "match": true
+    },
+    {
+      "text": "be",
+      "start": 18.5,
+      "end": 18.76,
+      "match": true
+    },
+    {
+      "text": "used",
+      "start": 18.76,
+      "end": 19.14,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 19.48,
+      "end": 19.58,
+      "match": true
+    },
+    {
+      "text": "panel",
+      "start": 19.58,
+      "end": 19.88,
+      "match": true
+    },
+    {
+      "text": "identifies",
+      "start": 19.88,
+      "end": 20.62,
+      "match": true
+    },
+    {
+      "text": "its",
+      "start": 20.62,
+      "end": 20.96,
+      "match": true
+    },
+    {
+      "text": "rules",
+      "start": 20.96,
+      "end": 21.36,
+      "match": true
+    },
+    {
+      "text": "based",
+      "start": 21.36,
+      "end": 21.72,
+      "match": true
+    },
+    {
+      "text": "fallback",
+      "start": 21.72,
+      "end": 22.34,
+      "match": true
+    },
+    {
+      "text": "Here's",
+      "start": 23.12,
+      "end": 23.46,
+      "match": true
+    },
+    {
+      "text": "why",
+      "start": 23.46,
+      "end": 23.68,
+      "match": true
+    },
+    {
+      "text": "this",
+      "start": 23.68,
+      "end": 24.04,
+      "match": true
+    },
+    {
+      "text": "draft",
+      "start": 24.04,
+      "end": 24.4,
+      "match": true
+    },
+    {
+      "text": "includes",
+      "start": 24.4,
+      "end": 24.88,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 24.88,
+      "end": 25.16,
+      "match": true
+    },
+    {
+      "text": "source",
+      "start": 25.16,
+      "end": 25.54,
+      "match": true
+    },
+    {
+      "text": "In",
+      "start": 25.54,
+      "end": 26.36,
+      "match": true
+    },
+    {
+      "text": "this",
+      "start": 26.36,
+      "end": 26.54,
+      "match": true
+    },
+    {
+      "text": "example",
+      "start": 26.54,
+      "end": 27.04,
+      "match": true
+    },
+    {
+      "text": "SupportPilot",
+      "start": 27.38,
+      "end": 28.2,
+      "match": true
+    },
+    {
+      "text": "cites",
+      "start": 28.2,
+      "end": 28.64,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 28.64,
+      "end": 28.86,
+      "match": true
+    },
+    {
+      "text": "similar",
+      "start": 28.86,
+      "end": 29.2,
+      "match": true
+    },
+    {
+      "text": "resolved",
+      "start": 29.2,
+      "end": 29.68,
+      "match": true
+    },
+    {
+      "text": "request",
+      "start": 29.68,
+      "end": 30.14,
+      "match": true
+    },
+    {
+      "text": "in",
+      "start": 30.14,
+      "end": 30.52,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 30.52,
+      "end": 30.66,
+      "match": true
+    },
+    {
+      "text": "same",
+      "start": 30.66,
+      "end": 30.96,
+      "match": true
+    },
+    {
+      "text": "project",
+      "start": 30.96,
+      "end": 31.46,
+      "match": true
+    },
+    {
+      "text": "with",
+      "start": 31.46,
+      "end": 31.9,
+      "match": true
+    },
+    {
+      "text": "95",
+      "start": 31.9,
+      "end": 32.54,
+      "match": true
+    },
+    {
+      "text": "percent",
+      "start": 32.54,
+      "end": 33.02,
+      "match": false
+    },
+    {
+      "text": "relevance",
+      "start": 33.02,
+      "end": 33.48,
+      "match": true
+    },
+    {
+      "text": "It",
+      "start": 34.2,
+      "end": 34.3,
+      "match": true
+    },
+    {
+      "text": "is",
+      "start": 34.3,
+      "end": 34.42,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 34.42,
+      "end": 34.52,
+      "match": true
+    },
+    {
+      "text": "past",
+      "start": 34.52,
+      "end": 34.84,
+      "match": true
+    },
+    {
+      "text": "request",
+      "start": 34.84,
+      "end": 35.26,
+      "match": true
+    },
+    {
+      "text": "not",
+      "start": 35.64,
+      "end": 35.92,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 35.92,
+      "end": 36.18,
+      "match": true
+    },
+    {
+      "text": "knowledge",
+      "start": 36.18,
+      "end": 36.48,
+      "match": true
+    },
+    {
+      "text": "base",
+      "start": 36.48,
+      "end": 36.74,
+      "match": false
+    },
+    {
+      "text": "article",
+      "start": 36.74,
+      "end": 37.26,
+      "match": true
+    },
+    {
+      "text": "Internal",
+      "start": 37.8,
+      "end": 38.18,
+      "match": true
+    },
+    {
+      "text": "notes",
+      "start": 38.18,
+      "end": 38.58,
+      "match": true
+    },
+    {
+      "text": "are",
+      "start": 38.58,
+      "end": 38.9,
+      "match": true
+    },
+    {
+      "text": "excluded",
+      "start": 38.9,
+      "end": 39.48,
+      "match": true
+    },
+    {
+      "text": "An",
+      "start": 40.3,
+      "end": 40.42,
+      "match": true
+    },
+    {
+      "text": "eligible",
+      "start": 40.42,
+      "end": 40.78,
+      "match": true
+    },
+    {
+      "text": "public",
+      "start": 40.78,
+      "end": 41.24,
+      "match": true
+    },
+    {
+      "text": "answer",
+      "start": 41.24,
+      "end": 41.74,
+      "match": true
+    },
+    {
+      "text": "may",
+      "start": 41.74,
+      "end": 42.04,
+      "match": true
+    },
+    {
+      "text": "come",
+      "start": 42.04,
+      "end": 42.36,
+      "match": true
+    },
+    {
+      "text": "from",
+      "start": 42.36,
+      "end": 42.56,
+      "match": true
+    },
+    {
+      "text": "another",
+      "start": 42.56,
+      "end": 42.9,
+      "match": true
+    },
+    {
+      "text": "customer's",
+      "start": 42.9,
+      "end": 43.54,
+      "match": true
+    },
+    {
+      "text": "request",
+      "start": 43.54,
+      "end": 43.9,
+      "match": true
+    },
+    {
+      "text": "so",
+      "start": 44.44,
+      "end": 44.74,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 44.74,
+      "end": 44.96,
+      "match": true
+    },
+    {
+      "text": "agent",
+      "start": 44.96,
+      "end": 45.28,
+      "match": true
+    },
+    {
+      "text": "should",
+      "start": 45.28,
+      "end": 45.54,
+      "match": true
+    },
+    {
+      "text": "check",
+      "start": 45.54,
+      "end": 45.84,
+      "match": true
+    },
+    {
+      "text": "its",
+      "start": 45.84,
+      "end": 46.0,
+      "match": true
+    },
+    {
+      "text": "relevance",
+      "start": 46.0,
+      "end": 46.44,
+      "match": true
+    },
+    {
+      "text": "and",
+      "start": 46.44,
+      "end": 46.76,
+      "match": true
+    },
+    {
+      "text": "personal",
+      "start": 46.76,
+      "end": 47.24,
+      "match": true
+    },
+    {
+      "text": "details",
+      "start": 47.24,
+      "end": 47.8,
+      "match": true
+    },
+    {
+      "text": "before",
+      "start": 47.8,
+      "end": 48.3,
+      "match": true
+    },
+    {
+      "text": "relying",
+      "start": 48.3,
+      "end": 48.8,
+      "match": true
+    },
+    {
+      "text": "on",
+      "start": 48.8,
+      "end": 49.04,
+      "match": true
+    },
+    {
+      "text": "it",
+      "start": 49.04,
+      "end": 49.2,
+      "match": true
+    },
+    {
+      "text": "Matching",
+      "start": 49.76,
+      "end": 50.14,
+      "match": true
+    },
+    {
+      "text": "site",
+      "start": 50.14,
+      "end": 50.4,
+      "match": true
+    },
+    {
+      "text": "articles",
+      "start": 50.4,
+      "end": 50.86,
+      "match": true
+    },
+    {
+      "text": "may",
+      "start": 50.86,
+      "end": 51.16,
+      "match": true
+    },
+    {
+      "text": "appear",
+      "start": 51.16,
+      "end": 51.42,
+      "match": true
+    },
+    {
+      "text": "too",
+      "start": 51.42,
+      "end": 51.8,
+      "match": true
+    },
+    {
+      "text": "built",
+      "start": 52.26,
+      "end": 52.56,
+      "match": true
+    },
+    {
+      "text": "in",
+      "start": 52.56,
+      "end": 52.78,
+      "match": true
+    },
+    {
+      "text": "samples",
+      "start": 52.78,
+      "end": 53.22,
+      "match": true
+    },
+    {
+      "text": "are",
+      "start": 53.22,
+      "end": 53.6,
+      "match": true
+    },
+    {
+      "text": "labelled",
+      "start": 53.6,
+      "end": 54.04,
+      "match": true
+    }
+  ],
+  "alignment_method": "local ASR word timestamps aligned to the approved transcript; unmatched words are estimated"
+}
