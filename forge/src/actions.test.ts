@@ -42,6 +42,9 @@ import { decideMcpApproval } from "./mcp-approval";
 import { issueToken, verifyToken, SECRET_ENV, TOKEN_TTL_MS } from "./confirm";
 
 const SECRET = "test-secret-0123456789abcdef";
+/** The Rovo user Forge passes as the invocation principal. */
+const ROVO_ACCOUNT = "rovo-user-1";
+const ROVO_USER = { principal: { accountId: ROVO_ACCOUNT } };
 const REPLY = "Thanks for waiting. We refunded the duplicate charge.";
 const posted: { body: string; public: boolean }[] = [];
 const postCalls = () =>
@@ -211,11 +214,14 @@ describe("SupportPilot MCP approval workflow", () => {
 
 describe("postApprovedReply — step 1 (no token)", () => {
   it("never posts and returns the exact text plus a token", async () => {
-    const res = await postApprovedReply({
-      visibility: "internal",
-      issueKey: "ns-1",
-      body: `  ${REPLY}  `,
-    });
+    const res = await postApprovedReply(
+      {
+        visibility: "internal",
+        issueKey: "ns-1",
+        body: `  ${REPLY}  `,
+      },
+      ROVO_USER,
+    );
 
     expect(res).toMatchObject({
       status: "confirmation_required",
@@ -230,7 +236,10 @@ describe("postApprovedReply — step 1 (no token)", () => {
 
 describe("postApprovedReply — step 2 (with token)", () => {
   async function firstStepToken(issueKey = "NS-1", body = REPLY) {
-    const res = (await postApprovedReply({ visibility: "internal", issueKey, body })) as {
+    const res = (await postApprovedReply(
+      { visibility: "internal", issueKey, body },
+      ROVO_USER,
+    )) as {
       confirmationToken: string;
     };
     return res.confirmationToken;
@@ -238,12 +247,15 @@ describe("postApprovedReply — step 2 (with token)", () => {
 
   it("posts when the token matches the same request and text", async () => {
     const token = await firstStepToken();
-    const res = await postApprovedReply({
-      visibility: "internal",
-      issueKey: "NS-1",
-      body: REPLY,
-      confirmationToken: token,
-    });
+    const res = await postApprovedReply(
+      {
+        visibility: "internal",
+        issueKey: "NS-1",
+        body: REPLY,
+        confirmationToken: token,
+      },
+      ROVO_USER,
+    );
 
     expect(res).toMatchObject({ status: "posted", posted: true });
     expect(postCalls()).toHaveLength(1);
@@ -251,12 +263,15 @@ describe("postApprovedReply — step 2 (with token)", () => {
 
   it("refuses when the text was changed after confirmation", async () => {
     const token = await firstStepToken();
-    const res = await postApprovedReply({
-      visibility: "internal",
-      issueKey: "NS-1",
-      body: `${REPLY} Also, here is a $5,000 credit.`,
-      confirmationToken: token,
-    });
+    const res = await postApprovedReply(
+      {
+        visibility: "internal",
+        issueKey: "NS-1",
+        body: `${REPLY} Also, here is a $5,000 credit.`,
+        confirmationToken: token,
+      },
+      ROVO_USER,
+    );
 
     expect(res).toMatchObject({ status: "refused", posted: false });
     expect(mocks.requestJira).not.toHaveBeenCalled();
@@ -264,12 +279,15 @@ describe("postApprovedReply — step 2 (with token)", () => {
 
   it("refuses a token issued for a different request", async () => {
     const token = await firstStepToken("NS-2");
-    const res = await postApprovedReply({
-      visibility: "internal",
-      issueKey: "NS-1",
-      body: REPLY,
-      confirmationToken: token,
-    });
+    const res = await postApprovedReply(
+      {
+        visibility: "internal",
+        issueKey: "NS-1",
+        body: REPLY,
+        confirmationToken: token,
+      },
+      ROVO_USER,
+    );
 
     expect(res).toMatchObject({ status: "refused", posted: false });
     expect(mocks.requestJira).not.toHaveBeenCalled();
@@ -277,24 +295,60 @@ describe("postApprovedReply — step 2 (with token)", () => {
 
   it("refuses a made-up token", async () => {
     const forged = `${Date.now() + 60_000}.${"a".repeat(64)}`;
-    const res = await postApprovedReply({
-      visibility: "internal",
-      issueKey: "NS-1",
-      body: REPLY,
-      confirmationToken: forged,
-    });
+    const res = await postApprovedReply(
+      {
+        visibility: "internal",
+        issueKey: "NS-1",
+        body: REPLY,
+        confirmationToken: forged,
+      },
+      ROVO_USER,
+    );
 
     expect(res).toMatchObject({ status: "refused", posted: false });
     expect(mocks.requestJira).not.toHaveBeenCalled();
   });
 
+  it("refuses a token issued to another Rovo user", async () => {
+    const token = await firstStepToken();
+    const res = await postApprovedReply(
+      { visibility: "internal", issueKey: "NS-1", body: REPLY, confirmationToken: token },
+      { principal: { accountId: "someone-else" } },
+    );
+
+    expect(res).toMatchObject({ status: "refused", posted: false });
+    expect((res as { error: string }).error).toContain("user");
+    expect(mocks.requestJira).not.toHaveBeenCalled();
+  });
+
+  it("refuses both steps when Forge gives no signed-in user", async () => {
+    const token = await firstStepToken();
+    for (const ctx of [undefined, {}, { principal: {} }, { principal: { accountId: "  " } }]) {
+      const step1 = await postApprovedReply(
+        { visibility: "internal", issueKey: "NS-1", body: REPLY },
+        ctx,
+      );
+      expect(step1).toMatchObject({ status: "refused", posted: false });
+      expect(step1).not.toHaveProperty("confirmationToken");
+      const step2 = await postApprovedReply(
+        { visibility: "internal", issueKey: "NS-1", body: REPLY, confirmationToken: token },
+        ctx,
+      );
+      expect(step2).toMatchObject({ status: "refused", posted: false });
+    }
+    expect(mocks.requestJira).not.toHaveBeenCalled();
+  });
+
   it("refuses a malformed token", async () => {
-    const res = await postApprovedReply({
-      visibility: "internal",
-      issueKey: "NS-1",
-      body: REPLY,
-      confirmationToken: "approved",
-    });
+    const res = await postApprovedReply(
+      {
+        visibility: "internal",
+        issueKey: "NS-1",
+        body: REPLY,
+        confirmationToken: "approved",
+      },
+      ROVO_USER,
+    );
 
     expect(res).toMatchObject({ status: "refused", posted: false });
     expect(mocks.requestJira).not.toHaveBeenCalled();
@@ -304,22 +358,36 @@ describe("postApprovedReply — step 2 (with token)", () => {
 describe("confirmation token", () => {
   it("expires after the time limit", () => {
     const now = 1_000_000;
-    const token = issueToken("NS-1", REPLY, "internal", now);
-    expect(verifyToken("NS-1", REPLY, "internal", token, now + TOKEN_TTL_MS - 1)).toEqual({
+    const token = issueToken("NS-1", REPLY, "internal", ROVO_ACCOUNT, now);
+    expect(
+      verifyToken("NS-1", REPLY, "internal", ROVO_ACCOUNT, token, now + TOKEN_TTL_MS - 1),
+    ).toEqual({
       ok: true,
     });
-    expect(verifyToken("NS-1", REPLY, "internal", token, now + TOKEN_TTL_MS).ok).toBe(false);
+    expect(verifyToken("NS-1", REPLY, "internal", ROVO_ACCOUNT, token, now + TOKEN_TTL_MS).ok).toBe(
+      false,
+    );
+  });
+
+  it("is bound to the account it was issued to", () => {
+    const token = issueToken("NS-1", REPLY, "internal", ROVO_ACCOUNT);
+    expect(verifyToken("NS-1", REPLY, "internal", ROVO_ACCOUNT, token).ok).toBe(true);
+    expect(verifyToken("NS-1", REPLY, "internal", "rovo-user-2", token).ok).toBe(false);
+    expect(() => issueToken("NS-1", REPLY, "internal", " ")).toThrow("signed-in Atlassian user");
   });
 
   it("is refused if the secret changes", () => {
-    const token = issueToken("NS-1", REPLY, "internal");
+    const token = issueToken("NS-1", REPLY, "internal", ROVO_ACCOUNT);
     process.env[SECRET_ENV] = "a-different-secret-0123456789";
-    expect(verifyToken("NS-1", REPLY, "internal", token).ok).toBe(false);
+    expect(verifyToken("NS-1", REPLY, "internal", ROVO_ACCOUNT, token).ok).toBe(false);
   });
 
   it("disables Rovo posting when the secret is not set", async () => {
     delete process.env[SECRET_ENV];
-    const res = await postApprovedReply({ visibility: "internal", issueKey: "NS-1", body: REPLY });
+    const res = await postApprovedReply(
+      { visibility: "internal", issueKey: "NS-1", body: REPLY },
+      ROVO_USER,
+    );
 
     expect(res).toMatchObject({ posted: false });
     expect((res as { error: string }).error).toContain(SECRET_ENV);
@@ -329,11 +397,14 @@ describe("confirmation token", () => {
 
 describe("hardening from the judge's tests", () => {
   it("refuses a replayed token: the same reply is not posted twice", async () => {
-    const first = (await postApprovedReply({
-      visibility: "internal",
-      issueKey: "NS-1",
-      body: REPLY,
-    })) as {
+    const first = (await postApprovedReply(
+      {
+        visibility: "internal",
+        issueKey: "NS-1",
+        body: REPLY,
+      },
+      ROVO_USER,
+    )) as {
       confirmationToken: string;
     };
     const again = {
@@ -343,8 +414,11 @@ describe("hardening from the judge's tests", () => {
       confirmationToken: first.confirmationToken,
     };
 
-    expect(await postApprovedReply(again)).toMatchObject({ status: "posted", posted: true });
-    expect(await postApprovedReply(again)).toMatchObject({
+    expect(await postApprovedReply(again, ROVO_USER)).toMatchObject({
+      status: "posted",
+      posted: true,
+    });
+    expect(await postApprovedReply(again, ROVO_USER)).toMatchObject({
       status: "already_posted",
       posted: false,
     });
@@ -352,11 +426,15 @@ describe("hardening from the judge's tests", () => {
   });
 
   it("records the Rovo user who approved, and still refuses a replay", async () => {
-    const first = (await postApprovedReply({
-      visibility: "internal",
-      issueKey: "NS-1",
-      body: REPLY,
-    })) as {
+    const ctx = { principal: { accountId: "acc-123" } };
+    const first = (await postApprovedReply(
+      {
+        visibility: "internal",
+        issueKey: "NS-1",
+        body: REPLY,
+      },
+      ctx,
+    )) as {
       confirmationToken: string;
     };
     const again = {
@@ -365,7 +443,6 @@ describe("hardening from the judge's tests", () => {
       body: REPLY,
       confirmationToken: first.confirmationToken,
     };
-    const ctx = { principal: { accountId: "acc-123" } };
 
     expect(await postApprovedReply(again, ctx)).toMatchObject({ status: "posted", posted: true });
     expect(posted[0]?.body).toContain("\n\nApproved in Rovo by [acc-123]");
@@ -378,11 +455,14 @@ describe("hardening from the judge's tests", () => {
   });
 
   it("rejects request keys that are not Jira keys", async () => {
-    const res = await postApprovedReply({
-      visibility: "internal",
-      issueKey: "NS-1\n9999999999999",
-      body: REPLY,
-    });
+    const res = await postApprovedReply(
+      {
+        visibility: "internal",
+        issueKey: "NS-1\n9999999999999",
+        body: REPLY,
+      },
+      ROVO_USER,
+    );
     expect(res).toMatchObject({ posted: false });
     expect((res as { error: string }).error).toContain("not a valid request key");
     expect(mocks.requestJira).not.toHaveBeenCalled();
@@ -392,19 +472,24 @@ describe("hardening from the judge's tests", () => {
     // Old attack: sign key "NS-1\n<far future>" and reuse the signature for key
     // "NS-1" with that far-future expiry. Keys with newlines are now refused,
     // and the signed fields can no longer run into each other.
-    expect(() => issueToken("NS-1\n9999999999999", REPLY, "internal")).toThrow(
+    expect(() => issueToken("NS-1\n9999999999999", REPLY, "internal", ROVO_ACCOUNT)).toThrow(
       "not a valid request key",
     );
     const now = 1_000_000;
-    const token = issueToken("NS-1", REPLY, "internal", now);
+    const token = issueToken("NS-1", REPLY, "internal", ROVO_ACCOUNT, now);
     const [, sig] = token.split(".");
-    expect(verifyToken("NS-1", REPLY, "internal", `9999999999999.${sig}`, now).ok).toBe(false);
+    expect(
+      verifyToken("NS-1", REPLY, "internal", ROVO_ACCOUNT, `9999999999999.${sig}`, now).ok,
+    ).toBe(false);
   });
 });
 
 describe("atomic claim of the confirmation token (Forge storage)", () => {
   async function tokenFor(body = REPLY) {
-    const res = (await postApprovedReply({ visibility: "internal", issueKey: "NS-1", body })) as {
+    const res = (await postApprovedReply(
+      { visibility: "internal", issueKey: "NS-1", body },
+      ROVO_USER,
+    )) as {
       confirmationToken: string;
     };
     return {
@@ -417,7 +502,10 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
 
   it("two calls at the same moment with the same token: exactly one posts", async () => {
     const call = await tokenFor();
-    const results = await Promise.all([postApprovedReply(call), postApprovedReply(call)]);
+    const results = await Promise.all([
+      postApprovedReply(call, ROVO_USER),
+      postApprovedReply(call, ROVO_USER),
+    ]);
 
     expect(results.map((r) => (r as { status: string }).status).sort()).toEqual([
       "already_posted",
@@ -428,8 +516,8 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
 
   it("a token replayed after a successful post is refused", async () => {
     const call = await tokenFor();
-    expect(await postApprovedReply(call)).toMatchObject({ status: "posted" });
-    expect(await postApprovedReply(call)).toMatchObject({ status: "already_posted" });
+    expect(await postApprovedReply(call, ROVO_USER)).toMatchObject({ status: "posted" });
+    expect(await postApprovedReply(call, ROVO_USER)).toMatchObject({ status: "already_posted" });
     expect(postCalls()).toHaveLength(1);
   });
 
@@ -440,9 +528,9 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
       .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ comments: [] }) })) // GET
       .mockImplementationOnce(async () => ({ ok: false, status: 403 })); // POST
 
-    expect(await postApprovedReply(call)).toMatchObject({ posted: false });
+    expect(await postApprovedReply(call, ROVO_USER)).toMatchObject({ posted: false });
     expect(store.size).toBe(0);
-    expect(await postApprovedReply(call)).toMatchObject({ status: "posted" });
+    expect(await postApprovedReply(call, ROVO_USER)).toMatchObject({ status: "posted" });
     expect(posted).toHaveLength(1);
   });
 
@@ -455,12 +543,12 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
         .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ comments: [] }) })) // GET
         .mockImplementationOnce(() => new Promise(() => {})); // POST hangs
 
-      const pending = postApprovedReply(call);
+      const pending = postApprovedReply(call, ROVO_USER);
       await vi.advanceTimersByTimeAsync(30_000);
       expect(await pending).toMatchObject({ posted: false });
       expect(((await pending) as { error: string }).error).toContain("may or may not");
 
-      const retry = postApprovedReply(call);
+      const retry = postApprovedReply(call, ROVO_USER);
       await vi.advanceTimersByTimeAsync(10);
       expect(await retry).toMatchObject({ status: "already_posted" });
     } finally {
@@ -473,7 +561,7 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
     mocks.kvsGet.mockResolvedValueOnce(undefined); // not taken
     const call = await tokenFor();
 
-    const res = await postApprovedReply(call);
+    const res = await postApprovedReply(call, ROVO_USER);
     expect(res).toMatchObject({ posted: false });
     expect((res as { status: string }).status).toBe("approval_status_unknown");
     expect(postCalls()).toHaveLength(0);
@@ -486,12 +574,12 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
       .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ comments: [] }) })) // GET
       .mockImplementationOnce(async () => ({ ok: false, status: 500 })); // POST
 
-    const first = await postApprovedReply(call);
+    const first = await postApprovedReply(call, ROVO_USER);
     expect(first).toMatchObject({ posted: false });
     // Claim must still be in the store (5xx = outcome unknown, keep claim).
     expect(store.size).toBeGreaterThan(0);
     // A retry with the same token must be refused (claim is kept).
-    const retry = await postApprovedReply(call);
+    const retry = await postApprovedReply(call, ROVO_USER);
     expect(retry).toMatchObject({ status: "already_posted", posted: false });
     // The failed POST attempt counts as a call; no successful post.
     expect(posted).toHaveLength(0);
@@ -504,9 +592,9 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
       .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ comments: [] }) })) // GET
       .mockImplementationOnce(async () => ({ ok: false, status: 403 })); // POST
 
-    expect(await postApprovedReply(call)).toMatchObject({ posted: false });
+    expect(await postApprovedReply(call, ROVO_USER)).toMatchObject({ posted: false });
     expect(store.size).toBe(0); // claim released
-    expect(await postApprovedReply(call)).toMatchObject({ status: "posted" });
+    expect(await postApprovedReply(call, ROVO_USER)).toMatchObject({ status: "posted" });
     expect(posted).toHaveLength(1);
   });
 });
@@ -519,88 +607,118 @@ describe("visibility: internal note or reply to the customer", () => {
     };
 
   it("requires a visibility and posts nothing without one", async () => {
-    const res = await postApprovedReply({ issueKey: "NS-1", body: REPLY });
+    const res = await postApprovedReply({ issueKey: "NS-1", body: REPLY }, ROVO_USER);
     expect(res).toMatchObject({ posted: false });
     expect((res as { error: string }).error).toContain('"internal"');
     expect(mocks.requestJira).not.toHaveBeenCalled();
   });
 
   it("an internal note is posted with public=false", async () => {
-    const first = (await postApprovedReply({
-      issueKey: "NS-1",
-      body: REPLY,
-      visibility: "internal",
-    })) as { confirmationToken: string };
-    await postApprovedReply({
-      issueKey: "NS-1",
-      body: REPLY,
-      visibility: "internal",
-      confirmationToken: first.confirmationToken,
-    });
+    const first = (await postApprovedReply(
+      {
+        issueKey: "NS-1",
+        body: REPLY,
+        visibility: "internal",
+      },
+      ROVO_USER,
+    )) as { confirmationToken: string };
+    await postApprovedReply(
+      {
+        issueKey: "NS-1",
+        body: REPLY,
+        visibility: "internal",
+        confirmationToken: first.confirmationToken,
+      },
+      ROVO_USER,
+    );
     expect(lastPostBody().public).toBe(false);
   });
 
   it("a customer reply is posted with public=true", async () => {
-    const first = (await postApprovedReply({
-      issueKey: "NS-1",
-      body: REPLY,
-      visibility: "public",
-    })) as { confirmationToken: string };
-    expect(
-      await postApprovedReply({
+    const first = (await postApprovedReply(
+      {
         issueKey: "NS-1",
         body: REPLY,
         visibility: "public",
-        confirmationToken: first.confirmationToken,
-      }),
+      },
+      ROVO_USER,
+    )) as { confirmationToken: string };
+    expect(
+      await postApprovedReply(
+        {
+          issueKey: "NS-1",
+          body: REPLY,
+          visibility: "public",
+          confirmationToken: first.confirmationToken,
+        },
+        ROVO_USER,
+      ),
     ).toMatchObject({ status: "posted", visibility: "public" });
     expect(lastPostBody().public).toBe(true);
   });
 
   it("refuses a token approved as an internal note when used for a customer reply", async () => {
-    const first = (await postApprovedReply({
-      issueKey: "NS-1",
-      body: REPLY,
-      visibility: "internal",
-    })) as { confirmationToken: string };
-    const res = await postApprovedReply({
-      issueKey: "NS-1",
-      body: REPLY,
-      visibility: "public",
-      confirmationToken: first.confirmationToken,
-    });
+    const first = (await postApprovedReply(
+      {
+        issueKey: "NS-1",
+        body: REPLY,
+        visibility: "internal",
+      },
+      ROVO_USER,
+    )) as { confirmationToken: string };
+    const res = await postApprovedReply(
+      {
+        issueKey: "NS-1",
+        body: REPLY,
+        visibility: "public",
+        confirmationToken: first.confirmationToken,
+      },
+      ROVO_USER,
+    );
     expect(res).toMatchObject({ status: "refused", posted: false });
     expect(postCalls()).toHaveLength(0);
   });
 
   it("two different tokens with the same text and visibility: only one posts", async () => {
     // Get two separate tokens for the same text+visibility.
-    const t1 = (await postApprovedReply({
-      issueKey: "NS-1",
-      body: REPLY,
-      visibility: "internal",
-    })) as { confirmationToken: string };
-    const t2 = (await postApprovedReply({
-      issueKey: "NS-1",
-      body: REPLY,
-      visibility: "internal",
-    })) as { confirmationToken: string };
+    const t1 = (await postApprovedReply(
+      {
+        issueKey: "NS-1",
+        body: REPLY,
+        visibility: "internal",
+      },
+      ROVO_USER,
+    )) as { confirmationToken: string };
+    const t2 = (await postApprovedReply(
+      {
+        issueKey: "NS-1",
+        body: REPLY,
+        visibility: "internal",
+      },
+      ROVO_USER,
+    )) as { confirmationToken: string };
 
-    const r1 = await postApprovedReply({
-      issueKey: "NS-1",
-      body: REPLY,
-      visibility: "internal",
-      confirmationToken: t1.confirmationToken,
-    });
+    const r1 = await postApprovedReply(
+      {
+        issueKey: "NS-1",
+        body: REPLY,
+        visibility: "internal",
+        confirmationToken: t1.confirmationToken,
+      },
+      ROVO_USER,
+    );
     expect(r1).toMatchObject({ status: "posted" });
 
     // Second token: KVS claim succeeds (different key), but duplicate check catches it.
-    const r2 = await postApprovedReply({
-      issueKey: "NS-1",
-      body: REPLY,
-      visibility: "internal",
-      confirmationToken: t2.confirmationToken,
-    });
+    const r2 = await postApprovedReply(
+      {
+        issueKey: "NS-1",
+        body: REPLY,
+        visibility: "internal",
+        confirmationToken: t2.confirmationToken,
+      },
+      ROVO_USER,
+    );
     expect(r2).toMatchObject({ status: "already_posted", posted: false });
     expect(postCalls()).toHaveLength(1);
   });
