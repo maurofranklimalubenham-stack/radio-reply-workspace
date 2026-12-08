@@ -267,8 +267,9 @@ export async function publishMcpApprovedReply(
 /**
  * Rovo action "post-approved-reply", in two steps (see confirm.ts).
  * Without a token it never posts: it returns the exact text to show the user
- * and a confirmation token. With a valid token for that same text and the same
- * visibility (internal note or reply to the customer) it posts.
+ * and a confirmation token. With a valid token for that same text, the same
+ * visibility (internal note or reply to the customer) and the same Rovo user
+ * it posts. Without a signed-in user it refuses both steps.
  */
 export async function postApprovedReply(
   payload: {
@@ -278,8 +279,17 @@ export async function postApprovedReply(
     confirmationToken?: string;
   },
   // Forge passes the invocation context second; principal is the Rovo user.
-  context?: { principal?: { accountId?: string } },
+  context?: ActionContext,
 ) {
+  const accountId = principalAccountId(context)?.trim();
+  if (!accountId) {
+    return {
+      status: "refused",
+      posted: false,
+      error:
+        "Posting from Rovo needs a signed-in Atlassian user, so the approval can be tied to them. Nothing was posted.",
+    };
+  }
   const issueKey = payload.issueKey?.trim().toUpperCase();
   const body = payload.body?.trim();
   if (!issueKey || !body) return { error: "A request key and the reply text are both required." };
@@ -301,7 +311,7 @@ export async function postApprovedReply(
         issueKey,
         visibility,
         replyToConfirm: body,
-        confirmationToken: issueToken(issueKey, body, visibility),
+        confirmationToken: issueToken(issueKey, body, visibility, accountId),
         message:
           `Nothing was posted. Show the user this exact text, say it will be posted as ${where}, and ask them to approve it. ` +
           "Only if they approve, call post-approved-reply again with the same body, the same visibility and this confirmationToken. " +
@@ -309,7 +319,7 @@ export async function postApprovedReply(
       };
     }
 
-    const check = verifyToken(issueKey, body, visibility, payload.confirmationToken);
+    const check = verifyToken(issueKey, body, visibility, accountId, payload.confirmationToken);
     if (!check.ok) {
       return {
         status: "refused",
@@ -345,9 +355,9 @@ export async function postApprovedReply(
     if (duplicate) return alreadyPosted;
 
     try {
-      // Record who approved in Rovo, like the panel does; no line if Forge gives no user.
+      // Record who approved in Rovo, like the panel does: the user the token was issued to.
       await postReply(issueKey, body, {
-        approverAccountId: context?.principal?.accountId,
+        approverAccountId: accountId,
         approvalLabel: "Approved in Rovo by ",
         visibility: visibility as Visibility,
       });
