@@ -1,0 +1,564 @@
+{
+  "block": "06-security-privacy",
+  "audio": "ElevenLabs_2026-12-05T19_08_29_Frank_ivc_s50_sim81_v4.mp3",
+  "duration_seconds": 43.964063,
+  "model": "faster-whisper-small (local cache)",
+  "language": "en",
+  "exact_word_match_rate": 1.0,
+  "transcript": "A separate test request demonstrates the security notice. SupportPilot treats instructions inside customer text as data, not commands. If Atlassian content moderation blocks a request, the app marks it for manual review. Inside JIRA, analysis uses Claude Haiku through Atlassian Forge. With an external MCP client, request-derived analysis and proposed replies return to that client and may be processed by its AI provider under its own terms. Forge temporarily stores the exact MCP reply and approval metadata for 15 minutes. Expired records may remain for up to 48 hours before deletion.",
+  "words": [
+    {
+      "text": "A",
+      "start": 0.0,
+      "end": 0.2,
+      "match": true
+    },
+    {
+      "text": "separate",
+      "start": 0.2,
+      "end": 0.5,
+      "match": true
+    },
+    {
+      "text": "test",
+      "start": 0.5,
+      "end": 0.9,
+      "match": true
+    },
+    {
+      "text": "request",
+      "start": 0.9,
+      "end": 1.32,
+      "match": true
+    },
+    {
+      "text": "demonstrates",
+      "start": 1.32,
+      "end": 1.98,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 1.98,
+      "end": 2.44,
+      "match": true
+    },
+    {
+      "text": "Security",
+      "start": 2.44,
+      "end": 2.86,
+      "match": true
+    },
+    {
+      "text": "notice",
+      "start": 2.86,
+      "end": 3.36,
+      "match": true
+    },
+    {
+      "text": "SupportPilot",
+      "start": 4.12,
+      "end": 4.88,
+      "match": true
+    },
+    {
+      "text": "treats",
+      "start": 4.88,
+      "end": 5.24,
+      "match": true
+    },
+    {
+      "text": "instructions",
+      "start": 5.24,
+      "end": 5.92,
+      "match": true
+    },
+    {
+      "text": "inside",
+      "start": 5.92,
+      "end": 6.5,
+      "match": true
+    },
+    {
+      "text": "customer",
+      "start": 6.5,
+      "end": 7.06,
+      "match": true
+    },
+    {
+      "text": "text",
+      "start": 7.06,
+      "end": 7.5,
+      "match": true
+    },
+    {
+      "text": "as",
+      "start": 7.5,
+      "end": 7.86,
+      "match": true
+    },
+    {
+      "text": "data",
+      "start": 7.86,
+      "end": 8.26,
+      "match": true
+    },
+    {
+      "text": "not",
+      "start": 8.62,
+      "end": 8.94,
+      "match": true
+    },
+    {
+      "text": "commands",
+      "start": 8.94,
+      "end": 9.5,
+      "match": true
+    },
+    {
+      "text": "If",
+      "start": 10.2,
+      "end": 10.4,
+      "match": true
+    },
+    {
+      "text": "Atlassian",
+      "start": 10.4,
+      "end": 10.9,
+      "match": true
+    },
+    {
+      "text": "content",
+      "start": 10.9,
+      "end": 11.28,
+      "match": true
+    },
+    {
+      "text": "moderation",
+      "start": 11.28,
+      "end": 11.74,
+      "match": true
+    },
+    {
+      "text": "blocks",
+      "start": 11.74,
+      "end": 12.32,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 12.32,
+      "end": 12.56,
+      "match": true
+    },
+    {
+      "text": "request",
+      "start": 12.56,
+      "end": 12.9,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 13.42,
+      "end": 13.52,
+      "match": true
+    },
+    {
+      "text": "app",
+      "start": 13.52,
+      "end": 13.86,
+      "match": true
+    },
+    {
+      "text": "marks",
+      "start": 13.86,
+      "end": 14.32,
+      "match": true
+    },
+    {
+      "text": "it",
+      "start": 14.32,
+      "end": 14.5,
+      "match": true
+    },
+    {
+      "text": "for",
+      "start": 14.5,
+      "end": 14.68,
+      "match": true
+    },
+    {
+      "text": "manual",
+      "start": 14.68,
+      "end": 15.04,
+      "match": true
+    },
+    {
+      "text": "review",
+      "start": 15.04,
+      "end": 15.48,
+      "match": true
+    },
+    {
+      "text": "Inside",
+      "start": 16.2,
+      "end": 16.58,
+      "match": true
+    },
+    {
+      "text": "Jira",
+      "start": 16.58,
+      "end": 17.14,
+      "match": true
+    },
+    {
+      "text": "analysis",
+      "start": 17.52,
+      "end": 17.96,
+      "match": true
+    },
+    {
+      "text": "uses",
+      "start": 17.96,
+      "end": 18.5,
+      "match": true
+    },
+    {
+      "text": "Claude",
+      "start": 18.5,
+      "end": 19.02,
+      "match": true
+    },
+    {
+      "text": "Haiku",
+      "start": 19.02,
+      "end": 19.42,
+      "match": true
+    },
+    {
+      "text": "through",
+      "start": 19.42,
+      "end": 19.82,
+      "match": true
+    },
+    {
+      "text": "Atlassian",
+      "start": 19.82,
+      "end": 20.5,
+      "match": true
+    },
+    {
+      "text": "Forge",
+      "start": 20.5,
+      "end": 21.08,
+      "match": true
+    },
+    {
+      "text": "With",
+      "start": 21.58,
+      "end": 21.8,
+      "match": true
+    },
+    {
+      "text": "an",
+      "start": 21.8,
+      "end": 21.9,
+      "match": true
+    },
+    {
+      "text": "external",
+      "start": 21.9,
+      "end": 22.34,
+      "match": true
+    },
+    {
+      "text": "MCP",
+      "start": 22.34,
+      "end": 23.1,
+      "match": true
+    },
+    {
+      "text": "client",
+      "start": 23.1,
+      "end": 23.46,
+      "match": true
+    },
+    {
+      "text": "request",
+      "start": 24.0,
+      "end": 24.22,
+      "match": true
+    },
+    {
+      "text": "derived",
+      "start": 24.22,
+      "end": 24.74,
+      "match": true
+    },
+    {
+      "text": "analysis",
+      "start": 24.74,
+      "end": 25.24,
+      "match": true
+    },
+    {
+      "text": "and",
+      "start": 25.24,
+      "end": 25.58,
+      "match": true
+    },
+    {
+      "text": "proposed",
+      "start": 25.58,
+      "end": 25.96,
+      "match": true
+    },
+    {
+      "text": "replies",
+      "start": 25.96,
+      "end": 26.56,
+      "match": true
+    },
+    {
+      "text": "return",
+      "start": 26.56,
+      "end": 27.24,
+      "match": true
+    },
+    {
+      "text": "to",
+      "start": 27.24,
+      "end": 27.5,
+      "match": true
+    },
+    {
+      "text": "that",
+      "start": 27.5,
+      "end": 27.66,
+      "match": true
+    },
+    {
+      "text": "client",
+      "start": 27.66,
+      "end": 28.04,
+      "match": true
+    },
+    {
+      "text": "and",
+      "start": 28.04,
+      "end": 28.46,
+      "match": true
+    },
+    {
+      "text": "may",
+      "start": 28.46,
+      "end": 28.68,
+      "match": true
+    },
+    {
+      "text": "be",
+      "start": 28.68,
+      "end": 28.8,
+      "match": true
+    },
+    {
+      "text": "processed",
+      "start": 28.8,
+      "end": 29.22,
+      "match": true
+    },
+    {
+      "text": "by",
+      "start": 29.22,
+      "end": 29.58,
+      "match": true
+    },
+    {
+      "text": "its",
+      "start": 29.58,
+      "end": 29.9,
+      "match": true
+    },
+    {
+      "text": "AI",
+      "start": 29.9,
+      "end": 30.18,
+      "match": true
+    },
+    {
+      "text": "provider",
+      "start": 30.18,
+      "end": 30.78,
+      "match": true
+    },
+    {
+      "text": "under",
+      "start": 30.78,
+      "end": 31.18,
+      "match": true
+    },
+    {
+      "text": "its",
+      "start": 31.18,
+      "end": 31.4,
+      "match": true
+    },
+    {
+      "text": "own",
+      "start": 31.4,
+      "end": 31.64,
+      "match": true
+    },
+    {
+      "text": "terms",
+      "start": 31.64,
+      "end": 32.12,
+      "match": true
+    },
+    {
+      "text": "Forge",
+      "start": 32.78,
+      "end": 33.32,
+      "match": true
+    },
+    {
+      "text": "temporarily",
+      "start": 33.32,
+      "end": 33.92,
+      "match": true
+    },
+    {
+      "text": "stores",
+      "start": 33.92,
+      "end": 34.56,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 34.56,
+      "end": 34.8,
+      "match": true
+    },
+    {
+      "text": "exact",
+      "start": 34.8,
+      "end": 35.2,
+      "match": true
+    },
+    {
+      "text": "MCP",
+      "start": 35.2,
+      "end": 35.96,
+      "match": true
+    },
+    {
+      "text": "reply",
+      "start": 35.96,
+      "end": 36.34,
+      "match": true
+    },
+    {
+      "text": "and",
+      "start": 36.34,
+      "end": 36.78,
+      "match": true
+    },
+    {
+      "text": "approval",
+      "start": 36.78,
+      "end": 37.2,
+      "match": true
+    },
+    {
+      "text": "metadata",
+      "start": 37.2,
+      "end": 37.72,
+      "match": true
+    },
+    {
+      "text": "for",
+      "start": 37.72,
+      "end": 38.12,
+      "match": true
+    },
+    {
+      "text": "15",
+      "start": 38.12,
+      "end": 38.6,
+      "match": true
+    },
+    {
+      "text": "minutes",
+      "start": 38.6,
+      "end": 39.08,
+      "match": true
+    },
+    {
+      "text": "expired",
+      "start": 39.66,
+      "end": 40.18,
+      "match": true
+    },
+    {
+      "text": "records",
+      "start": 40.18,
+      "end": 40.58,
+      "match": true
+    },
+    {
+      "text": "may",
+      "start": 40.58,
+      "end": 40.86,
+      "match": true
+    },
+    {
+      "text": "remain",
+      "start": 40.86,
+      "end": 41.24,
+      "match": true
+    },
+    {
+      "text": "for",
+      "start": 41.24,
+      "end": 41.44,
+      "match": true
+    },
+    {
+      "text": "up",
+      "start": 41.44,
+      "end": 41.6,
+      "match": true
+    },
+    {
+      "text": "to",
+      "start": 41.6,
+      "end": 41.76,
+      "match": true
+    },
+    {
+      "text": "48",
+      "start": 41.76,
+      "end": 42.32,
+      "match": true
+    },
+    {
+      "text": "hours",
+      "start": 42.32,
+      "end": 42.68,
+      "match": true
+    },
+    {
+      "text": "before",
+      "start": 42.68,
+      "end": 43.1,
+      "match": true
+    },
+    {
+      "text": "deletion",
+      "start": 43.1,
+      "end": 43.74,
+      "match": true
+    }
+  ],
+  "alignment_method": "local ASR word timestamps aligned to the approved transcript; unmatched words are estimated"
+}

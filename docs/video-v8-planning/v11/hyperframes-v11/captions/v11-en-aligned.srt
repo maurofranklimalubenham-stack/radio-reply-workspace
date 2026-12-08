@@ -1,0 +1,207 @@
+1
+00:00:00,475 --> 00:00:03,115
+Every support request starts with a person.
+
+2
+00:00:03,485 --> 00:00:05,638
+Here, a customer asks for help
+
+3
+00:00:05,650 --> 00:00:07,554
+through the team's service portal.
+
+4
+00:00:08,491 --> 00:00:11,271
+In Jira, the agent opens the request,
+
+5
+00:00:11,283 --> 00:00:14,058
+and SupportPilot analyses it in the panel.
+
+6
+00:00:14,932 --> 00:00:16,440
+SupportPilot helps with that
+
+7
+00:00:16,452 --> 00:00:19,232
+first pass inside Jira Service Management,
+
+8
+00:00:19,512 --> 00:00:21,772
+while the agent makes every decision.
+
+9
+00:00:22,372 --> 00:00:26,272
+The panel suggests likely intent, urgency, sentiment,
+
+10
+00:00:26,612 --> 00:00:28,152
+and a concise summary.
+
+11
+00:00:28,852 --> 00:00:32,412
+The app's configured model is Claude Haiku 5.5,
+
+12
+00:00:32,592 --> 00:00:34,812
+accessed through Atlassian Forge.
+
+13
+00:00:35,252 --> 00:00:38,972
+Treat the analysis as guidance, not an automatic decision.
+
+14
+00:00:39,862 --> 00:00:42,270
+Here's why this draft includes a source.
+
+15
+00:00:42,282 --> 00:00:45,930
+In this example, SupportPilot cites a similar
+
+16
+00:00:45,942 --> 00:00:48,190
+resolved request in the same project,
+
+17
+00:00:48,202 --> 00:00:50,302
+with 95 percent relevance.
+
+18
+00:00:50,992 --> 00:00:52,420
+An eligible public answer
+
+19
+00:00:52,432 --> 00:00:54,672
+may come from another customer's request,
+
+20
+00:00:55,132 --> 00:00:57,120
+so the agent should check its relevance
+
+21
+00:00:57,132 --> 00:00:59,972
+and personal details before relying on it.
+
+22
+00:01:00,932 --> 00:01:03,752
+SupportPilot can suggest a priority and category.
+
+23
+00:01:04,332 --> 00:01:05,960
+Jira fields change only
+
+24
+00:01:05,972 --> 00:01:08,472
+when the agent selects Apply triage.
+
+25
+00:01:09,032 --> 00:01:12,460
+The panel confirms the change, and Undo restores
+
+26
+00:01:12,472 --> 00:01:15,052
+the previous priority and removes the label.
+
+27
+00:01:15,692 --> 00:01:18,972
+The agent can edit the draft, then choose its audience.
+
+28
+00:01:19,632 --> 00:01:21,832
+An internal note is visible to agents;
+
+29
+00:01:22,332 --> 00:01:24,132
+an approved reply is public.
+
+30
+00:01:24,792 --> 00:01:27,720
+Nothing is posted until an agent chooses an action.
+
+31
+00:01:27,732 --> 00:01:31,400
+In this example, the agent approves a public reply,
+
+32
+00:01:31,412 --> 00:01:33,892
+and the customer can see it in the portal.
+
+33
+00:01:35,739 --> 00:01:37,881
+Internal notes stay internal.
+
+34
+00:01:38,512 --> 00:01:41,856
+Here, an agent posts a note from the SupportPilot panel.
+
+35
+00:01:42,315 --> 00:01:45,383
+In Jira, agents see it, marked internal.
+
+36
+00:01:45,829 --> 00:01:48,927
+In the customer portal, the same request shows nothing.
+
+37
+00:01:49,740 --> 00:01:53,180
+A separate test request demonstrates the Security notice.
+
+38
+00:01:53,860 --> 00:01:56,228
+SupportPilot treats instructions inside
+
+39
+00:01:56,240 --> 00:01:59,320
+customer text as data, not commands.
+
+40
+00:02:00,490 --> 00:02:02,378
+Rovo is a separate integration.
+
+41
+00:02:02,390 --> 00:02:04,838
+The redacted test-site captures
+
+42
+00:02:04,850 --> 00:02:06,910
+illustrate its two-step flow:
+
+43
+00:02:07,450 --> 00:02:10,470
+first, review the exact reply and audience;
+
+44
+00:02:11,050 --> 00:02:14,758
+then, make a second call using the same request, text,
+
+45
+00:02:14,770 --> 00:02:17,750
+and audience, together with the approval token.
+
+46
+00:02:18,639 --> 00:02:20,807
+SupportPilot brings a customer request
+
+47
+00:02:20,819 --> 00:02:23,959
+and useful context into the agent's workflow.
+
+48
+00:02:24,579 --> 00:02:26,359
+The agent stays in control.
+
+49
+00:02:27,039 --> 00:02:29,539
+Scan the QR code for the Devpost project,
+
+50
+00:02:29,859 --> 00:02:32,299
+installation link, and testing instructions.
+
+51
+00:02:33,039 --> 00:02:35,407
+The QR code opens the project page,
+
+52
+00:02:35,419 --> 00:02:37,699
+not a customer support portal.

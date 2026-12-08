@@ -1,0 +1,408 @@
+{
+  "block": "01-intro-install",
+  "audio": "ElevenLabs_2026-12-05T18_57_45_Frank_ivc_s50_sim81_v4.mp3",
+  "duration_seconds": 28.525688,
+  "model": "faster-whisper-small (local cache)",
+  "language": "en",
+  "exact_word_match_rate": 1.0,
+  "transcript": "Every support request starts with a person. An agent must understand the issue, find useful context and write a response. SupportPilot helps with that first pass inside JIRA service management, while the agent makes every decision. A JIRA site admin installs SupportPilot once for the support team. Customers use the team's existing service portal. They do not install the app or need a separate SupportPilot account.",
+  "words": [
+    {
+      "text": "Every",
+      "start": 0.0,
+      "end": 0.34,
+      "match": true
+    },
+    {
+      "text": "support",
+      "start": 0.34,
+      "end": 0.66,
+      "match": true
+    },
+    {
+      "text": "request",
+      "start": 0.66,
+      "end": 1.16,
+      "match": true
+    },
+    {
+      "text": "starts",
+      "start": 1.16,
+      "end": 1.74,
+      "match": true
+    },
+    {
+      "text": "with",
+      "start": 1.74,
+      "end": 2.02,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 2.02,
+      "end": 2.14,
+      "match": true
+    },
+    {
+      "text": "person",
+      "start": 2.14,
+      "end": 2.56,
+      "match": true
+    },
+    {
+      "text": "An",
+      "start": 3.26,
+      "end": 3.34,
+      "match": true
+    },
+    {
+      "text": "agent",
+      "start": 3.34,
+      "end": 3.68,
+      "match": true
+    },
+    {
+      "text": "must",
+      "start": 3.68,
+      "end": 3.94,
+      "match": true
+    },
+    {
+      "text": "understand",
+      "start": 3.94,
+      "end": 4.62,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 4.62,
+      "end": 4.9,
+      "match": true
+    },
+    {
+      "text": "issue",
+      "start": 4.9,
+      "end": 5.22,
+      "match": true
+    },
+    {
+      "text": "find",
+      "start": 5.7,
+      "end": 5.86,
+      "match": true
+    },
+    {
+      "text": "useful",
+      "start": 5.86,
+      "end": 6.3,
+      "match": true
+    },
+    {
+      "text": "context",
+      "start": 6.3,
+      "end": 6.78,
+      "match": true
+    },
+    {
+      "text": "and",
+      "start": 6.78,
+      "end": 7.56,
+      "match": true
+    },
+    {
+      "text": "write",
+      "start": 7.56,
+      "end": 7.92,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 7.92,
+      "end": 8.08,
+      "match": true
+    },
+    {
+      "text": "response",
+      "start": 8.08,
+      "end": 8.46,
+      "match": true
+    },
+    {
+      "text": "SupportPilot",
+      "start": 9.3,
+      "end": 9.96,
+      "match": true
+    },
+    {
+      "text": "helps",
+      "start": 9.96,
+      "end": 10.38,
+      "match": true
+    },
+    {
+      "text": "with",
+      "start": 10.38,
+      "end": 10.66,
+      "match": true
+    },
+    {
+      "text": "that",
+      "start": 10.66,
+      "end": 10.82,
+      "match": true
+    },
+    {
+      "text": "first",
+      "start": 10.82,
+      "end": 11.18,
+      "match": true
+    },
+    {
+      "text": "pass",
+      "start": 11.18,
+      "end": 11.54,
+      "match": true
+    },
+    {
+      "text": "inside",
+      "start": 11.54,
+      "end": 12.1,
+      "match": true
+    },
+    {
+      "text": "Jira",
+      "start": 12.1,
+      "end": 12.6,
+      "match": true
+    },
+    {
+      "text": "Service",
+      "start": 12.6,
+      "end": 12.96,
+      "match": true
+    },
+    {
+      "text": "Management",
+      "start": 12.96,
+      "end": 13.52,
+      "match": true
+    },
+    {
+      "text": "while",
+      "start": 13.88,
+      "end": 14.14,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 14.14,
+      "end": 14.32,
+      "match": true
+    },
+    {
+      "text": "agent",
+      "start": 14.32,
+      "end": 14.74,
+      "match": true
+    },
+    {
+      "text": "makes",
+      "start": 14.74,
+      "end": 15.16,
+      "match": true
+    },
+    {
+      "text": "every",
+      "start": 15.16,
+      "end": 15.64,
+      "match": true
+    },
+    {
+      "text": "decision",
+      "start": 15.64,
+      "end": 16.06,
+      "match": true
+    },
+    {
+      "text": "A",
+      "start": 16.82,
+      "end": 16.94,
+      "match": true
+    },
+    {
+      "text": "Jira",
+      "start": 16.94,
+      "end": 17.22,
+      "match": true
+    },
+    {
+      "text": "site",
+      "start": 17.22,
+      "end": 17.56,
+      "match": true
+    },
+    {
+      "text": "admin",
+      "start": 17.56,
+      "end": 17.96,
+      "match": true
+    },
+    {
+      "text": "installs",
+      "start": 17.96,
+      "end": 18.7,
+      "match": true
+    },
+    {
+      "text": "SupportPilot",
+      "start": 18.7,
+      "end": 19.34,
+      "match": true
+    },
+    {
+      "text": "once",
+      "start": 19.34,
+      "end": 19.78,
+      "match": true
+    },
+    {
+      "text": "for",
+      "start": 19.78,
+      "end": 20.1,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 20.1,
+      "end": 20.22,
+      "match": true
+    },
+    {
+      "text": "support",
+      "start": 20.22,
+      "end": 20.54,
+      "match": true
+    },
+    {
+      "text": "team",
+      "start": 20.54,
+      "end": 20.88,
+      "match": true
+    },
+    {
+      "text": "Customers",
+      "start": 21.46,
+      "end": 21.98,
+      "match": true
+    },
+    {
+      "text": "use",
+      "start": 21.98,
+      "end": 22.16,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 22.16,
+      "end": 22.34,
+      "match": true
+    },
+    {
+      "text": "team's",
+      "start": 22.34,
+      "end": 22.68,
+      "match": true
+    },
+    {
+      "text": "existing",
+      "start": 22.68,
+      "end": 23.16,
+      "match": true
+    },
+    {
+      "text": "service",
+      "start": 23.16,
+      "end": 23.6,
+      "match": true
+    },
+    {
+      "text": "portal",
+      "start": 23.6,
+      "end": 23.98,
+      "match": true
+    },
+    {
+      "text": "they",
+      "start": 24.48,
+      "end": 24.58,
+      "match": true
+    },
+    {
+      "text": "do",
+      "start": 24.58,
+      "end": 24.7,
+      "match": true
+    },
+    {
+      "text": "not",
+      "start": 24.7,
+      "end": 24.92,
+      "match": true
+    },
+    {
+      "text": "install",
+      "start": 24.92,
+      "end": 25.34,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 25.34,
+      "end": 25.52,
+      "match": true
+    },
+    {
+      "text": "app",
+      "start": 25.52,
+      "end": 25.76,
+      "match": true
+    },
+    {
+      "text": "or",
+      "start": 25.76,
+      "end": 26.1,
+      "match": true
+    },
+    {
+      "text": "need",
+      "start": 26.1,
+      "end": 26.4,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 26.4,
+      "end": 26.54,
+      "match": true
+    },
+    {
+      "text": "separate",
+      "start": 26.54,
+      "end": 26.9,
+      "match": true
+    },
+    {
+      "text": "SupportPilot",
+      "start": 26.9,
+      "end": 27.68,
+      "match": true
+    },
+    {
+      "text": "account",
+      "start": 27.68,
+      "end": 28.08,
+      "match": true
+    }
+  ],
+  "alignment_method": "local ASR word timestamps aligned to the approved transcript; unmatched words are estimated"
+}

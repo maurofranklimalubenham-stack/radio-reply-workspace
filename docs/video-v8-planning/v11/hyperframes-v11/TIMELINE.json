@@ -1,0 +1,202 @@
+{
+  "resolution": [
+    1920,
+    1080
+  ],
+  "fps": 30,
+  "duration_seconds": 170.995,
+  "voice_end_seconds": 157.995,
+  "qr_on_screen_from": 146.684,
+  "qr_silent_hold_seconds": 13.0,
+  "narration": [
+    {
+      "block": "01-intro-install",
+      "first": 0,
+      "last": 0,
+      "media_start": 0.0,
+      "media_end": 2.91,
+      "global_start": 0.5,
+      "global_end": 3.41,
+      "text": "Every support request starts with a person."
+    },
+    {
+      "block": "n1-portal",
+      "first": 0,
+      "last": 0,
+      "media_start": 0.0,
+      "media_end": 4.206,
+      "global_start": 3.51,
+      "global_end": 7.716,
+      "text": "Here, a customer asks for help through the team's service portal."
+    },
+    {
+      "block": "n2-jira",
+      "first": 0,
+      "last": 0,
+      "media_start": 0.0,
+      "media_end": 5.721,
+      "global_start": 8.516,
+      "global_end": 14.237,
+      "text": "In Jira, the agent opens the request, and SupportPilot analyses it in the panel."
+    },
+    {
+      "block": "01-intro-install",
+      "first": 2,
+      "last": 2,
+      "media_start": 8.88,
+      "media_end": 16.44,
+      "global_start": 14.537,
+      "global_end": 22.097,
+      "text": "SupportPilot helps with that first pass inside Jira Service Management, while the agent makes every decision."
+    },
+    {
+      "block": "03-analysis-sources",
+      "first": 0,
+      "last": 2,
+      "media_start": 0.0,
+      "media_end": 16.8,
+      "global_start": 22.397,
+      "global_end": 39.197,
+      "text": "The panel suggests likely intent, urgency, sentiment, and a concise summary. The app's configured model is Claude Haiku 5.5, accessed through Atlassian Forge. Treat the analysis as guidance, not an automatic decision."
+    },
+    {
+      "block": "03-analysis-sources",
+      "first": 4,
+      "last": 5,
+      "media_start": 22.73,
+      "media_end": 33.84,
+      "global_start": 39.497,
+      "global_end": 50.607,
+      "text": "Here's why this draft includes a source. In this example, SupportPilot cites a similar resolved request in the same project, with 95 percent relevance."
+    },
+    {
+      "block": "03-analysis-sources",
+      "first": 8,
+      "last": 8,
+      "media_start": 39.89,
+      "media_end": 49.48,
+      "global_start": 50.607,
+      "global_end": 60.197,
+      "text": "An eligible public answer may come from another customer's request, so the agent should check its relevance and personal details before relying on it."
+    },
+    {
+      "block": "04-triage-and-audience",
+      "first": 0,
+      "last": 2,
+      "media_start": 0.0,
+      "media_end": 14.76,
+      "global_start": 60.597,
+      "global_end": 75.357,
+      "text": "SupportPilot can suggest a priority and category. Jira fields change only when the agent selects Apply triage. The panel confirms the change, and Undo restores the previous priority and removes the label."
+    },
+    {
+      "block": "04-triage-and-audience",
+      "first": 3,
+      "last": 6,
+      "media_start": 14.76,
+      "media_end": 33.567,
+      "global_start": 75.357,
+      "global_end": 94.164,
+      "text": "The agent can edit the draft, then choose its audience. An internal note is visible to agents; an approved reply is public. Nothing is posted until an agent chooses an action. In this example, the agent approves a public reply, and the customer can see it in the portal."
+    },
+    {
+      "block": "04b-internal-note",
+      "first": 0,
+      "last": 3,
+      "media_start": 0.0,
+      "media_end": 13.401,
+      "global_start": 95.764,
+      "global_end": 109.165,
+      "text": "Internal notes stay internal. Here, an agent posts a note from the SupportPilot panel. In Jira, agents see it, marked internal. In the customer portal, the same request shows nothing."
+    },
+    {
+      "block": "06-security-privacy",
+      "first": 0,
+      "last": 1,
+      "media_start": 0.0,
+      "media_end": 9.85,
+      "global_start": 109.765,
+      "global_end": 119.615,
+      "text": "A separate test request demonstrates the Security notice. SupportPilot treats instructions inside customer text as data, not commands."
+    },
+    {
+      "block": "05-mcp-rovo",
+      "first": 4,
+      "last": 5,
+      "media_start": 25.54,
+      "media_end": 43.389,
+      "global_start": 120.215,
+      "global_end": 138.064,
+      "text": "Rovo is a separate integration. The redacted test-site captures illustrate its two-step flow: first, review the exact reply and audience; then, make a second call using the same request, text, and audience, together with the approval token."
+    },
+    {
+      "block": "07-close",
+      "first": 0,
+      "last": 1,
+      "media_start": 0.0,
+      "media_end": 8.02,
+      "global_start": 138.664,
+      "global_end": 146.684,
+      "text": "SupportPilot brings a customer request and useful context into the agent's workflow. The agent stays in control."
+    },
+    {
+      "block": "07-close",
+      "first": 2,
+      "last": 3,
+      "media_start": 8.02,
+      "media_end": 19.331,
+      "global_start": 146.684,
+      "global_end": 157.995,
+      "text": "Scan the QR code for the Devpost project, installation link, and testing instructions. The QR code opens the project page, not a customer support portal."
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s01-portal",
+      "start": 0.0,
+      "end": 8.816
+    },
+    {
+      "id": "s02-jira",
+      "start": 8.416,
+      "end": 39.437
+    },
+    {
+      "id": "s03-why",
+      "start": 39.437,
+      "end": 60.397
+    },
+    {
+      "id": "s04-triage",
+      "start": 60.397,
+      "end": 74.657
+    },
+    {
+      "id": "s05-reply",
+      "start": 74.657,
+      "end": 95.964
+    },
+    {
+      "id": "s06-internal",
+      "start": 95.564,
+      "end": 109.865
+    },
+    {
+      "id": "s07-injection",
+      "start": 109.465,
+      "end": 120.315
+    },
+    {
+      "id": "s08-rovo",
+      "start": 119.915,
+      "end": 138.764
+    },
+    {
+      "id": "s09-close",
+      "start": 138.364,
+      "end": 170.995
+    }
+  ],
+  "alignment": "v9 blocks: local faster-whisper word timestamps; 04b, N1, N2: pause-anchored, words = approved text, not ASR",
+  "human_listening_reviewed": false
+}

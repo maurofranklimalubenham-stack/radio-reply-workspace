@@ -1,0 +1,579 @@
+{
+  "block": "05-mcp-rovo",
+  "audio": "v9/ElevenLabs_2026-12-06T23_52_36_Frank_ivc_s50_sim81_v4.mp3",
+  "audio_sha256": "546b3a2b1300755b583454255b5da056f49ff2139f4af4faf00173602b78bdb5",
+  "duration_seconds": 43.389375,
+  "model": "faster-whisper-small (local cache)",
+  "language": "en",
+  "exact_word_match_rate": 1.0,
+  "transcript": "External MCP is separate from the JIRA panel and from ROVO. In the intended workflow, a connected client can request read-only analysis and receive a reply proposal. A JIRA agent reviews the exact text and audience before approving publication. The cards here are illustrative. No MCP call, approval, publication or API check is shown. ROVO is a separate integration. The redacted test site captures illustrate its two-step flow. First, review the exact reply and audience. Then, make a second call using the same request, text and audience together with the approval token.",
+  "words": [
+    {
+      "text": "External",
+      "start": 0.0,
+      "end": 0.52,
+      "match": true
+    },
+    {
+      "text": "MCP",
+      "start": 0.52,
+      "end": 1.42,
+      "match": true
+    },
+    {
+      "text": "is",
+      "start": 1.42,
+      "end": 1.72,
+      "match": true
+    },
+    {
+      "text": "separate",
+      "start": 1.72,
+      "end": 2.18,
+      "match": true
+    },
+    {
+      "text": "from",
+      "start": 2.18,
+      "end": 2.46,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 2.46,
+      "end": 2.62,
+      "match": true
+    },
+    {
+      "text": "Jira",
+      "start": 2.62,
+      "end": 2.84,
+      "match": true
+    },
+    {
+      "text": "panel",
+      "start": 2.84,
+      "end": 3.2,
+      "match": true
+    },
+    {
+      "text": "and",
+      "start": 3.2,
+      "end": 3.68,
+      "match": true
+    },
+    {
+      "text": "from",
+      "start": 3.68,
+      "end": 3.96,
+      "match": true
+    },
+    {
+      "text": "Rovo",
+      "start": 3.96,
+      "end": 4.32,
+      "match": true
+    },
+    {
+      "text": "In",
+      "start": 4.84,
+      "end": 5.14,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 5.14,
+      "end": 5.24,
+      "match": true
+    },
+    {
+      "text": "intended",
+      "start": 5.24,
+      "end": 5.62,
+      "match": true
+    },
+    {
+      "text": "workflow",
+      "start": 5.62,
+      "end": 6.22,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 6.68,
+      "end": 6.8,
+      "match": true
+    },
+    {
+      "text": "connected",
+      "start": 6.8,
+      "end": 7.12,
+      "match": true
+    },
+    {
+      "text": "client",
+      "start": 7.12,
+      "end": 7.68,
+      "match": true
+    },
+    {
+      "text": "can",
+      "start": 7.68,
+      "end": 7.92,
+      "match": true
+    },
+    {
+      "text": "request",
+      "start": 7.92,
+      "end": 8.32,
+      "match": true
+    },
+    {
+      "text": "read",
+      "start": 8.32,
+      "end": 8.8,
+      "match": true
+    },
+    {
+      "text": "only",
+      "start": 8.8,
+      "end": 9.06,
+      "match": true
+    },
+    {
+      "text": "analysis",
+      "start": 9.06,
+      "end": 9.62,
+      "match": true
+    },
+    {
+      "text": "and",
+      "start": 9.62,
+      "end": 10.14,
+      "match": true
+    },
+    {
+      "text": "receive",
+      "start": 10.14,
+      "end": 10.52,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 10.52,
+      "end": 10.72,
+      "match": true
+    },
+    {
+      "text": "reply",
+      "start": 10.72,
+      "end": 11.1,
+      "match": true
+    },
+    {
+      "text": "proposal",
+      "start": 11.1,
+      "end": 11.64,
+      "match": true
+    },
+    {
+      "text": "A",
+      "start": 12.3,
+      "end": 12.46,
+      "match": true
+    },
+    {
+      "text": "Jira",
+      "start": 12.46,
+      "end": 12.74,
+      "match": true
+    },
+    {
+      "text": "agent",
+      "start": 12.74,
+      "end": 13.16,
+      "match": true
+    },
+    {
+      "text": "reviews",
+      "start": 13.16,
+      "end": 13.58,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 13.58,
+      "end": 13.92,
+      "match": true
+    },
+    {
+      "text": "exact",
+      "start": 13.92,
+      "end": 14.3,
+      "match": true
+    },
+    {
+      "text": "text",
+      "start": 14.3,
+      "end": 14.7,
+      "match": true
+    },
+    {
+      "text": "and",
+      "start": 14.7,
+      "end": 15.04,
+      "match": true
+    },
+    {
+      "text": "audience",
+      "start": 15.04,
+      "end": 15.52,
+      "match": true
+    },
+    {
+      "text": "before",
+      "start": 15.52,
+      "end": 16.08,
+      "match": true
+    },
+    {
+      "text": "approving",
+      "start": 16.08,
+      "end": 16.66,
+      "match": true
+    },
+    {
+      "text": "publication",
+      "start": 16.66,
+      "end": 17.1,
+      "match": true
+    },
+    {
+      "text": "The",
+      "start": 18.0,
+      "end": 18.12,
+      "match": true
+    },
+    {
+      "text": "cards",
+      "start": 18.12,
+      "end": 18.4,
+      "match": true
+    },
+    {
+      "text": "here",
+      "start": 18.4,
+      "end": 18.7,
+      "match": true
+    },
+    {
+      "text": "are",
+      "start": 18.7,
+      "end": 18.98,
+      "match": true
+    },
+    {
+      "text": "illustrative",
+      "start": 18.98,
+      "end": 19.58,
+      "match": true
+    },
+    {
+      "text": "no",
+      "start": 20.16,
+      "end": 20.36,
+      "match": true
+    },
+    {
+      "text": "MCP",
+      "start": 20.36,
+      "end": 21.14,
+      "match": true
+    },
+    {
+      "text": "call",
+      "start": 21.14,
+      "end": 21.46,
+      "match": true
+    },
+    {
+      "text": "approval",
+      "start": 21.84,
+      "end": 22.26,
+      "match": true
+    },
+    {
+      "text": "publication",
+      "start": 22.66,
+      "end": 23.18,
+      "match": true
+    },
+    {
+      "text": "or",
+      "start": 23.18,
+      "end": 23.72,
+      "match": true
+    },
+    {
+      "text": "API",
+      "start": 23.72,
+      "end": 24.26,
+      "match": true
+    },
+    {
+      "text": "check",
+      "start": 24.26,
+      "end": 24.62,
+      "match": true
+    },
+    {
+      "text": "is",
+      "start": 24.62,
+      "end": 24.92,
+      "match": true
+    },
+    {
+      "text": "shown",
+      "start": 24.92,
+      "end": 25.24,
+      "match": true
+    },
+    {
+      "text": "Rovo",
+      "start": 25.84,
+      "end": 26.3,
+      "match": true
+    },
+    {
+      "text": "is",
+      "start": 26.3,
+      "end": 26.62,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 26.62,
+      "end": 26.74,
+      "match": true
+    },
+    {
+      "text": "separate",
+      "start": 26.74,
+      "end": 27.14,
+      "match": true
+    },
+    {
+      "text": "integration",
+      "start": 27.14,
+      "end": 27.74,
+      "match": true
+    },
+    {
+      "text": "The",
+      "start": 27.74,
+      "end": 28.64,
+      "match": true
+    },
+    {
+      "text": "redacted",
+      "start": 28.64,
+      "end": 29.18,
+      "match": true
+    },
+    {
+      "text": "test",
+      "start": 29.18,
+      "end": 29.42,
+      "match": true
+    },
+    {
+      "text": "site",
+      "start": 29.42,
+      "end": 29.72,
+      "match": true
+    },
+    {
+      "text": "captures",
+      "start": 29.72,
+      "end": 30.2,
+      "match": true
+    },
+    {
+      "text": "illustrate",
+      "start": 30.2,
+      "end": 30.82,
+      "match": true
+    },
+    {
+      "text": "its",
+      "start": 30.82,
+      "end": 31.22,
+      "match": true
+    },
+    {
+      "text": "two",
+      "start": 31.22,
+      "end": 31.54,
+      "match": true
+    },
+    {
+      "text": "step",
+      "start": 31.54,
+      "end": 31.78,
+      "match": true
+    },
+    {
+      "text": "flow",
+      "start": 31.78,
+      "end": 32.18,
+      "match": true
+    },
+    {
+      "text": "first",
+      "start": 32.8,
+      "end": 33.12,
+      "match": true
+    },
+    {
+      "text": "review",
+      "start": 33.5,
+      "end": 34.02,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 34.02,
+      "end": 34.22,
+      "match": true
+    },
+    {
+      "text": "exact",
+      "start": 34.22,
+      "end": 34.6,
+      "match": true
+    },
+    {
+      "text": "reply",
+      "start": 34.6,
+      "end": 35.06,
+      "match": true
+    },
+    {
+      "text": "and",
+      "start": 35.06,
+      "end": 35.32,
+      "match": true
+    },
+    {
+      "text": "audience",
+      "start": 35.32,
+      "end": 35.74,
+      "match": true
+    },
+    {
+      "text": "then",
+      "start": 36.4,
+      "end": 36.68,
+      "match": true
+    },
+    {
+      "text": "make",
+      "start": 37.04,
+      "end": 37.32,
+      "match": true
+    },
+    {
+      "text": "a",
+      "start": 37.32,
+      "end": 37.46,
+      "match": true
+    },
+    {
+      "text": "second",
+      "start": 37.46,
+      "end": 37.78,
+      "match": true
+    },
+    {
+      "text": "call",
+      "start": 37.78,
+      "end": 38.18,
+      "match": true
+    },
+    {
+      "text": "using",
+      "start": 38.18,
+      "end": 38.54,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 38.54,
+      "end": 38.72,
+      "match": true
+    },
+    {
+      "text": "same",
+      "start": 38.72,
+      "end": 38.98,
+      "match": true
+    },
+    {
+      "text": "request",
+      "start": 38.98,
+      "end": 39.36,
+      "match": true
+    },
+    {
+      "text": "text",
+      "start": 39.88,
+      "end": 40.12,
+      "match": true
+    },
+    {
+      "text": "and",
+      "start": 40.12,
+      "end": 40.6,
+      "match": true
+    },
+    {
+      "text": "audience",
+      "start": 40.6,
+      "end": 41.12,
+      "match": true
+    },
+    {
+      "text": "together",
+      "start": 41.12,
+      "end": 41.78,
+      "match": true
+    },
+    {
+      "text": "with",
+      "start": 41.78,
+      "end": 42.14,
+      "match": true
+    },
+    {
+      "text": "the",
+      "start": 42.14,
+      "end": 42.28,
+      "match": true
+    },
+    {
+      "text": "approval",
+      "start": 42.28,
+      "end": 42.62,
+      "match": true
+    },
+    {
+      "text": "token",
+      "start": 42.62,
+      "end": 43.02,
+      "match": true
+    }
+  ],
+  "alignment_method": "local ASR word timestamps aligned to the approved transcript; unmatched words are estimated",
+  "generated": "2026-12-07",
+  "note": "Fresh alignment of the mounted block 05 MP3. Audio decoded locally with ffmpeg; no upload. Not yet used by the build."
+}

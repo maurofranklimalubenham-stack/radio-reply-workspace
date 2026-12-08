@@ -1,0 +1,81 @@
+{
+  "block": "n2-jira",
+  "audio": "ElevenLabs_2026-12-07T19_36_11_Frank_ivc_s50_sim81_v4.mp3",
+  "duration_seconds": 5.720813,
+  "model": "pause-anchored timing (ffmpeg silencedetect -35 dB / 0.18 s); words = approved text, not ASR",
+  "language": "en",
+  "exact_word_match_rate": 1.0,
+  "transcript": "In Jira, the agent opens the request, and SupportPilot analyses it in the panel.",
+  "words": [
+    {
+      "text": "In",
+      "start": 0.0,
+      "end": 0.275
+    },
+    {
+      "text": "Jira",
+      "start": 0.295,
+      "end": 0.719
+    },
+    {
+      "text": "the",
+      "start": 0.963,
+      "end": 1.22
+    },
+    {
+      "text": "agent",
+      "start": 1.24,
+      "end": 1.608
+    },
+    {
+      "text": "opens",
+      "start": 1.628,
+      "end": 1.996
+    },
+    {
+      "text": "the",
+      "start": 2.016,
+      "end": 2.273
+    },
+    {
+      "text": "request",
+      "start": 2.293,
+      "end": 2.772
+    },
+    {
+      "text": "and",
+      "start": 2.792,
+      "end": 3.049
+    },
+    {
+      "text": "SupportPilot",
+      "start": 3.069,
+      "end": 3.825
+    },
+    {
+      "text": "analyses",
+      "start": 3.845,
+      "end": 4.379
+    },
+    {
+      "text": "it",
+      "start": 4.399,
+      "end": 4.601
+    },
+    {
+      "text": "in",
+      "start": 4.621,
+      "end": 4.822
+    },
+    {
+      "text": "the",
+      "start": 4.842,
+      "end": 5.099
+    },
+    {
+      "text": "panel",
+      "start": 5.119,
+      "end": 5.487
+    }
+  ]
+}
