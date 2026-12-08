@@ -14,8 +14,6 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { WorkspaceProvider } from "@/store/workspace";
-import { AppShell } from "@/components/app/app-shell";
 
 function NotFoundComponent() {
   return (
@@ -85,10 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "SupportPilot AI — Resolve faster. Respond smarter." },
-      { name: "description", content: "Human-in-the-loop AI customer support workspace with grounded, cited reply drafts." },
+      { title: "SupportPilot AI — Interactive mock" },
+      { name: "description", content: "Interactive mock of SupportPilot AI, a Forge app for Jira Service Management. Made-up data only." },
       { property: "og:title", content: "SupportPilot AI" },
-      { property: "og:description", content: "Human-in-the-loop AI customer support workspace with grounded, cited reply drafts." },
+      { property: "og:description", content: "Interactive mock of SupportPilot AI, a Forge app for Jira Service Management. Made-up data only." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -99,9 +97,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -130,14 +125,10 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <WorkspaceProvider>
-        <TooltipProvider delayDuration={200}>
-          <AppShell>
-            <Outlet />
-          </AppShell>
-          <Toaster position="bottom-right" />
-        </TooltipProvider>
-      </WorkspaceProvider>
+      <TooltipProvider delayDuration={200}>
+        <Outlet />
+        <Toaster position="bottom-right" />
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }

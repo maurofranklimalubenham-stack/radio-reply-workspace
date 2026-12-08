@@ -66,7 +66,7 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -78,30 +78,30 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.985 0.002 260);
-  --foreground: oklch(0.22 0.03 262);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.03 262);
+  --radius: 0.1875rem;
+  --background: #ffffff;
+  --foreground: #172b4d;
+  --card: #ffffff;
+  --card-foreground: #172b4d;
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.22 0.03 262);
-  --primary: oklch(0.5 0.17 268);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.006 260);
-  --secondary-foreground: oklch(0.27 0.03 262);
-  --muted: oklch(0.965 0.005 260);
-  --muted-foreground: oklch(0.52 0.025 260);
-  --accent: oklch(0.955 0.02 268);
-  --accent-foreground: oklch(0.36 0.12 268);
+  --primary: #0c66e4;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f2f4;
+  --secondary-foreground: #172b4d;
+  --muted: #f7f8f9;
+  --muted-foreground: #44546f;
+  --accent: #e9f2ff;
+  --accent-foreground: #0c66e4;
   --destructive: oklch(0.58 0.21 25);
   --destructive-foreground: oklch(0.99 0 0);
   --success: oklch(0.6 0.13 155);
   --success-foreground: oklch(0.99 0 0);
   --warning: oklch(0.75 0.14 75);
   --warning-foreground: oklch(0.3 0.06 60);
-  --border: oklch(0.915 0.008 260);
-  --input: oklch(0.9 0.01 260);
-  --ring: oklch(0.6 0.14 268);
+  --border: #dcdfe4;
+  --input: #8590a2;
+  --ring: #388bff;
   --chart-1: oklch(0.5 0.17 268);
   --chart-2: oklch(0.72 0.09 250);
   --chart-3: oklch(0.6 0.13 155);
@@ -166,3 +166,16 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* Atlaskit-style lozenges (Atlassian Design System colours) */
+.ak-lozenge { display:inline-flex; align-items:center; border-radius:3px; padding:0 4px; font-size:11px; font-weight:700; line-height:16px; text-transform:uppercase; white-space:nowrap; }
+.ak-lozenge-default { background:#dcdfe4; color:#44546f; }
+.ak-lozenge-inprogress { background:#cce0ff; color:#0055cc; }
+.ak-lozenge-success { background:#baf3db; color:#216e4e; }
+.ak-lozenge-moved { background:#f8e6a0; color:#7f5f01; }
+.ak-lozenge-removed { background:#ffd5d2; color:#ae2e24; }
+.ak-msg-warning { background:#fff7d6; }
+.ak-msg-success { background:#dcfff1; }
+.ak-msg-info { background:#e9f2ff; }
+.ak-icon-warning { color:#b38600; }
+.ak-icon-success { color:#22a06b; }
