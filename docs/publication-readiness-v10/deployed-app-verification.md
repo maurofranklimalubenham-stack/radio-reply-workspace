@@ -1,6 +1,6 @@
 # Deployed app verification — internal-note privacy
 
-Status: **Source fix PASS (code, tests, build). Deployed version PASS (2026-12-07 rev. 2, read-only Forge listings). Functional test PASS (2026-12-07 rev. 3, see §6).** Not deployed, nothing committed for this check.
+Status: **Source fix PASS (code, tests, build). Deployed version PASS (2026-12-07 rev. 2, read-only Forge listings). Functional test PASS (2026-12-07 rev. 3, see §6). Re-test on production v6.4.0 PASS (2026-12-09, see §7).** Not deployed, nothing committed for this check.
 
 Why it matters: the v10 video says "An internal note is visible to agents" and "Nothing is posted until an agent chooses an action". The judging report cites comment `10020` on test request IT-17, an intended internal note that Jira showed as public.
 
@@ -107,3 +107,23 @@ Run in the browser pane after you signed in as an agent. Full record: `evidence-
 
 Limits: the portal was viewed by the request's reporter account, which also has agent rights, not by a separate customer-only account. The public-reply path was not exercised in this round.
 
+
+## 7. Re-test on production v6.4.0 (2026-12-09 21:08 UTC)
+
+Run in the built-in browser pane, signed in as an agent on `supportpilot-judge-test`. Production was last deployed at 2026-12-09 20:04:58 UTC, and the production installation on this site is up to date.
+
+| Check | Result |
+|---|---|
+| Path | **Post as internal note** clicked in the production SupportPilot panel (no DEV badge) on synthetic request IT-19. The draft was replaced with `SYNTHETIC TEST 2026-12-09 - internal-note check for SupportPilot v6.4.0.` |
+| Panel | "Internal note added: Your approved text was added to IT-19 as an internal note (agents only)." |
+| Comment created | `10063`, author "SupportPilot AI", `accountType: app` |
+| Visibility recorded by Jira | `public: false` (JSM request API), `jsdPublic: false` (platform API) |
+| Approval line | Stored as `Approved by [~accountid:…]`. The platform API returns it as an ADF `mention` node ("@Mauro Frank"), not raw text. This confirms the fix in `0c95482`. |
+| Customer does not see it | **PASS**: the customer-visible list (`public=true&internal=false`) still holds only `10058` and `10061`. |
+| Analysis call | Recorded in the production logs at 21:06 UTC. |
+
+Limits:
+- The customer portal was not opened with a customer-only account. Customer visibility rests on the API list above.
+- The id `10062` was skipped. It was not investigated.
+- An earlier attempt the same evening, from a different browser, reported "posted" but no comment was created. It was not reproduced.
+- The IT-19 panel also shows a stuck MCP approval card, "MCP reply is being processed". That is the `publishing` state in `forge/src/mcp-approval.ts:91`: claimed for publishing with no approval and no result. It is unrelated to the internal-note path and still open.
