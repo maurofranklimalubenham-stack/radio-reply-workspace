@@ -32,27 +32,6 @@ SupportPilot exposes its analysis and reply workflow through Atlassian's Rovo MC
 
 Because the MCP analysis result and reply are returned to the connected AI client, the customer's request content may be processed by that client's provider under its own terms. The in-app Forge LLM call is hosted by Atlassian; connecting a third-party MCP client is a separate data flow. The client must have consent to use this Forge app as the Jira user; access and comment permissions are checked, and failures do not fall back to app access.
 
-### Integration plan: Rovo, MCP, and external connectors
-
-**Recommendation: do not connect additional Teamwork Graph Connectors for the current demonstration.** They are not required for the Forge panel, internal notes, or approved customer replies. Keep these integrations distinct:
-
-- **SupportPilot Agent for Rovo:** the app's agent uses `analyse-issue` and `post-approved-reply`; posting requires a separate confirmation of the exact text and audience.
-- **SupportPilot MCP:** `rovo:mcp` exposes the app's analysis and approval-gated reply tools. External access is disabled by default and must be enabled by an administrator for each installation. A prior client run has a textual record, but no public-ready visual capture; further validation and evidence collection remain separate tasks.
-- **Teamwork Graph Connectors:** integrations that make other products' data available to Rovo Search, Chat, and Agents. Depending on the connector, content is indexed or retrieved live; access is governed by the source's permissions. They are separate from the SupportPilot Agent and its MCP tools.
-
-| Potential source | Possible use | Current decision |
-|---|---|---|
-| Confluence | Support procedures, policies, and internal articles | First candidate for a future expansion |
-| Jira Service Management | Request and support context | Already the app's central platform |
-| Slack or Microsoft Teams | Team conversations and decisions | Consider only for a concrete use case |
-| GitHub | Code, issues, and technical decisions | Useful for development, not the current support demo |
-| Google Drive or SharePoint | Manuals and operational documents | Possible alternative to Confluence |
-| Zendesk or ServiceNow | Context from other support platforms | Not needed for the current demo |
-
-Today, SupportPilot already searches the site's JSM knowledge base and similar resolved requests as described below. A future enhancement could have Rovo consult a relevant Confluence VPN procedure, use it to ground a draft, and leave the human agent to review and approve the reply. Connecting Confluence alone does **not** make SupportPilot use it automatically; that workflow requires its own implementation, permission checks, and tests.
-
-First complete and validate the existing Rovo/MCP scope; consider an external connector only when there is a specific need. See Atlassian's [Teamwork Graph connector documentation](https://support.atlassian.com/organization-administration/docs/manage-your-teamwork-graph-connectors/) and [Forge Rovo MCP documentation](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/).
-
 ## Screenshots
 
 All screenshots come from a test Jira Service Management site with made-up requests.
@@ -129,11 +108,9 @@ If you are a judge: install from the link, ignore `src/`, and follow the "How to
 
 [Privacy policy](PRIVACY.md) · [Terms of service](TERMS.md)
 
-## Separate web prototype (not connected to Jira)
+## Running the web prototype locally
 
-Live at https://radio-reply-workspace.lovable.app/, in clearly labelled demo mode with sample data. Its Knowledge base and Settings pages are not finished, and its AI and Atlassian service layers (`src/services/ai.ts`, `src/services/atlassian.ts`) are deliberately not connected. It is not part of the installed app.
-
-To run it locally (Node.js and npm):
+The `src/` folder is a standalone React prototype with hard-coded sample data. It has no Jira connection and is not part of the submission. To run it locally (Node.js and npm):
 
 ```bash
 npm i
