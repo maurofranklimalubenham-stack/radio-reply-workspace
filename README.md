@@ -127,7 +127,7 @@ Code and architecture: [`forge/README.md`](forge/README.md). Version history: [`
 
 ## Separate web prototype (not connected to Jira)
 
-Live at https://tanstack-start-ts-97df84.stayai.space/, in clearly labelled demo mode with sample data. Its Knowledge base and Settings pages are not finished, and its AI and Atlassian service layers (`src/services/ai.ts`, `src/services/atlassian.ts`) are deliberately not connected. It is not part of the installed app.
+Live at https://radio-reply-workspace.lovable.app/, in clearly labelled demo mode with sample data. Its Knowledge base and Settings pages are not finished, and its AI and Atlassian service layers (`src/services/ai.ts`, `src/services/atlassian.ts`) are deliberately not connected. It is not part of the installed app.
 
 To run it locally (Node.js and npm):
 
