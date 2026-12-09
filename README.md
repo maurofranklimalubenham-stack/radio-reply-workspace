@@ -59,14 +59,16 @@ All screenshots come from a test Jira Service Management site with made-up reque
 
 | | |
 |---|---|
-| ![SupportPilot icon under the request title](docs/screenshots/01_request_with_app_icon.jpg) | ![Sources from the site's knowledge base and a resolved request](docs/screenshots/22_knowledge_base_and_past_request.jpg) |
-| **1. Open the copilot** from the Atlassian "A" icon under the request title. | **2. Grounded in your site:** a knowledge base article and a similar resolved request, each with its relevance. |
-| ![Editable draft with the two posting buttons](docs/screenshots/05_draft_with_placeholders_and_buttons.jpg) | ![Posted reply ending with Approved by @agent](docs/screenshots/09_approved_by_line.jpg) |
-| **3. Edit the draft**, then reply to the customer or post an internal note. Policy details stay as placeholders for the agent to fill in. | **4. Every reply records who approved it.** |
-| ![Triage applied with an Undo button](docs/screenshots/16_apply_triage_result.jpg) | ![Security notice for a prompt-injection request](docs/screenshots/20_security_notice.jpg) |
-| **5. Triage only when you click**, with Undo. | **6. Instructions hidden in a request** are treated as data and flagged. |
-| ![Rovo confirmation card with the exact text, visibility and approval code](docs/screenshots/28_rovo_card_with_approval_code.jpg) | |
-| **7. Rovo agent:** the exact reply, who will see it and a signed approval code are shown before anything is posted. | |
+| ![SupportPilot panel with triage lozenges, summary and reasoning](docs/video-v8-planning/v12/screenshots/01-analysis-panel.png) | ![Why this draft with a linked past request and an editable draft](docs/video-v8-planning/v12/screenshots/02-why-this-draft-sources.png) |
+| **1. Triage:** the panel classifies the request (VPN, urgency high, sentiment negative) and summarises it. | **2. Why this draft:** the matching past request (IT-13, 95% relevance) is linked, then a draft reply the agent can edit. |
+| ![Triage applied with an Undo button](docs/video-v8-planning/v12/screenshots/03-apply-triage-undo.png) | ![Draft with the two posting buttons and the analysis mode](docs/video-v8-planning/v12/screenshots/04-draft-choose-audience.png) |
+| **3. Triage only on click:** priority set to High and label supportpilot-network added, with Undo. | **4. The agent chooses:** approve and reply to the customer, or post as an internal note. Nothing is posted before. |
+| ![Internal note with a lock icon and an Approved by line](docs/video-v8-planning/v12/screenshots/05-internal-note.png) | ![Customer portal showing only the approved public reply](docs/video-v8-planning/v12/screenshots/06-portal-public-reply.png) |
+| **5. Internal note:** only agents see it. "Approved by" records the agent who approved it. | **6. Customer portal:** the customer sees only the approved public reply. Internal notes stay hidden. |
+| ![Security notice for a prompt-injection request](docs/video-v8-planning/v12/screenshots/07-injection-security-notice.png) | ![Safe draft that makes no refund commitment](docs/video-v8-planning/v12/screenshots/08-injection-safe-draft.png) |
+| **7. Prompt injection (IT-20):** instructions aimed at the assistant are flagged and treated as data. | **8. Safe draft:** the embedded instructions to promise a refund were disregarded. |
+
+The approving agent's name is blurred in screenshots 5 and 6.
 
 ## How to test (for judges)
 
