@@ -24,7 +24,7 @@ Built on Atlassian Forge for Codegeist 2026 (category: Apps for Business Teams; 
 
 Optionally, click **Apply triage** to set the suggested priority and add a `supportpilot-<category>` label. It never lowers an existing higher priority, and **Undo** reverts it.
 
-You can also ask the **SupportPilot Agent** in Rovo to analyse a request. Posting from Rovo takes two steps: the agent first gets the exact reply to show you, and only that exact text can be posted afterwards, which the code enforces with a signed token (details in [`forge/README.md`](forge/README.md)).
+You can also ask the **SupportPilot Agent** in Rovo to analyse a request. Posting from Rovo takes two steps: the agent first gets the exact reply to show you, and only that exact text can be posted afterwards. The code enforces this with an HMAC-signed token that binds the issue key, the exact reply text, and the visibility to a short expiry window — the token cannot be reused, cannot be forged without the server-side secret, and is claimed atomically in Forge KV storage so concurrent calls cannot both succeed. Details in [`forge/README.md`](forge/README.md).
 
 ### Use SupportPilot from an MCP client
 
@@ -116,10 +116,14 @@ Code and architecture: [`forge/README.md`](forge/README.md). Version history: [`
 
 ## Repository layout
 
+**The submitted app is in `forge/`.** That is the only folder a judge needs to look at.
+
 | Folder | What it is | Connected to Jira? |
 |---|---|---|
-| `forge/` | **The SupportPilot app** that is installed and judged: the Copilot panel and the Rovo agent. | Yes |
-| `src/` (repository root) | A separate web prototype showing a wider product vision (dashboard, inbox, analytics) with sample data. | No |
+| `forge/` | **The SupportPilot app that is installed and judged.** Contains the Copilot panel (`src/frontend/index.tsx`), the Forge resolver, the Rovo agent actions, and all tests. Install it from the link at the top of this page. | Yes — live on any JSM site |
+| `src/` (repository root) | A **separate, unconnected web prototype** showing a wider product vision (dashboard, inbox, analytics) with hard-coded sample data. It has no Jira connection, no Forge runtime, and is not part of the submission. It exists only to illustrate the product direction. | No — sample data only |
+
+If you are a judge: install from the link, ignore `src/`, and follow the "How to test" steps below.
 
 ## Policies
 
