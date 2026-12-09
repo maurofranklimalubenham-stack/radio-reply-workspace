@@ -1,0 +1,1 @@
+Internal notes stay internal. Here, an agent posts a note from the SupportPilot panel. In Jira, agents see it, marked internal. In the customer portal, the same request shows nothing.

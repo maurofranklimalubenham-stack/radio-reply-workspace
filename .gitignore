@@ -48,6 +48,30 @@ SupportPilot AI Legal.html
 *.mov
 *.webm
 
+# Debug / session artefacts
+devpost-cookies.txt
+init-body.txt
+init-headers.txt
+init-response.txt
+response.json
+
+# Judging reports (local only)
+*judging report.md
+*judging-report.md
+
+# Codex workspace
+.codex/
+
+# ElevenLabs audio (large binary, local only)
+*.mp3
+
+# Hyperframes video editor projects (large binary, local only)
+docs/video-v8-planning/hyperframes*/
+docs/video-v8-planning/v*/hyperframes*/
+docs/video-v8-planning/v10b/
+docs/video-v8-planning/v11/
+docs/video-v8-planning/v9/
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars

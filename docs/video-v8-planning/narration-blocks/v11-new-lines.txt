@@ -1,0 +1,3 @@
+Here, a customer asks for help through the team's service portal.
+
+In Jira, the agent opens the request, and SupportPilot analyses it in the panel.
