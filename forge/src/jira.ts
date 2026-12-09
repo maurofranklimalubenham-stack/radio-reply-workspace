@@ -237,13 +237,14 @@ export async function postReply(
     );
   }
   const expectedPublic = visibility === "public";
-  const adf = buildReplyAdf(text, approverAccountId, approvalLabel);
+  // The JSM request-comment endpoint rejects ADF (400); it renders [~accountid:ID] as a mention.
+  const approvalLine = approverAccountId ? `\n\n${approvalLabel}[~accountid:${approverAccountId}]` : "";
   const res = await withTimeout(
     writeAs().requestJira(route`/rest/servicedeskapi/request/${issueKey}/comment`, {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({
-        body: adf,
+        body: `${text}${approvalLine}`,
         public: expectedPublic,
       }),
     }),

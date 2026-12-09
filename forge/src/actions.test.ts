@@ -190,9 +190,8 @@ describe("SupportPilot MCP approval workflow", () => {
     expect([published, replay].some((r) => r.status === "posted")).toBe(true);
     expect(postCalls()).toHaveLength(1);
     const postInit = postCalls()[0]![1] as { body: string };
-    const postedBody = JSON.parse(postInit.body) as { body: { type: string; content: { content: { text?: string }[] }[] }; public: boolean };
-    const bodyText = postedBody.body.content.flatMap((p) => p.content.map((n) => n.text ?? "")).join(" ");
-    expect(bodyText).toContain(REPLY);
+    const postedBody = JSON.parse(postInit.body) as { body: string; public: boolean };
+    expect(postedBody.body).toContain(REPLY);
     expect(postedBody.public).toBe(true);
   });
 
@@ -446,9 +445,7 @@ describe("hardening from the judge's tests", () => {
     };
 
     expect(await postApprovedReply(again, ctx)).toMatchObject({ status: "posted", posted: true });
-    const adf = posted[0]?.body as unknown as { type: string; content: { type: string; content: { type: string; text?: string; attrs?: { id: string } }[] }[] };
-    const lastPara = adf?.content?.at(-1);
-    expect(lastPara?.content?.at(-1)).toEqual({ type: "mention", attrs: { id: "acc-123" } });
+    expect(String(posted[0]?.body)).toMatch(/Approved in Rovo by \[~accountid:acc-123\]$/);
     // The approval line must not hide the duplicate.
     expect(await postApprovedReply(again, ctx)).toMatchObject({
       status: "already_posted",
