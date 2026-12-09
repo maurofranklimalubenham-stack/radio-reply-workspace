@@ -126,4 +126,4 @@ Limits:
 - The customer portal was not opened with a customer-only account. Customer visibility rests on the API list above.
 - The id `10062` was skipped. It was not investigated.
 - An earlier attempt the same evening, from a different browser, reported "posted" but no comment was created. It was not reproduced.
-- The IT-19 panel also shows a stuck MCP approval card, "MCP reply is being processed". That is the `publishing` state in `forge/src/mcp-approval.ts:91`: claimed for publishing with no approval and no result. It is unrelated to the internal-note path and still open.
+- The IT-19 panel also shows an MCP approval card, "MCP reply is being processed". **Correction (same evening):** this is not a stuck approval. The same card appears on IT-16, which never had one. When there is no approval, the `getMcpApproval` resolver returned `null`. The panel received a value without a status and drew its fallback card. Fixed on branch `fix/mcp-card-without-approval`: the resolver returns `{ status: "none" }`, and the panel reads it through `parseMcpApprovalResponse` and draws no card. Not yet deployed to production.

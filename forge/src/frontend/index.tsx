@@ -16,6 +16,8 @@ import ForgeReconciler, {
   TextArea,
 } from "@forge/react";
 import { invoke } from "@forge/bridge";
+import { parseMcpApprovalResponse } from "../mcp-approval-view";
+import type { McpApprovalView } from "../mcp-approval";
 
 type Priority = "low" | "medium" | "high" | "urgent";
 type Sentiment = "positive" | "neutral" | "negative";
@@ -60,25 +62,6 @@ interface TriageChange {
   priorityChangedByOther?: string;
 }
 
-type McpApprovalStatus =
-  | "pending"
-  | "approved"
-  | "rejected"
-  | "publishing"
-  | "published"
-  | "uncertain"
-  | "expired"
-  | "unavailable";
-
-interface McpApproval {
-  id?: string;
-  issueKey?: string;
-  body?: string;
-  visibility?: Visibility;
-  expiresAt?: number;
-  status: McpApprovalStatus;
-}
-
 type Phase =
   | { name: "loading" }
   | { name: "ready"; result: Analysis; postError?: string }
@@ -119,7 +102,7 @@ const App = () => {
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const [draft, setDraft] = useState("");
   const [triage, setTriage] = useState<Triage>({ status: "idle" });
-  const [mcpApproval, setMcpApproval] = useState<McpApproval | null>(null);
+  const [mcpApproval, setMcpApproval] = useState<McpApprovalView | null>(null);
   const [approvalBusy, setApprovalBusy] = useState(false);
   const [approvalError, setApprovalError] = useState("");
 
@@ -137,8 +120,9 @@ const App = () => {
 
   const refreshMcpApproval = async () => {
     try {
-      const result = (await invoke("getMcpApproval")) as McpApproval | null;
-      setMcpApproval(result);
+      const result = parseMcpApprovalResponse(await invoke("getMcpApproval"));
+      // No approval, or this agent may not review it: show no card at all.
+      setMcpApproval(result.status === "none" || result.status === "unavailable" ? null : result);
       setApprovalError("");
     } catch (e) {
       setApprovalError(message(e));
@@ -217,7 +201,7 @@ const App = () => {
     }
   };
 
-  const mcpApprovalCard = mcpApproval && mcpApproval.status !== "unavailable" && (
+  const mcpApprovalCard = mcpApproval && (
     <SectionMessage
       title={
         mcpApproval.status === "pending"

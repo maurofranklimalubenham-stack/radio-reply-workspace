@@ -65,7 +65,8 @@ resolver.define("undoTriage", async ({ payload, context }) => {
 resolver.define("getMcpApproval", async ({ context }) => {
   const issueKey = issueKeyOf(context);
   const pending = await readMcpApproval(issueKey);
-  if (!pending) return null;
+  // An explicit status: the panel must never read "no approval" as a status it can't name.
+  if (!pending) return { status: "none" as const };
   const accountId = accountIdOf(context);
   if (!accountId || !(await currentUserCanApproveReply(issueKey))) {
     return { status: "unavailable" as const };
