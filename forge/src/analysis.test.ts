@@ -311,17 +311,18 @@ describe("buildReplyAdf", () => {
 });
 
 describe("postReply", () => {
-  it("sends the approver mention in the comment body", async () => {
+  it("sends the approver mention in the comment body as ADF", async () => {
     mocks.requestJira.mockResolvedValue({
       ok: true,
       json: async () => ({ id: "10020", public: false }),
     });
     await postReply("IT-1", "Thanks for waiting.", { approverAccountId: "acc-123" });
     const init = mocks.requestJira.mock.calls[0][1] as { body: string };
-    expect(JSON.parse(init.body)).toEqual({
-      body: "Thanks for waiting.\n\nApproved by [acc-123]",
-      public: false,
-    });
+    const parsed = JSON.parse(init.body) as { body: { type: string; content: unknown[] }; public: boolean };
+    expect(parsed.public).toBe(false);
+    expect(parsed.body.type).toBe("doc");
+    const lastParagraph = parsed.body.content.at(-1) as { type: string; content: { type: string; attrs?: { id: string } }[] };
+    expect(lastParagraph.content.at(-1)).toEqual({ type: "mention", attrs: { id: "acc-123" } });
   });
 
   it("refuses an empty reply without calling Jira", async () => {

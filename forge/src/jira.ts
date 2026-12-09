@@ -237,13 +237,13 @@ export async function postReply(
     );
   }
   const expectedPublic = visibility === "public";
-  const approvalLine = approverAccountId ? `\n\n${approvalLabel}[${approverAccountId}]` : "";
+  const adf = buildReplyAdf(text, approverAccountId, approvalLabel);
   const res = await withTimeout(
     writeAs().requestJira(route`/rest/servicedeskapi/request/${issueKey}/comment`, {
       method: "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({
-        body: `${text}${approvalLine}`,
+        body: adf,
         public: expectedPublic,
       }),
     }),
