@@ -25,12 +25,30 @@ const issueKeyOf = (context: unknown) => {
 
 const accountIdOf = (context: unknown) => (context as { accountId?: string }).accountId;
 
+/**
+ * Every write below runs as the app (asApp), which bypasses Jira's own
+ * permission check. So each one first confirms, as the signed-in user, that
+ * they are a JSM agent who can comment on this request. Opening the panel is
+ * not proof of that.
+ */
+async function requireAgent(context: unknown, issueKey: string, action: string) {
+  if (!accountIdOf(context)) {
+    throw new Error(`Jira could not identify the current user. Nothing was ${action}.`);
+  }
+  if (!(await currentUserCanApproveReply(issueKey))) {
+    throw new Error(
+      `Only a Jira Service Management agent with comment permission can do this. Nothing was ${action}.`,
+    );
+  }
+}
+
 resolver.define("analyse", async ({ context }) => analyseRequest(issueKeyOf(context)));
 
 resolver.define("postReply", async ({ payload, context }) => {
   const issueKey = issueKeyOf(context);
   const { body, visibility = "internal" } = payload as { body: string; visibility?: string };
   if (!VISIBILITIES.includes(visibility as Visibility)) throw new Error("Unknown visibility.");
+  await requireAgent(context, issueKey, "posted");
   // The agent who clicked the button — recorded on the comment.
   const approver = (context as { accountId?: string }).accountId;
   // Makes "Try again" safe after a timeout: if Jira did save the earlier
@@ -54,11 +72,15 @@ resolver.define("applyTriage", async ({ payload, context }) => {
   const safeCategory = (
     CATEGORIES.has(category as TriageCategory) ? category : "other"
   ) as TriageCategory;
-  return applyTriage(issueKeyOf(context), urgency as AnalysisResult["urgency"], safeCategory);
+  const issueKey = issueKeyOf(context);
+  await requireAgent(context, issueKey, "changed");
+  return applyTriage(issueKey, urgency as AnalysisResult["urgency"], safeCategory);
 });
 
 resolver.define("undoTriage", async ({ payload, context }) => {
-  const change = await undoTriage(issueKeyOf(context), payload as TriageChange);
+  const issueKey = issueKeyOf(context);
+  await requireAgent(context, issueKey, "changed");
+  const change = await undoTriage(issueKey, payload as TriageChange);
   return { ok: true, change };
 });
 

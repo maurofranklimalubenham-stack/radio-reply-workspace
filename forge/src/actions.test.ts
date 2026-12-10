@@ -293,6 +293,24 @@ describe("postApprovedReply — step 2 (with token)", () => {
     expect(mocks.requestJira).not.toHaveBeenCalled();
   });
 
+  it("refuses a valid token from a user who is not a JSM agent", async () => {
+    const token = await firstStepToken();
+    mocks.agentPermissions.mockReturnValue({
+      permissions: {
+        SERVICEDESK_AGENT: { havePermission: false },
+        ADD_COMMENTS: { havePermission: true },
+      },
+    });
+    const res = await postApprovedReply(
+      { visibility: "internal", issueKey: "NS-1", body: REPLY, confirmationToken: token },
+      ROVO_USER,
+    );
+
+    expect(res).toMatchObject({ status: "refused", posted: false });
+    expect((res as { error: string }).error).toMatch(/Only a Jira Service Management agent/);
+    expect(postCalls()).toHaveLength(0);
+  });
+
   it("refuses a made-up token", async () => {
     const forged = `${Date.now() + 60_000}.${"a".repeat(64)}`;
     const res = await postApprovedReply(
@@ -525,6 +543,10 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
     const call = await tokenFor();
     // First attempt: GET (duplicate check) succeeds, POST returns 403 (definite failure).
     mocks.requestJira
+      .mockImplementationOnce(async () => ({
+        ok: true,
+        json: async () => mocks.agentPermissions(),
+      })) // agent check
       .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ comments: [] }) })) // GET
       .mockImplementationOnce(async () => ({ ok: false, status: 403 })); // POST
 
@@ -540,6 +562,10 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
       const call = await tokenFor();
       // GET (duplicate check) resolves immediately; POST hangs.
       mocks.requestJira
+        .mockImplementationOnce(async () => ({
+          ok: true,
+          json: async () => mocks.agentPermissions(),
+        })) // agent check
         .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ comments: [] }) })) // GET
         .mockImplementationOnce(() => new Promise(() => {})); // POST hangs
 
@@ -571,6 +597,10 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
     const call = await tokenFor();
     // GET (duplicate check) succeeds; POST returns 500.
     mocks.requestJira
+      .mockImplementationOnce(async () => ({
+        ok: true,
+        json: async () => mocks.agentPermissions(),
+      })) // agent check
       .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ comments: [] }) })) // GET
       .mockImplementationOnce(async () => ({ ok: false, status: 500 })); // POST
 
@@ -589,6 +619,10 @@ describe("atomic claim of the confirmation token (Forge storage)", () => {
     const call = await tokenFor();
     // GET (duplicate check) succeeds; POST returns 403.
     mocks.requestJira
+      .mockImplementationOnce(async () => ({
+        ok: true,
+        json: async () => mocks.agentPermissions(),
+      })) // agent check
       .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ comments: [] }) })) // GET
       .mockImplementationOnce(async () => ({ ok: false, status: 403 })); // POST
 
