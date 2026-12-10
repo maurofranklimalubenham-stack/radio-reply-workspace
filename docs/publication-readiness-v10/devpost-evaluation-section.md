@@ -13,7 +13,7 @@ SupportPilot AI works inside a real support conversation with two people: a cust
 
 **Two accounts on the same site:**
 
-- **Agent:** you, the site admin who installed the app. You are already an agent in the service space you create.
+- **Agent:** you, with Jira Service Management agent access in the service space. Being site admin is not enough on its own; on a new site the person who created it is usually an agent already. SupportPilot checks this on every action that writes to Jira.
 - **Customer:** a second email address you can read, added to the service space as a customer (**Customers → Add customers**). It uses the portal only and needs no agent licence.
 
 Both are ordinary Jira Service Management users: SupportPilot has no accounts of its own. Use a separate browser profile or a private window for the customer, because one browser keeps only one Atlassian sign-in per site.

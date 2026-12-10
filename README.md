@@ -88,8 +88,10 @@ The steps above show the agent's side. To see the whole support loop, play both 
 
 | Role | Who | Access |
 |---|---|---|
-| **Agent** | You, the site admin | Already an agent in the service space you created. |
+| **Agent** | You | Jira Service Management agent access in the service space. Being site admin is not enough on its own; on a new site the person who created it is usually an agent already. |
 | **Customer** | A second email address you can read | Portal access only. It does not use an agent licence. |
+
+SupportPilot checks agent access on every action that writes to Jira: without it, the panel shows *"Only a Jira Service Management agent with comment permission can do this"* and nothing is posted or changed. If you see that message, ask your site admin to add you as an agent of the service space.
 
 Add the customer from your service space: open **Customers → Add customers**, enter the second email address and send the invitation. The customer sets a password from the email. Use a separate browser profile or a private window for the customer: one browser keeps only one Atlassian sign-in per site.
 
