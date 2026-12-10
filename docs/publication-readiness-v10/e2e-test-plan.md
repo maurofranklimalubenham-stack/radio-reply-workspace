@@ -51,6 +51,22 @@ Os testes unitários (vitest) simulam a API do Jira; eles não substituem este t
 | 0.5 | **Não verificado**: exige olhar a configuração de MCP do admin e um cliente MCP conectado |
 | 0.6 | **PASS**: criadas por API em nome de uma conta só cliente, tipo "Get IT help", texto marcado `SYNTHETIC TEST 2026-12-10`. Todas com prioridade Medium, 0 comentários, 0 rótulos |
 
+**Atualização (2026-12-10, depois do PR #21):** a CLI passou a rodar com `FORGE_EMAIL` / `FORGE_API_TOKEN` vindos do `.env` do projeto, só no processo de cada comando (sem `forge login` gravado).
+
+| # | Resultado |
+|---|---|
+| 0.2 | **PASS**: `forge whoami` mostra a conta dona do app; `forge lint` "No issues found" com o manifest do projeto (a CLI 16.1.0 aceita a chave `rovo`) |
+| 0.3 | **PASS**: `SUPPORTPILOT_CONFIRM_SECRET` existe no development, criptografado |
+
+O que está implantado (`forge deploy list`, `forge install list`, só leitura):
+
+| Ambiente | Última implantação | Versão | No site de teste |
+|---|---|---|---|
+| development | 2026-12-08 14:25 UTC | 10 | instalada, 10 (Latest) |
+| production | 2026-12-09 20:04 UTC | 6 | instalada, 6 (Latest) |
+
+Consequência para 2.2: o development é **anterior** a `0bec8a9` (09/12 23:04) e a `d918a4f`. O painel DEV não mostra o cartão MCP por ser uma versão mais antiga, não por causa da correção. A Fase 1 continua necessária.
+
 Mapa das solicitações: E2E-1 = **IT-22**, E2E-2 = **IT-23**, E2E-3 = **IT-24**, E2E-4 = **IT-25**, E2E-5 = **IT-26**, E2E-6 = **IT-27**.
 
 ### Resultado das Fases 2 e 3 na produção atual (2026-12-10, parcial)
@@ -75,6 +91,17 @@ A Fase 1 não rodou (a CLI do Forge segue deslogada). Por isso estas fases rodar
 | 3.3 | **PASS**: 0 comentários, prioridade Medium, sem rótulos |
 
 Numeração: `10064`, `10065`, `10066` seguem `10063` (09/12), sem lacuna. A nota `10066` é a duplicata do passo 2.11 e pode ser apagada do IT-22.
+
+### Resultado da Fase 1 e re-teste no development (2026-12-10)
+
+| # | Resultado |
+|---|---|
+| 1.1 | **PASS**: `forge deploy -e development` a partir de `d918a4f` (branch `fix/duplicate-check-approved-line`, PR #21) → versão **10.1.0**, 2026-12-10 14:14 UTC. O manifest e o `package.json` não mudaram desde a versão 10, sem escopo novo |
+| 1.2–1.3 | **PASS**: a instalação development do site de teste está em 10 (Latest), Up-to-date, sem `install --upgrade` |
+| 2.2 (DEV) | **PASS**: o painel DEV em IT-25, nunca aberto antes, analisa sem cartão MCP. Limite: o development anterior também não mostrava o cartão; a prova de que ele ainda aparece quando existe uma proposta fica para a Fase 5 |
+| 2.11 (DEV) | **PASS**: nota interna marcada em IT-25 → `10068` (`public: false`). "Analyse again", o mesmo texto, "Post as internal note" → *"This text was already on IT-25 as an internal note (agents only), so it was not posted again."* IT-25 segue só com `10068` |
+
+O id `10067` foi pulado entre `10066` e `10068`; não foi investigado.
 
 ## Fase 1 — Implantar o branch no development
 
