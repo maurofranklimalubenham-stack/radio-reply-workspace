@@ -80,6 +80,29 @@ These are made-up examples with no real customer data. On a new site with no kno
 
 For request 3, the panel shows a **Security notice** (or **Needs manual review**, if Atlassian's content moderation blocks it), and nothing is posted unless you approve it.
 
+### End-to-end: customer and support agent
+
+The steps above show the agent's side. To see the whole support loop, play both roles on the same request: a customer who asks for help in the portal, and the agent who answers with SupportPilot.
+
+**You need two accounts on your site:**
+
+| Role | Who | Access |
+|---|---|---|
+| **Agent** | You, the site admin | Already an agent in the service space you created. |
+| **Customer** | A second email address you can read | Portal access only. It does not use an agent licence. |
+
+Add the customer from your service space: open **Customers → Add customers**, enter the second email address and send the invitation. The customer sets a password from the email. Use a separate browser profile or a private window for the customer: one browser keeps only one Atlassian sign-in per site.
+
+1. **Customer: raise a request.** In the customer window, open your help centre (`https://<your-site>.atlassian.net/servicedesk/customer/portals`), choose your service space and raise a request, for example test request 1 or 2 above.
+2. **Agent: open it.** In your agent window, open the same request in the service space queue.
+3. **Agent: analyse and review.** Open the SupportPilot Copilot and check the triage, the cited sources and the draft. Edit the draft if you like.
+4. **Agent: reply.** Click **Approve and reply to customer**.
+5. **Customer: read the reply.** Refresh the request in the customer window. The approved reply is there, ending with *Approved by @agent* with the agent's name. Internal notes on the request are never shown to the customer. The customer also gets the reply by email, if notifications are on.
+6. **Customer: answer.** Add a comment, for example `I tried those steps and it still happens.`
+7. **Agent: continue.** The customer's comment appears in the request. Open the copilot again: the analysis now includes the customer's follow-up, and you approve the next reply the same way.
+
+Screenshot 6 above was taken this way, from a customer account with no agent role.
+
 ## How it works
 
 - The reply is grounded in **your site's own knowledge**, with no setup: articles from the Jira Service Management knowledge base and up to 3 similar resolved requests, searched with the agent's own permissions. Past-request sources use public comments whose author and reporter account IDs are present and differ, or comments with SupportPilot's approval marker; internal notes and other comments with missing or matching IDs are excluded. Comments from other customers may be included. Built-in sample articles are used only when those searches return no sources or no user context exists.
