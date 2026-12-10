@@ -174,9 +174,13 @@ export const COMMENT_WRITE_TIMEOUT_MS = 12_000;
 
 const comparable = (s: string) => s.replace(/\s+/g, " ").trim();
 
-/** Comment text without the audit line, so a reply matches after approval. */
+/**
+ * Comment text without the audit line, so a reply matches after approval.
+ * Both labels end with a space before the mention ("Approved by [~accountid:…]");
+ * see postReply's approvalLabel and the MCP label in actions.ts.
+ */
 function replyText(body: string): string {
-  return body.replace(/\n\s*\nApproved (?:by|through SupportPilot MCP by )\[[^\]]+\]\s*$/, "");
+  return body.replace(/\n\s*\nApproved (?:by |through SupportPilot MCP by )\[[^\]]+\]\s*$/, "");
 }
 
 /**
