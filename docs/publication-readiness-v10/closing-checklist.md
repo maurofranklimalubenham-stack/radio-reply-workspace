@@ -1,0 +1,81 @@
+# Checklist de encerramento com evidências — SupportPilot AI
+
+Data: 2026-12-10. `main` em `a790b18` (CI verde). Produção: **6.7.0** (o `main`, com o PR #29).
+Development no site de teste: **10.3.0**.
+
+Cada item só conta como concluído quando há uma evidência que outra pessoa
+consegue conferir: um comentário no Jira, uma resposta da API, um commit, uma
+execução de CI ou uma captura. "Os testes automáticos passam" não conta para
+os itens de validação real.
+
+## Resultado medido
+
+**19 de 47 pontos (40%)** dos itens de validação e encerramento.
+
+Esse número mede **a prova final**, não o produto construído: as
+funcionalidades estão implementadas e testadas no código, e a submissão está
+publicada. O que falta é, sobretudo, validação que depende de ações fora do
+código (o formulário do Devpost, um site limpo, Rovo e MCP ativados, uma conta
+que não seja agente).
+
+## Itens
+
+Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parcial
+(conta 0); ✗ = pendente ou bloqueado (conta 0).
+
+### Submissão
+
+| # | Item | Pts | Estado | Evidência / o que falta |
+|---|---|---|---|---|
+| 1 | Vídeo atual com menos de 5 minutos | 2 | ✓ | `VdxwCPJgTeE`: **2:32** (`PT2M32S`), público, conferido no YouTube em 2026-12-10. |
+| 2 | Categoria e prêmios bônus selecionados no formulário Devpost | 2 | ✗ | O conector do Devpost recusou o login; precisa ser conferido por você na página de edição da submissão. |
+| 3 | Link de instalação validado como um jurado | 3 | ◐ | O app está instalado e atualizado em 3 sites (`forge install list`), mas nunca num site limpo, pelo link público, seguindo só o README. |
+
+### Validação funcional
+
+| # | Item | Pts | Estado | Evidência / o que falta |
+|---|---|---|---|---|
+| 4 | Resposta pública é pública no Jira | 4 | ✓ | `10065` (IT-23, produção 6.5.0): `public: true`; vista pelo cliente no portal. `10069` (IT-22, development 10.2.0, com a trava de agente). |
+| 5 | Nota interna não é vista pelo cliente | 5 | ✓ | `10064` (IT-22): `public: false` e `jsdPublic: false`. No IT-21, uma conta **só cliente** viu no portal apenas a pública `10060`; a interna `10059` não aparece. |
+| 6 | "Approved by" com o nome do agente | 2 | ✓ | Portal do IT-23 visto por conta só cliente: *Approved by @<nome do agente>* (captura 6 do README). |
+| 7 | Apply triage e Undo em produção | 3 | ✓ | Produção 6.6.0, IT-22: Medium → High + `supportpilot-billing`, e de volta (API). |
+| 8 | Busca real na base de conhecimento e em pedidos resolvidos | 3 | ✗ | O site de teste não tem artigos de KB: o IT-22 usou as fontes de amostra (marcadas como amostra). Falta um site com KB e um pedido resolvido parecido. |
+
+### Segurança e permissões
+
+| # | Item | Pts | Estado | Evidência / o que falta |
+|---|---|---|---|---|
+| 9 | Agente autorizado publica e faz a triagem | 3 | ✓ | Com a trava (PR #26): publicação `10069` e triagem em development 10.2.0; triagem e Undo em produção 6.6.0. |
+| 10 | Não agente não consegue escrever | 4 | ◐ | Só testes automáticos (`resolver.test.ts`, `actions.test.ts`). O site não tem um usuário Jira licenciado que não seja agente para abrir o painel. |
+| 11 | Injeção de prompt e fallback sem publicação automática | 3 | ◐ | Injeção: PASS no IT-24 (aviso de segurança, rascunho sem promessa, nada publicado). Fallback com a IA indisponível ou saída inválida: só testes automáticos. |
+
+### Bônus e demonstração
+
+| # | Item | Pts | Estado | Evidência / o que falta |
+|---|---|---|---|---|
+| 12 | Rovo: análise, confirmação, publicação, recusa de token | 4 | ✗ | **Bloqueado**: o Rovo não está ativo no site de teste (Fase 4). Implementado e testado no código. |
+| 13 | MCP: proposta, aprovação no painel, publicação | 4 | ✗ | **Bloqueado** pelo mesmo motivo (Fase 5). Implementado e testado no código. |
+
+### Fecho
+
+| # | Item | Pts | Estado | Evidência / o que falta |
+|---|---|---|---|---|
+| 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ◐ | (a) Resolvido: a produção 6.7.0 é o `main` (`a790b18`, 142/142 testes); no IT-26 o painel de produção mostra a análise, o rascunho e a triagem a um agente. (b) Falta: a página publicada do Devpost não foi lida (conector recusado), e a seção de avaliação cliente–agente ainda não foi colada lá. |
+| 15 | Decisão formal sobre o onboarding | 2 | ◐ | A revisão (`docs/onboarding-design/review.md`, fora do repositório) recomenda PRs 2–4; o PR 2 está no `main`. Falta decidir se 3 e 4 ficam fora desta entrega. |
+
+## O que destrava cada ponto restante
+
+| Quem | Ação | Itens |
+|---|---|---|
+| Você | Conferir categoria e prêmios no formulário do Devpost; colar a seção de avaliação | 2, 14 (parte b) |
+| Você + eu | Site limpo: instalar pelo link público e seguir só o README | 3, 8 (se o site tiver KB) |
+| Você | Criar ou emprestar um usuário Jira licenciado **sem** acesso de agente JSM | 10 |
+| Você | Ativar Rovo e o MCP no site de teste (tem custo de uso) | 12, 13 |
+| Decisão | Congelar o onboarding depois do PR 2 | 15 |
+
+## Critério de saída proposto
+
+Pronto quando os itens **1–7, 9, 10 e 14** estiverem ✓ (31 de 47 pontos).
+Rovo e MCP (12, 13) só entram se você decidir concorrer com prova de ponta a
+ponta; a KB real (8) entra se o site limpo tiver artigos. A partir de agora,
+só correções de defeito, de requisito oficial ou de segurança.
