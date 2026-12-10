@@ -64,6 +64,7 @@ interface TriageChange {
 
 type Phase =
   | { name: "loading" }
+  | { name: "no-agent"; issueKey: string }
   | { name: "ready"; result: Analysis; postError?: string }
   | { name: "posting"; result: Analysis; visibility: Visibility }
   | { name: "posted"; issueKey: string; alreadyPosted: boolean; visibility: Visibility }
@@ -110,9 +111,16 @@ const App = () => {
     setPhase({ name: "loading" });
     setTriage({ status: "idle" });
     try {
-      const result = (await invoke("analyse")) as Analysis;
-      setDraft(result.draft);
-      setPhase({ name: "ready", result });
+      const result = (await invoke("analyse")) as
+        Analysis | { access: "no-agent"; issueKey: string };
+      // Decided on the server from Jira permissions; the panel never decides access.
+      if ("access" in result && result.access === "no-agent") {
+        setPhase({ name: "no-agent", issueKey: result.issueKey });
+        return;
+      }
+      const analysis = result as Analysis;
+      setDraft(analysis.draft);
+      setPhase({ name: "ready", result: analysis });
     } catch (e) {
       setPhase({ name: "error", message: message(e) });
     }
@@ -290,6 +298,27 @@ const App = () => {
           <Text>Analysing this request…</Text>
         </Inline>
       </Stack>
+    );
+  }
+
+  if (phase.name === "no-agent") {
+    return (
+      <SectionMessage
+        title="SupportPilot is for Jira Service Management agents"
+        appearance="information"
+      >
+        <Text>
+          You are signed in with your Atlassian account, but it does not have Jira Service
+          Management agent access with comment permission on {phase.issueKey}. SupportPilot has no
+          accounts of its own, so it shows no analysis or draft here.
+        </Text>
+        <Text>
+          Agent access is given by your site admin (product access to Jira Service Management) and a
+          project admin of this service space (its team of agents). If you are the customer, use the
+          help centre to follow your request.
+        </Text>
+        <Button onClick={load}>Check again</Button>
+      </SectionMessage>
     );
   }
 

@@ -42,7 +42,22 @@ async function requireAgent(context: unknown, issueKey: string, action: string) 
   }
 }
 
-resolver.define("analyse", async ({ context }) => analyseRequest(issueKeyOf(context)));
+/**
+ * The panel is for JSM agents. Decide that on the server before analysing, so
+ * a non-agent who can open the request gets an explanation instead of a draft,
+ * and no LLM call is made for them. A failed permission check is an error,
+ * never an allow.
+ */
+resolver.define("analyse", async ({ context }) => {
+  const issueKey = issueKeyOf(context);
+  if (!accountIdOf(context)) {
+    throw new Error("Jira could not identify the current user. Sign in again and reload.");
+  }
+  if (!(await currentUserCanApproveReply(issueKey))) {
+    return { access: "no-agent" as const, issueKey };
+  }
+  return analyseRequest(issueKey);
+});
 
 resolver.define("postReply", async ({ payload, context }) => {
   const issueKey = issueKeyOf(context);
