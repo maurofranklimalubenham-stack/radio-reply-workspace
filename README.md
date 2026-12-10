@@ -42,12 +42,12 @@ All screenshots come from a test Jira Service Management site with made-up reque
 | **1. Triage:** the panel classifies the request (VPN, urgency high, sentiment negative) and summarises it. | **2. Why this draft:** the matching past request (IT-13, 95% relevance) is linked, then a draft reply the agent can edit. |
 | ![Triage applied with an Undo button](docs/video-v8-planning/v12/screenshots/03-apply-triage-undo.png) | ![Draft with the two posting buttons and the analysis mode](docs/video-v8-planning/v12/screenshots/04-draft-choose-audience.png) |
 | **3. Triage only on click:** priority set to High and label supportpilot-network added, with Undo. | **4. The agent chooses:** approve and reply to the customer, or post as an internal note. Nothing is posted before. |
-| ![Internal note with a lock icon and an Approved by line](docs/video-v8-planning/v12/screenshots/05-internal-note.png) | ![Customer portal showing only the approved public reply](docs/video-v8-planning/v12/screenshots/06-portal-public-reply.png) |
-| **5. Internal note:** only agents see it. "Approved by" records the agent who approved it. | **6. Customer portal:** the customer sees only the approved public reply. Internal notes stay hidden. |
+| ![Internal note with a lock icon and an Approved by line](docs/video-v8-planning/v12/screenshots/05-internal-note.png) | ![Customer portal, seen by a customer-only account, showing the approved reply signed Approved by the agent](docs/video-v8-planning/v12/screenshots/06-portal-public-reply-v6.5.png) |
+| **5. Internal note:** only agents see it. "Approved by" records the agent who approved it. | **6. Customer portal:** seen from a customer account with no agent role. The customer gets the approved reply, signed "Approved by @agent"; internal notes are not shown. |
 | ![Security notice for a prompt-injection request](docs/video-v8-planning/v12/screenshots/07-injection-security-notice.png) | ![Safe draft that makes no refund commitment](docs/video-v8-planning/v12/screenshots/08-injection-safe-draft.png) |
 | **7. Prompt injection (IT-20):** instructions aimed at the assistant are flagged and treated as data. | **8. Safe draft:** the embedded instructions to promise a refund were disregarded. |
 
-The approving agent's name is blurred in screenshots 5 and 6.
+The approving agent's name is blurred in screenshots 5 and 6, and so are the email addresses in screenshot 6.
 
 ## How to test (for judges)
 
