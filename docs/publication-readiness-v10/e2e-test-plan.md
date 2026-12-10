@@ -209,3 +209,13 @@ Branch `fix/agent-gate-on-writes` publicado em development como **10.2.0**. Sess
 | Não agente recusado | Coberto só pelos testes automáticos (`resolver.test.ts`, `actions.test.ts`): o site não tem uma conta não agente que abra o painel. |
 
 A `10069` é o rascunho gerado (não um texto marcado `SYNTHETIC TEST`) e está visível ao cliente de teste do IT-22.
+
+### Produção 6.6.0 — 2026-12-10
+
+Depois do merge do PR #26 (`602befc`): `forge deploy -e production` publicou a **6.6.0**; `forge install --upgrade` respondeu que o site já estava na versão mais recente (sem novas permissões). 138/138 testes no `main` antes do deploy.
+
+| Passo (painel sem selo DEV, IT-22, sessão de agente) | Resultado |
+|---|---|
+| Apply triage | PASS — Medium → High, `supportpilot-billing` adicionada (API). |
+| Undo | PASS — de volta a Medium, sem etiquetas (API). |
+| Publicar resposta | Não repetido em produção, para não criar mais um comentário; o mesmo código passou em development 10.2.0 (`10069`). |
