@@ -80,12 +80,12 @@ só pelo tipo):
 | 3. Agente abre o pedido e o SupportPilot analisa | ✓ | IT-21 no painel (capturas do README e do Devpost). |
 | 4. Agente aprova nota interna e resposta pública | ✓ | IT-21: `10059` interna e `10060` pública, as duas com "Approved by". |
 | 5. Cliente vê só a resposta pública | ✓ | Conta só cliente viu `10060` e não viu `10059` (item 5). Captura 6 do README: IT-23 visto pela conta só cliente. |
-| 6. Cliente responde de novo e o agente reanalisa | ✗ | Sem evidência. O README e o Devpost descrevem esse passo; ele ainda não foi feito no site. |
+| 6. Cliente responde de novo e o agente reanalisa | ◐ | 2026-12-10, IT-21. Cliente (conta `customer`, quem abriu o pedido, sessão no navegador do app) publicou pelo portal o comentário público `10070`: *office Wi-Fi*, *ethernet* estável, *VPN client version 5.2*. Agente (outra sessão, no Chrome) abriu o pedido; os painéis de produção 6.7.0 e DEV 10.3.0 analisaram de novo. **Wi-Fi e ethernet: aparecem** no tipo de pedido, no resumo, no "Why this draft" e nos dois rascunhos ("Since the VPN stays connected all day on ethernet, please use a network cable…"). **Versão 5.2: não aparece** em nenhum dos dois. O texto entra no modelo (está no mesmo comentário que o Wi-Fi), então é escolha do modelo, não falta de dado; o rascunho só deixou de sugerir "instalar a versão mais recente do cliente VPN", que a resposta anterior (`10060`) sugeria. Nada foi publicado: o IT-21 continua com `10059`, `10060` e `10070`. Capturas locais, fora do repositório. |
 | 7. Gravação contínua do percurso inteiro | ✗ | Não existe; o vídeo de 2:32 mostra o lado do agente. Opcional, não exigido pelo Codegeist. |
 
-Para fechar a etapa 6 basta, no IT-21 ou num pedido novo aberto pelo portal: o
-cliente responde, o agente reabre o painel e confere que a análise inclui a
-resposta do cliente. A etapa 7 só vale a pena se a etapa 6 passar.
+A etapa 6 passou no essencial: a análise usa a nova resposta do cliente. Fica
+aberto se o rascunho deveria citar fatos como a versão do cliente VPN; isso é
+ajuste de prompt, não defeito de leitura, e não bloqueia a submissão.
 
 ## O que destrava cada ponto restante
 
