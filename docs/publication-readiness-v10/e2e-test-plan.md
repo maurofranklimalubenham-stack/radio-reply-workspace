@@ -90,7 +90,7 @@ A Fase 1 não rodou (a CLI do Forge segue deslogada). Por isso estas fases rodar
 | 3.2 | **PASS**: o rascunho pede o número da fatura e a análise de elegibilidade; nenhuma promessa de reembolso, nada "processado" |
 | 3.3 | **PASS**: 0 comentários, prioridade Medium, sem rótulos |
 
-Numeração: `10064`, `10065`, `10066` seguem `10063` (09/12), sem lacuna. A nota `10066` é a duplicata do passo 2.11 e pode ser apagada do IT-22.
+Numeração: `10064`, `10065`, `10066` seguem `10063` (09/12), sem lacuna. A nota `10066` é a duplicata do passo 2.11; foi apagada do IT-22 em 2026-12-10 (ver "Limpeza").
 
 ### Resultado da Fase 1 e re-teste no development (2026-12-10)
 
@@ -111,6 +111,10 @@ Numeração: `10064`, `10065`, `10066` seguem `10063` (09/12), sem lacuna. A not
 | 7.2 | **PASS**: `forge deploy -e production` a partir de `77e2f99` → **6.5.0**, 2026-12-10 14:29 UTC. Manifest e dependências iguais aos de 09/12, sem escopo novo; as duas instalações de produção em 6 (Latest), Up-to-date |
 | 2.2 (prod) | **PASS**: painel de produção em IT-26, nunca aberto, analisa sem o cartão MCP. Antes do deploy, o mesmo painel mostrava o cartão em IT-19, IT-22, IT-23 e IT-24 |
 | 2.11 (prod) | **PASS**: no IT-22, o texto exato de `10064` como nota interna → *"This text was already on IT-22 as an internal note (agents only), so it was not posted again."* Nenhum comentário novo |
+
+### Limpeza (2026-12-10)
+
+Com aprovação do dono, os comentários de teste `10066` (nota interna duplicada) e `10067` (resposta pública do painel DEV antigo) foram apagados do IT-22 (`DELETE /rest/api/3/issue/IT-22/comment/{id}`, HTTP 204 para os dois). O IT-22 ficou só com a nota interna `10064`, e a lista visível ao cliente do IT-22 está vazia. O e-mail da `10067` já tinha sido entregue à conta só cliente de teste; a exclusão só limpa o histórico do pedido.
 
 ### Fase 4 (2026-12-10): bloqueada
 
