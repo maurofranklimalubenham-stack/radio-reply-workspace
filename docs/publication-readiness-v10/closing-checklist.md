@@ -10,7 +10,7 @@ os itens de validação real.
 
 ## Resultado medido
 
-**21 de 47 pontos (45%)** dos itens de validação e encerramento.
+**24 de 47 pontos (51%)** dos itens de validação e encerramento.
 
 Esse número mede **a prova final**, não o produto construído: as
 funcionalidades estão implementadas e testadas no código, e a submissão está
@@ -60,7 +60,7 @@ Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parci
 
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
-| 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ◐ | Resolvido: a produção 6.7.0 é o `main`; o README descreve a trava de agente e o token do Rovo como são (PRs #28 e #31); o link e o vídeo do Devpost são os mesmos do README. Falta no Devpost (página pública e instruções de teste do formulário): dizer que é preciso acesso de agente do JSM (desde 6.6.0) e acrescentar o percurso cliente–agente (`devpost-evaluation-section.md`). |
+| 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ✓ | A produção 6.7.0 é o `main`; o README descreve a trava de agente e o token do Rovo como são (PRs #28 e #31); o link e o vídeo do Devpost são os mesmos do README. Em 2026-12-10 o Devpost recebeu o requisito de acesso de agente e o percurso cliente–agente, na página pública e nas instruções de teste do formulário (texto em `devpost-text-changes.md`). Conferido depois de salvar: a submissão continua SUBMITTED, com a mesma categoria e o mesmo bônus. |
 | 15 | Decisão formal sobre o onboarding | 2 | ◐ | A revisão (`docs/onboarding-design/review.md`, fora do repositório) recomenda PRs 2–4; o PR 2 está no `main`. Falta decidir se 3 e 4 ficam fora desta entrega. |
 
 ## Observação sobre o site de teste (não conta pontos)
@@ -76,7 +76,6 @@ gravação nova ou for mostrado a alguém.
 
 | Quem | Ação | Itens |
 |---|---|---|
-| Você | Colar no Devpost a seção de avaliação e a frase sobre acesso de agente (página e instruções de teste) | 14 |
 | Você + eu | Site limpo: instalar pelo link público e seguir só o README | 3, 8 (se o site tiver KB) |
 | Você | Criar ou emprestar um usuário Jira licenciado **sem** acesso de agente JSM | 10 |
 | Você | Ativar Rovo e o MCP no site de teste (tem custo de uso) | 12, 13 |
