@@ -10,7 +10,7 @@ os itens de validação real.
 
 ## Resultado medido
 
-**19 de 47 pontos (40%)** dos itens de validação e encerramento.
+**21 de 47 pontos (45%)** dos itens de validação e encerramento.
 
 Esse número mede **a prova final**, não o produto construído: as
 funcionalidades estão implementadas e testadas no código, e a submissão está
@@ -28,7 +28,7 @@ Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parci
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
 | 1 | Vídeo atual com menos de 5 minutos | 2 | ✓ | `VdxwCPJgTeE`: **2:32** (`PT2M32S`), público, conferido no YouTube em 2026-12-10. |
-| 2 | Categoria e prêmios bônus selecionados no formulário Devpost | 2 | ✗ | O conector do Devpost recusou o login; precisa ser conferido por você na página de edição da submissão. |
+| 2 | Categoria e prêmios bônus selecionados no formulário Devpost | 2 | ✓ | Lido no formulário (logado, nada salvo) em 2026-12-10: status **SUBMITTED, 5/5**; categoria **Apps for Business Teams**; bônus **Best app with Atlassian MCP** (o campo aceita só um prêmio, e o Rovo não está escolhido); link de instalação idêntico ao do README (1450 caracteres); App ID `1cbc8ec6-…`; vídeo `VdxwCPJgTeE`; as três declarações de elegibilidade marcadas. |
 | 3 | Link de instalação validado como um jurado | 3 | ◐ | O app está instalado e atualizado em 3 sites (`forge install list`), mas nunca num site limpo, pelo link público, seguindo só o README. |
 
 ### Validação funcional
@@ -54,13 +54,13 @@ Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parci
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
 | 12 | Rovo: análise, confirmação, publicação, recusa de token | 4 | ✗ | **Bloqueado**: o Rovo não está ativo para o SupportPilot no site de teste (Fase 4). A central de ajuda já mostra a aba *Rovo agent*, mas a lista de agentes responde "No agents found" (conferido em 2026-12-10; nada foi salvo). Implementado e testado no código. |
-| 13 | MCP: proposta, aprovação no painel, publicação | 4 | ✗ | **Bloqueado** pelo mesmo motivo (Fase 5). Implementado e testado no código. |
+| 13 | MCP: proposta, aprovação no painel, publicação | 4 | ✗ | **Bloqueado**: o Rovo e o MCP não estão ativos no site de teste (Fase 5). Implementado e testado no código. **Atenção:** é o único prêmio bônus escolhido no formulário, então sem essa prova a candidatura ao bônus se apoia só no código e no texto. |
 
 ### Fecho
 
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
-| 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ◐ | Resolvido: a produção 6.7.0 é o `main`; o README descreve a trava de agente e o token do Rovo como são (PRs #28 e #31). Falta: a página publicada do Devpost não foi lida (conector recusado), e a seção de avaliação cliente–agente ainda não foi colada lá. |
+| 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ◐ | Resolvido: a produção 6.7.0 é o `main`; o README descreve a trava de agente e o token do Rovo como são (PRs #28 e #31); o link e o vídeo do Devpost são os mesmos do README. Falta no Devpost (página pública e instruções de teste do formulário): dizer que é preciso acesso de agente do JSM (desde 6.6.0) e acrescentar o percurso cliente–agente (`devpost-evaluation-section.md`). |
 | 15 | Decisão formal sobre o onboarding | 2 | ◐ | A revisão (`docs/onboarding-design/review.md`, fora do repositório) recomenda PRs 2–4; o PR 2 está no `main`. Falta decidir se 3 e 4 ficam fora desta entrega. |
 
 ## Observação sobre o site de teste (não conta pontos)
@@ -76,7 +76,7 @@ gravação nova ou for mostrado a alguém.
 
 | Quem | Ação | Itens |
 |---|---|---|
-| Você | Conferir categoria e prêmios no formulário do Devpost; colar a seção de avaliação | 2, 14 (parte b) |
+| Você | Colar no Devpost a seção de avaliação e a frase sobre acesso de agente (página e instruções de teste) | 14 |
 | Você + eu | Site limpo: instalar pelo link público e seguir só o README | 3, 8 (se o site tiver KB) |
 | Você | Criar ou emprestar um usuário Jira licenciado **sem** acesso de agente JSM | 10 |
 | Você | Ativar Rovo e o MCP no site de teste (tem custo de uso) | 12, 13 |
