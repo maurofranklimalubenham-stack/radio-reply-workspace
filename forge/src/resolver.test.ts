@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   hasCommentWithText: vi.fn(),
   applyTriage: vi.fn(),
   undoTriage: vi.fn(),
+  analyseRequest: vi.fn(),
 }));
 
 vi.mock("@forge/resolver", () => ({
@@ -26,7 +27,7 @@ vi.mock("@forge/resolver", () => ({
   },
 }));
 
-vi.mock("./analysis", () => ({ analyseRequest: vi.fn() }));
+vi.mock("./analysis", () => ({ analyseRequest: mocks.analyseRequest }));
 vi.mock("./mcp-approval", () => ({
   getMcpApproval: mocks.readMcpApproval,
   decideMcpApproval: vi.fn(),
@@ -127,5 +128,42 @@ describe("write resolvers require a JSM agent", () => {
       /API 500/,
     );
     expect(mocks.postReply).not.toHaveBeenCalled();
+  });
+});
+
+describe("analyse resolver decides agent access first", () => {
+  const analyse = (ctx: unknown = context) => mocks.handlers.get("analyse")!({ context: ctx });
+
+  beforeEach(() => {
+    mocks.canApprove.mockReset().mockResolvedValue(true);
+    mocks.analyseRequest.mockReset().mockResolvedValue({ issueKey: "IT-16", draft: "Hi" });
+  });
+
+  it("analyses the request for an agent", async () => {
+    expect(await analyse()).toEqual({ issueKey: "IT-16", draft: "Hi" });
+    expect(mocks.canApprove).toHaveBeenCalledWith("IT-16");
+    expect(mocks.analyseRequest).toHaveBeenCalledWith("IT-16");
+  });
+
+  it("returns no-agent and never analyses for a user who is not an agent", async () => {
+    mocks.canApprove.mockResolvedValue(false);
+    expect(await analyse()).toEqual({ access: "no-agent", issueKey: "IT-16" });
+    expect(mocks.analyseRequest).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the permission check fails", async () => {
+    mocks.canApprove.mockRejectedValue(
+      new Error("Could not verify Jira agent permissions (API 500)."),
+    );
+    await expect(analyse()).rejects.toThrow(/API 500/);
+    expect(mocks.analyseRequest).not.toHaveBeenCalled();
+  });
+
+  it("refuses when Jira gives no user, without analysing", async () => {
+    await expect(analyse({ extension: { issue: { key: "IT-16" } } })).rejects.toThrow(
+      /could not identify the current user/,
+    );
+    expect(mocks.canApprove).not.toHaveBeenCalled();
+    expect(mocks.analyseRequest).not.toHaveBeenCalled();
   });
 });
