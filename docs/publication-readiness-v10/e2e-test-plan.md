@@ -101,7 +101,16 @@ Numeração: `10064`, `10065`, `10066` seguem `10063` (09/12), sem lacuna. A not
 | 2.2 (DEV) | **PASS**: o painel DEV em IT-25, nunca aberto antes, analisa sem cartão MCP. Limite: o development anterior também não mostrava o cartão; a prova de que ele ainda aparece quando existe uma proposta fica para a Fase 5 |
 | 2.11 (DEV) | **PASS**: nota interna marcada em IT-25 → `10068` (`public: false`). "Analyse again", o mesmo texto, "Post as internal note" → *"This text was already on IT-25 as an internal note (agents only), so it was not posted again."* IT-25 segue só com `10068` |
 
-O id `10067` foi pulado entre `10066` e `10068`; não foi investigado.
+**Correção:** o id `10067` não foi pulado. É uma resposta **pública** no IT-22, criada às 2026-12-10 14:06:52 UTC por SupportPilot AI, com o rascunho da IA sem edição. A linha termina em `Approved by [<accountId>]`, sem `~accountid:`: o formato anterior a `0c95482`, usado só pela versão de development 10 (08/12). Logo, veio de um clique em "Approve and reply to customer" no painel **DEV** do IT-22. Nesse horário o agente de teste não estava usando o navegador (estava editando `jira.ts`), e a aba estava parada no IT-22 com os dois painéis abertos; como o site tem uma só conta de agente, o registro não distingue quem clicou. O destinatário é a conta só cliente de teste.
+
+### Fase 7 — Produção (2026-12-10)
+
+| # | Resultado |
+|---|---|
+| 7.1 | **PASS**: PR #21 mergeado na `main` (`77e2f99`), CI verde; `0bec8a9` e `d918a4f` estão na `main`; build 0, lint 0 erros, 131/131 |
+| 7.2 | **PASS**: `forge deploy -e production` a partir de `77e2f99` → **6.5.0**, 2026-12-10 14:29 UTC. Manifest e dependências iguais aos de 09/12, sem escopo novo; as duas instalações de produção em 6 (Latest), Up-to-date |
+| 2.2 (prod) | **PASS**: painel de produção em IT-26, nunca aberto, analisa sem o cartão MCP. Antes do deploy, o mesmo painel mostrava o cartão em IT-19, IT-22, IT-23 e IT-24 |
+| 2.11 (prod) | **PASS**: no IT-22, o texto exato de `10064` como nota interna → *"This text was already on IT-22 as an internal note (agents only), so it was not posted again."* Nenhum comentário novo |
 
 ### Fase 4 (2026-12-10): bloqueada
 
