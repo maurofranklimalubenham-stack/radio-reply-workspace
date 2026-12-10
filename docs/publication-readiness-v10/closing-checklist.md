@@ -1,6 +1,6 @@
 # Checklist de encerramento com evidências — SupportPilot AI
 
-Data: 2026-12-10. `main` em `a790b18` (CI verde). Produção: **6.6.0**.
+Data: 2026-12-10. `main` em `a790b18` (CI verde). Produção: **6.7.0** (o `main`, com o PR #29).
 Development no site de teste: **10.3.0**.
 
 Cada item só conta como concluído quando há uma evidência que outra pessoa
@@ -60,14 +60,13 @@ Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parci
 
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
-| 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ✗ | Duas diferenças conhecidas: (a) o `main` tem o PR #29 (tela "não é agente"), mas a produção está na 6.6.0, sem ele; (b) a página publicada do Devpost não foi lida (conector recusado), e a seção de avaliação cliente–agente ainda não foi colada lá. |
+| 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ◐ | (a) Resolvido: a produção 6.7.0 é o `main` (`a790b18`, 142/142 testes); no IT-26 o painel de produção mostra a análise, o rascunho e a triagem a um agente. (b) Falta: a página publicada do Devpost não foi lida (conector recusado), e a seção de avaliação cliente–agente ainda não foi colada lá. |
 | 15 | Decisão formal sobre o onboarding | 2 | ◐ | A revisão (`docs/onboarding-design/review.md`, fora do repositório) recomenda PRs 2–4; o PR 2 está no `main`. Falta decidir se 3 e 4 ficam fora desta entrega. |
 
 ## O que destrava cada ponto restante
 
 | Quem | Ação | Itens |
 |---|---|---|
-| Eu, com o seu OK | Deploy do `main` (PR #29) em produção e teste rápido | 14 (parte a) |
 | Você | Conferir categoria e prêmios no formulário do Devpost; colar a seção de avaliação | 2, 14 (parte b) |
 | Você + eu | Site limpo: instalar pelo link público e seguir só o README | 3, 8 (se o site tiver KB) |
 | Você | Criar ou emprestar um usuário Jira licenciado **sem** acesso de agente JSM | 10 |
