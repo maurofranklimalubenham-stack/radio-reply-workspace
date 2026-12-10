@@ -103,6 +103,10 @@ Numeração: `10064`, `10065`, `10066` seguem `10063` (09/12), sem lacuna. A not
 
 O id `10067` foi pulado entre `10066` e `10068`; não foi investigado.
 
+### Fase 4 (2026-12-10): bloqueada
+
+Não rodou. O Jira do site de teste não mostra o botão do Rovo, e `home.atlassian.com/chat` redireciona a conta do agente para a página de venda do Rovo ("Get Rovo"). O Rovo não está ativo para esta conta ou este site. A mesma página avisa que a cobrança por uso do Rovo começou em 2026-12-03, então ativá-lo é uma decisão do admin, com custo. Enquanto isso, a lógica do token (uso único, texto e visibilidade fixos, expiração de 15 min) só está coberta pelos testes unitários de `actions.test.ts`. A Fase 5 (MCP) provavelmente esbarra no mesmo pré-requisito: o admin precisa habilitar as ferramentas MCP do app.
+
 ## Fase 1 — Implantar o branch no development
 
 1. `forge deploy -e development` (com aprovação).
