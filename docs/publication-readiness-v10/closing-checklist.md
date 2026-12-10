@@ -1,6 +1,6 @@
 # Checklist de encerramento com evidências — SupportPilot AI
 
-Data: 2026-12-10. `main` em `a790b18` (CI verde). Produção: **6.7.0** (o `main`, com o PR #29).
+Data: 2026-12-10, atualizado no fim do dia. `main` em `4654663` (PR #31). Produção: **6.7.0**, o mesmo código do `main` (os PRs #30 e #31 só mexeram em documentação).
 Development no site de teste: **10.3.0**.
 
 Cada item só conta como concluído quando há uma evidência que outra pessoa
@@ -53,15 +53,24 @@ Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parci
 
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
-| 12 | Rovo: análise, confirmação, publicação, recusa de token | 4 | ✗ | **Bloqueado**: o Rovo não está ativo no site de teste (Fase 4). Implementado e testado no código. |
+| 12 | Rovo: análise, confirmação, publicação, recusa de token | 4 | ✗ | **Bloqueado**: o Rovo não está ativo para o SupportPilot no site de teste (Fase 4). A central de ajuda já mostra a aba *Rovo agent*, mas a lista de agentes responde "No agents found" (conferido em 2026-12-10; nada foi salvo). Implementado e testado no código. |
 | 13 | MCP: proposta, aprovação no painel, publicação | 4 | ✗ | **Bloqueado** pelo mesmo motivo (Fase 5). Implementado e testado no código. |
 
 ### Fecho
 
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
-| 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ◐ | (a) Resolvido: a produção 6.7.0 é o `main` (`a790b18`, 142/142 testes); no IT-26 o painel de produção mostra a análise, o rascunho e a triagem a um agente. (b) Falta: a página publicada do Devpost não foi lida (conector recusado), e a seção de avaliação cliente–agente ainda não foi colada lá. |
+| 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ◐ | Resolvido: a produção 6.7.0 é o `main`; o README descreve a trava de agente e o token do Rovo como são (PRs #28 e #31). Falta: a página publicada do Devpost não foi lida (conector recusado), e a seção de avaliação cliente–agente ainda não foi colada lá. |
 | 15 | Decisão formal sobre o onboarding | 2 | ◐ | A revisão (`docs/onboarding-design/review.md`, fora do repositório) recomenda PRs 2–4; o PR 2 está no `main`. Falta decidir se 3 e 4 ficam fora desta entrega. |
+
+## Observação sobre o site de teste (não conta pontos)
+
+A central de ajuda (`/servicedesk/customer/portals`) ainda mostra o conteúdo
+padrão do modelo: *"Give your spotlight a title"*, o carrossel *"Guide your
+customers to the right resource"* e o vídeo *"How to create a help center"*.
+Não afeta os jurados, que usam o próprio site, nem as capturas do README (a
+captura 6 é a página do pedido). Só importa se o site de teste aparecer numa
+gravação nova ou for mostrado a alguém.
 
 ## O que destrava cada ponto restante
 
