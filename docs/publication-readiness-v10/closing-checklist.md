@@ -1,6 +1,6 @@
 # Checklist de encerramento com evidências — SupportPilot AI
 
-Data: 2026-12-10, atualizado no fim do dia. `main` em `4654663` (PR #31). Produção: **6.7.0**, o mesmo código do `main` (os PRs #30 e #31 só mexeram em documentação).
+Data: 2026-12-10, fim do dia. `main` em `374d96d` (PR #33). Produção: **6.7.0**, o mesmo código do `main` (os PRs #30 a #33 só mexeram em documentação). Devpost atualizado em 2026-12-10.
 Development no site de teste: **10.3.0**.
 
 Cada item só conta como concluído quando há uma evidência que outra pessoa
@@ -63,14 +63,29 @@ Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parci
 | 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ✓ | A produção 6.7.0 é o `main`; o README descreve a trava de agente e o token do Rovo como são (PRs #28 e #31); o link e o vídeo do Devpost são os mesmos do README. Em 2026-12-10 o Devpost recebeu o requisito de acesso de agente e o percurso cliente–agente, na página pública e nas instruções de teste do formulário (texto em `devpost-text-changes.md`). Conferido depois de salvar: a submissão continua SUBMITTED, com a mesma categoria e o mesmo bônus. |
 | 15 | Decisão formal sobre o onboarding | 2 | ◐ | A revisão (`docs/onboarding-design/review.md`, fora do repositório) recomenda PRs 2–4; o PR 2 está no `main`. Falta decidir se 3 e 4 ficam fora desta entrega. |
 
-## Observação sobre o site de teste (não conta pontos)
+## Percurso cliente → agente → cliente no site de teste (não conta pontos)
 
-A central de ajuda (`/servicedesk/customer/portals`) ainda mostra o conteúdo
-padrão do modelo: *"Give your spotlight a title"*, o carrossel *"Guide your
-customers to the right resource"* e o vídeo *"How to create a help center"*.
-Não afeta os jurados, que usam o próprio site, nem as capturas do README (a
-captura 6 é a página do pedido). Só importa se o site de teste aparecer numa
-gravação nova ou for mostrado a alguém.
+A central de ajuda (`/servicedesk/customer/portals`) é a porta de entrada do
+cliente. Ela mostra ainda o conteúdo padrão do modelo (destaque, carrossel e
+vídeo "How to create a help center"), o que não atrapalha: os jurados usam o
+próprio site, e não há plano de personalizá-la nem de pô-la no README.
+
+Evidência por etapa, conferida pela API em 2026-12-10 (contas identificadas
+só pelo tipo):
+
+| Etapa | Estado | Evidência |
+|---|---|---|
+| 1. Cliente abre a central de ajuda | ✓ | Página acessível, com o IT Service Project e a busca; captura local, fora do repositório. |
+| 2. Cliente cria o pedido no portal | ✓ | **IT-21** (2026-12-08): quem criou é quem relatou, uma conta do tipo `customer`. Os IT-22 a IT-27 foram criados pela API em nome de um cliente, não pelo portal. |
+| 3. Agente abre o pedido e o SupportPilot analisa | ✓ | IT-21 no painel (capturas do README e do Devpost). |
+| 4. Agente aprova nota interna e resposta pública | ✓ | IT-21: `10059` interna e `10060` pública, as duas com "Approved by". |
+| 5. Cliente vê só a resposta pública | ✓ | Conta só cliente viu `10060` e não viu `10059` (item 5). Captura 6 do README: IT-23 visto pela conta só cliente. |
+| 6. Cliente responde de novo e o agente reanalisa | ✗ | Sem evidência. O README e o Devpost descrevem esse passo; ele ainda não foi feito no site. |
+| 7. Gravação contínua do percurso inteiro | ✗ | Não existe; o vídeo de 2:32 mostra o lado do agente. Opcional, não exigido pelo Codegeist. |
+
+Para fechar a etapa 6 basta, no IT-21 ou num pedido novo aberto pelo portal: o
+cliente responde, o agente reabre o painel e confere que a análise inclui a
+resposta do cliente. A etapa 7 só vale a pena se a etapa 6 passar.
 
 ## O que destrava cada ponto restante
 
