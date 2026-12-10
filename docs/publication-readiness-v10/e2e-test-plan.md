@@ -196,3 +196,16 @@ Acrescentar uma seção §8 em `deployed-app-verification.md` com: data/hora UTC
 
 - O app web simulado na raiz do repositório (protótipo, não é o produto avaliado).
 - Testes de carga e a correção da LLM além dos três textos fixos.
+
+## Verificação da trava de agente (PR #26) — development 10.2.0, 2026-12-10
+
+Branch `fix/agent-gate-on-writes` publicado em development como **10.2.0**. Sessão de agente (papéis `jira-servicedesk` e outros), painel com selo DEV, IT-22.
+
+| Passo | Resultado |
+|---|---|
+| Apply triage | PASS — prioridade Medium → High, etiqueta `supportpilot-billing` adicionada (conferido pela API). |
+| Undo | PASS — prioridade de volta a Medium, sem etiquetas (conferido pela API). |
+| Approve and reply to customer | PASS — clicado pelo usuário no painel DEV; resposta pública `10069` às 16:03:52 UTC, painel mostrou "Reply sent to customer". |
+| Não agente recusado | Coberto só pelos testes automáticos (`resolver.test.ts`, `actions.test.ts`): o site não tem uma conta não agente que abra o painel. |
+
+A `10069` é o rascunho gerado (não um texto marcado `SYNTHETIC TEST`) e está visível ao cliente de teste do IT-22.

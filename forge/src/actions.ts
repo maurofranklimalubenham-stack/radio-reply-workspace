@@ -328,6 +328,17 @@ export async function postApprovedReply(
       };
     }
 
+    // The token proves this user approved this exact text, not that they are
+    // an agent. The post below runs as the app, so check that here.
+    if (!(await currentUserCanApproveReply(issueKey))) {
+      return {
+        status: "refused",
+        posted: false,
+        error:
+          "Only a Jira Service Management agent with comment permission can post a reply. Nothing was posted.",
+      };
+    }
+
     const alreadyPosted = {
       status: "already_posted",
       posted: false,
