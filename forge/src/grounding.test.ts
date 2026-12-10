@@ -599,6 +599,61 @@ describe("visibility of posted comments", () => {
     expect(await hasCommentWithText("IT-1", "Thanks.", "internal")).toBe(true);
     expect(await hasCommentWithText("IT-1", "Thanks.", "public")).toBe(false);
   });
+
+  // The body as the JSM request-comment API returns a comment postReply made:
+  // the approved text, a blank line, then "Approved by [~accountid:…]" with a
+  // space before the bracket. Seen live on IT-22 (comments 10064 and 10066).
+  it("matches a posted reply that ends with the panel's Approved-by line", async () => {
+    mocks.requestJira.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        values: [{ body: "Thanks.\n\nApproved by [~accountid:712020:abc-123]", public: false }],
+      }),
+    });
+    expect(await hasCommentWithText("IT-1", "Thanks.", "internal")).toBe(true);
+    expect(await hasCommentWithText("IT-1", "Thanks.", "public")).toBe(false);
+  });
+
+  it("matches a posted reply that ends with the MCP approval line", async () => {
+    mocks.requestJira.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        values: [
+          {
+            body: "Thanks.\n\nApproved through SupportPilot MCP by [~accountid:712020:abc-123]",
+            public: true,
+          },
+        ],
+      }),
+    });
+    expect(await hasCommentWithText("IT-1", "Thanks.", "public")).toBe(true);
+  });
+
+  it("a postReply body is recognised by hasCommentWithText (round trip)", async () => {
+    mocks.requestJira.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ id: "10064", public: false }),
+    });
+    await postReply("IT-1", "Thanks.", { approverAccountId: "acc-1" });
+    const sent = JSON.parse((mocks.requestJira.mock.calls[0][1] as { body: string }).body);
+    mocks.requestJira.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ values: [{ body: sent.body, public: sent.public }] }),
+    });
+    expect(await hasCommentWithText("IT-1", "Thanks.", "internal")).toBe(true);
+  });
+
+  it("does not strip text the agent wrote that only resembles the approval line", async () => {
+    mocks.requestJira.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        values: [{ body: "Thanks.\n\nApproved by [~accountid:acc-1]", public: false }],
+      }),
+    });
+    expect(
+      await hasCommentWithText("IT-1", "Thanks.\n\nApproved by [~accountid:acc-1]", "internal"),
+    ).toBe(false);
+  });
 });
 
 describe("triage write-back", () => {
