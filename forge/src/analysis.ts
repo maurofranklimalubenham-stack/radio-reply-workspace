@@ -194,10 +194,19 @@ export async function analyseRequest(
         { role: "user", content: userPrompt },
       ],
     });
-    const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new LlmOutputError("LLM timeout")), llmTimeoutMs),
-    );
-    const response = await Promise.race([llmPromise, timeoutPromise]);
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutHandle = setTimeout(
+        () => reject(new LlmOutputError("LLM timeout")),
+        llmTimeoutMs,
+      );
+    });
+    let response: Awaited<typeof llmPromise>;
+    try {
+      response = await Promise.race([llmPromise, timeoutPromise]);
+    } finally {
+      clearTimeout(timeoutHandle);
+    }
     console.log(
       `LLM response time: ${Date.now() - t0}ms (budget used: ${Date.now() - handlerStart}ms)`,
     );

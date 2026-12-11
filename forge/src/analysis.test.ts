@@ -254,6 +254,31 @@ describe("analyseRequest — LLM timeout fits the handler budget", () => {
     expect(result.mode).toBe("fallback");
     expect(issueReads()).toBe(1); // the request itself is read once, even on the fallback path
   });
+
+  it("clears the timeout timer when the LLM responds before the deadline", async () => {
+    vi.useFakeTimers();
+    mocks.chat.mockResolvedValue({
+      choices: [{ finish_reason: "stop", message: { content: JSON.stringify({
+        intent: "Billing", urgency: "high", sentiment: "negative",
+        summary: "Charged twice.", reasoning: "Billing article matched.",
+        draft: "Hi Alice, we will refund the duplicate charge.",
+        citations: [],
+      }) } }],
+    });
+
+    await analyseRequest("IT-1");
+    // No pending timers should remain after a successful fast response.
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("clears the timeout timer when the LLM rejects before the deadline", async () => {
+    vi.useFakeTimers();
+    mocks.chat.mockRejectedValue(new Error("LLM unavailable"));
+
+    await analyseRequest("IT-1");
+    // No pending timers should remain after a rejection either.
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
 
 describe("analyseRequest — slow Jira read", () => {
