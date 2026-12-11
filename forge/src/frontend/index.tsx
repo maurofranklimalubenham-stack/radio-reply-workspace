@@ -18,6 +18,8 @@ import ForgeReconciler, {
 import { invoke } from "@forge/bridge";
 import { parseMcpApprovalResponse } from "../mcp-approval-view";
 import type { McpApprovalView } from "../mcp-approval";
+import { publicationError } from "../publication-error";
+import type { PublicationError } from "../publication-error";
 
 type Priority = "low" | "medium" | "high" | "urgent";
 type Sentiment = "positive" | "neutral" | "negative";
@@ -65,7 +67,7 @@ interface TriageChange {
 type Phase =
   | { name: "loading" }
   | { name: "no-agent"; issueKey: string }
-  | { name: "ready"; result: Analysis; postError?: string }
+  | { name: "ready"; result: Analysis; postError?: PublicationError }
   | { name: "posting"; result: Analysis; visibility: Visibility }
   | { name: "posted"; issueKey: string; alreadyPosted: boolean; visibility: Visibility }
   | { name: "error"; message: string };
@@ -180,9 +182,7 @@ const App = () => {
         visibility,
       });
     } catch (e) {
-      // Keep the analysis and the agent's edited draft; posting again is safe
-      // because the resolver skips a reply that is already on the request.
-      setPhase({ name: "ready", result, postError: message(e) });
+      setPhase({ name: "ready", result, postError: publicationError(e) });
     }
   };
 
@@ -508,11 +508,19 @@ const App = () => {
       </Stack>
 
       {phase.name === "ready" && phase.postError && (
-        <SectionMessage title="The text was not confirmed" appearance="error">
-          <Text>{phase.postError}</Text>
+        <SectionMessage
+          title={
+            phase.postError.outcome === "unknown"
+              ? "The publish result is uncertain"
+              : "The reply was not posted"
+          }
+          appearance={phase.postError.outcome === "unknown" ? "warning" : "error"}
+        >
+          <Text>{phase.postError.message}</Text>
           <Text>
-            Your draft is kept. Posting again will not create a duplicate if the text is already on
-            the request.
+            {phase.postError.outcome === "unknown"
+              ? "Check the request comments before trying again. Do not post again until you have confirmed whether the reply was saved."
+              : "Nothing was posted. Your draft is kept; correct the problem and try again."}
           </Text>
         </SectionMessage>
       )}
