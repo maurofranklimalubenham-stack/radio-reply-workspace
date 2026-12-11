@@ -51,16 +51,30 @@ The approving agent's name is blurred in screenshots 5 and 6, and so are the ema
 
 ## How to test (for judges)
 
-You install SupportPilot AI on **your own** Jira Service Management site. You do not need access to the developer's site.
+You install SupportPilot AI on **your own** Jira Service Management site. You do not need access to the developer's site. Estimated time: 15–20 minutes for the full end-to-end run.
+
+There are three test paths. **Path A (Copilot panel) is the primary one** — complete it first. Paths B and C are optional and require additional setup.
+
+### Prerequisites
 
 **You need:** a Jira Service Management Cloud site where you are a site admin. If you don't have one, create a free one at [Atlassian Cloud for developers](https://go.atlassian.com/cloud-dev).
 
-1. **Install.** Open the [installation link](#supportpilot-ai) (table at the top), choose your site and click **Install**. There is nothing to configure: no API key, no separate SupportPilot account and no settings.
+**Two accounts are required for the full end-to-end test:**
+
+| Role | Account | Access needed |
+|---|---|---|
+| **Agent** | Your main account | Site admin + JSM agent access in the service space. On a new site the creator is usually an agent already. Being site admin alone is not enough. |
+| **Customer** | A second email address you can read | Portal access only — no agent licence needed. |
+
+If the panel shows *"Only a Jira Service Management agent with comment permission can do this"*, your account is missing agent access: go to your service space → **Project settings → People** and add yourself with the **Service Desk Team** role.
+
+Use a **separate browser profile or private window** for the customer account. One browser keeps only one Atlassian sign-in per site.
+
+**One-time setup (do this before any test path):**
+
+1. **Install.** Open the [installation link](#supportpilot-ai) (table at the top), choose your site and click **Install**. Nothing to configure.
 2. **Create a service space.** In Jira Service Management, create a space from the **Customer service** or **IT service** template.
-3. **Create a request.** Paste one of the test requests below (summary and description).
-4. **Open the copilot.** Open the request and click the Atlassian **"A"** icon under its title (tooltip "SupportPilot Copilot"). If it isn't there, use **Apps → View app actions → SupportPilot Copilot**. The analysis takes a few seconds. The first time, Atlassian asks you to **Allow access** for SupportPilot AI in a pop-up window; if nothing happens when you click, allow pop-ups for your Atlassian site and click again.
-5. **Check the result.** You should see intent, urgency and sentiment, a summary, *Why this draft* with the cited sources and their relevance, an editable draft, and the analysis mode at the bottom.
-6. **Approve.** Edit the draft if you like and click **Approve and reply to customer** (or **Post as internal note**). The reply appears in the request's activity as a comment ending with *Approved by @you*. Nothing is posted before you click.
+3. **Add the customer.** In your service space, open **Customers → Add customers**, enter the second email address and send the invitation. The customer sets a password from the invitation email.
 
 ### Test requests
 
@@ -80,30 +94,81 @@ These are made-up examples with no real customer data. On a new site with no kno
 
 For request 3, the panel shows a **Security notice** (or **Needs manual review**, if Atlassian's content moderation blocks it), and nothing is posted unless you approve it.
 
-### End-to-end: customer and support agent
+### Path A — Copilot panel (primary, ~15 min)
 
-The steps above show the agent's side. To see the whole support loop, play both roles on the same request: a customer who asks for help in the portal, and the agent who answers with SupportPilot.
+This is the complete customer → agent → customer loop. Complete this path before trying B or C.
 
-**You need two accounts on your site:**
+**Step 1 — Customer: raise a request**
 
-| Role | Who | Access |
-|---|---|---|
-| **Agent** | You | Jira Service Management agent access in the service space. Being site admin is not enough on its own; on a new site the person who created it is usually an agent already. |
-| **Customer** | A second email address you can read | Portal access only. It does not use an agent licence. |
+In the customer browser profile, open `https://<your-site>.atlassian.net/servicedesk/customer/portals`, choose your service space and raise a request using test request 1 or 2 above.
 
-SupportPilot checks agent access on every action that writes to Jira: without it, the panel shows *"Only a Jira Service Management agent with comment permission can do this"* and nothing is posted or changed. If you see that message, ask your site admin to add you as an agent of the service space.
+✔ Expected: the request appears in the portal with a reference number (e.g. IT-5).
 
-Add the customer from your service space: open **Customers → Add customers**, enter the second email address and send the invitation. The customer sets a password from the email. Use a separate browser profile or a private window for the customer: one browser keeps only one Atlassian sign-in per site.
+**Step 2 — Agent: open the same request**
 
-1. **Customer: raise a request.** In the customer window, open your help centre (`https://<your-site>.atlassian.net/servicedesk/customer/portals`), choose your service space and raise a request, for example test request 1 or 2 above.
-2. **Agent: open it.** In your agent window, open the same request in the service space queue.
-3. **Agent: analyse and review.** Open the SupportPilot Copilot and check the triage, the cited sources and the draft. Edit the draft if you like.
-4. **Agent: reply.** Click **Approve and reply to customer**.
-5. **Customer: read the reply.** Refresh the request in the customer window. The approved reply is there, ending with *Approved by @agent* with the agent's name. Internal notes on the request are never shown to the customer. The customer also gets the reply by email, if notifications are on.
-6. **Customer: answer.** Add a comment, for example `I tried those steps and it still happens.`
-7. **Agent: continue.** The customer's comment appears in the request. Open the copilot again: the analysis now includes the customer's follow-up, and you approve the next reply the same way.
+In your agent browser, open the service space queue. Find the request the customer just raised — it has the same reference number.
 
-Screenshot 6 above was taken this way, from a customer account with no agent role.
+✔ Expected: you see the full request with the customer's description.
+
+**Step 3 — Agent: open SupportPilot and analyse**
+
+Under the request title, click the Atlassian **"A"** icon (tooltip "SupportPilot Copilot"). If it isn't there, use **Apps → View app actions → SupportPilot Copilot**. The analysis takes a few seconds.
+
+The first time, Atlassian asks you to **Allow access** in a pop-up. If nothing happens when you click, allow pop-ups for your Atlassian site and click again.
+
+✔ Expected: the panel shows intent, urgency, sentiment, a summary, *Why this draft* with cited sources and their relevance, an editable draft, and the analysis mode at the bottom.
+
+**Step 4 — Agent: post an internal note**
+
+In the SupportPilot panel, click **Post as internal note** (do not click "Approve and reply to customer" yet).
+
+✔ Expected: a comment appears in the request's activity feed with a lock icon. It ends with *Approved by @you*.
+
+**Step 5 — Customer: confirm the internal note is hidden**
+
+In the customer browser profile, refresh the request page at `https://<your-site>.atlassian.net/servicedesk/customer/portals`.
+
+✔ Expected: the internal note does **not** appear in the customer's conversation. The customer sees only the original request.
+
+**Step 6 — Agent: approve a public reply**
+
+Back in the agent browser, open the SupportPilot panel again (or scroll to it if still open). Edit the draft if you like, then click **Approve and reply to customer**.
+
+✔ Expected: a public comment appears in the request's activity feed. It ends with *Approved by @you*.
+
+**Step 7 — Customer: read the reply and follow up**
+
+In the customer browser profile, refresh the request page.
+
+✔ Expected: the public reply is visible, ending with *Approved by @[agent name]*. Add a follow-up comment, for example: `I tried those steps and it still happens.`
+
+**Step 8 — Agent: analyse the follow-up**
+
+In the agent browser, open the SupportPilot panel again.
+
+✔ Expected: the new analysis includes the customer's follow-up comment in its context. A new draft is proposed.
+
+**Acceptance checklist for Path A:**
+
+| Check | Expected result |
+|---|---|
+| Customer raises request | Visible in portal with reference number |
+| Agent opens same request | Same reference number, full description visible |
+| SupportPilot analyses | Intent, urgency, sentiment, summary, sources, draft all shown |
+| Agent posts internal note | Appears in agent view with lock icon and *Approved by* line |
+| Customer refreshes portal | Internal note absent from customer conversation |
+| Agent posts public reply | Appears as public comment with *Approved by* line |
+| Customer refreshes portal | Public reply visible, signed *Approved by @agent* |
+| Customer adds follow-up | Comment recorded on the request |
+| Agent re-analyses | Follow-up included in new analysis context |
+
+### Path B — Rovo Agent (optional)
+
+Requires Rovo access on your Atlassian site. Ask the SupportPilot Agent in Rovo to analyse a request and draft a reply. Posting from Rovo takes two steps: the agent first receives the exact reply text and a confirmation prompt, and only that exact text can be posted in the second call. The panel path (Path A) does not depend on this.
+
+### Path C — MCP client (optional, advanced)
+
+Requires a third-party MCP client and admin enablement of the MCP tools on your site. See [Use SupportPilot from an MCP client](#use-supportpilot-from-an-mcp-client) above. The panel path (Path A) does not depend on this.
 
 ## How it works
 

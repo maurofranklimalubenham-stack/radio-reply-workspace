@@ -180,7 +180,10 @@ const comparable = (s: string) => s.replace(/\s+/g, " ").trim();
  * see postReply's approvalLabel and the MCP label in actions.ts.
  */
 function replyText(body: string): string {
-  return body.replace(/\n\s*\nApproved (?:by |through SupportPilot MCP by )\[[^\]]+\]\s*$/, "");
+  return body.replace(
+    /\n\s*\nApproved (?:by |in Rovo by |through SupportPilot MCP by )\[[^\]]+\]\s*$/,
+    "",
+  );
 }
 
 /**
