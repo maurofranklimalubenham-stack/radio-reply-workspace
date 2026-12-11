@@ -99,10 +99,11 @@ In every case nothing is posted without the agent's approval.
 | `src/resolver.ts` | Resolver functions called by the panel: analysis, posting, triage and MCP approval review |
 | `src/actions.ts` | Rovo and MCP action handlers: analysis, signed Rovo posting, and the panel-approved MCP publication flow |
 | `src/mcp-approval.ts` | Short-lived MCP approval record, one-time decision and publish claim |
+| `src/mcp-approval-view.ts` | Type definitions and response parser for the MCP approval state read by the panel |
 | `src/confirm.ts` | Signed confirmation token for Rovo posting: issue and verify |
 | `src/jira.ts` | Jira REST calls: read the request (`asUser()`), post the approved comment (`asApp()`), apply and undo triage (`asApp()`) |
 | `src/util.ts` | Shared helpers: `withTimeout`, `customerFirstName`, `escapeDelimiters` |
-| `src/*.test.ts` | Vitest suite, run in CI (`npm test`) |
+| `src/*.test.ts` | Vitest suite (6 files, 142 tests), run in CI (`npm test`) |
 
 ## Develop and deploy
 

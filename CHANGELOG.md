@@ -7,8 +7,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+---
+
+## [9.6.0] — 2026-12-08
+
+> **Note on version ordering:** versions 9.0.0–9.5.0 below were planned and
+> documented on 2026-12-02 with projected release dates (2026-12-15 to
+> 2026-12-19). Version 9.6.0 was committed on 2026-12-08 before those
+> projected dates arrived. The semantic version order (highest first) is
+> correct; the calendar dates are planning estimates, not actual release dates.
+
 ### Security
-- **Rovo confirmation token bound to the user** (`confirm.ts`, `actions.ts`): the HMAC now also signs the Rovo user's Atlassian account (`principal.accountId`). A token issued in one user's Rovo session is refused in another user's session, and the "Approved in Rovo by" line names the user the token was issued to. `post-approved-reply` refuses both steps when Forge gives no signed-in user. This matches the MCP path, where publishing was already tied to the approving user. 3 new tests.
+- **Rovo confirmation token bound to the user** (`confirm.ts`, `actions.ts`): the HMAC now also signs the Rovo user's Atlassian account (`principal.accountId`). A token issued in one user's Rovo session is refused in another user's session, and the "Approved in Rovo by" line names the user the token was issued to. `post-approved-reply` refuses both steps when Forge gives no signed-in user. This matches the MCP path, where publishing was already tied to the approving user. 3 new tests (142 total).
 
 ---
 

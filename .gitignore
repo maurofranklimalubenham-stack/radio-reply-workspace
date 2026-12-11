@@ -54,6 +54,7 @@ init-body.txt
 init-headers.txt
 init-response.txt
 response.json
+instrucoes
 
 # Judging reports (local only)
 *judging report.md
@@ -61,6 +62,12 @@ response.json
 
 # Codex workspace
 .codex/
+
+# Qodo AI (local tool config — empty dirs not tracked by Git)
+.qodo/
+
+# TanStack router cache (generated at build time)
+.tanstack/
 
 # ElevenLabs audio (large binary, local only)
 *.mp3

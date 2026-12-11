@@ -8,15 +8,20 @@ radio-reply-workspace/
 │   ├── src/
 │   │   ├── frontend/
 │   │   │   └── index.tsx       # Copilot panel UI (Forge UI Kit / @forge/react)
-│   │   ├── actions.ts          # Rovo action handlers (analyseIssue, postApprovedReply)
-│   │   ├── actions.test.ts     # Vitest tests for Rovo actions
+│   │   ├── actions.ts          # Rovo and MCP action handlers (analyseIssue, postApprovedReply, requestReplyApproval, publishMcpApprovedReply)
+│   │   ├── actions.test.ts     # Vitest tests for Rovo and MCP actions (34 tests)
 │   │   ├── ai.ts               # Deterministic fallback rules + sample KB articles
 │   │   ├── analysis.ts         # Main analysis entry point: prompt, LLM call, validation, fallback
-│   │   ├── analysis.test.ts    # Vitest tests for analysis
+│   │   ├── analysis.test.ts    # Vitest tests for analysis (40 tests)
 │   │   ├── confirm.ts          # HMAC-signed confirmation token for Rovo two-step posting
-│   │   ├── grounding.test.ts   # Vitest tests for grounding/sources
+│   │   ├── grounding.test.ts   # Vitest tests for grounding/sources (38 tests)
 │   │   ├── jira.ts             # Jira REST calls: read request, post comment, apply/undo triage
-│   │   ├── resolver.ts         # Forge resolver: panel bridge functions (analyse, postReply, applyTriage, undoTriage)
+│   │   ├── mcp-approval.ts     # Short-lived MCP approval record, one-time decision and publish claim
+│   │   ├── mcp-approval.test.ts # Vitest tests for MCP approval state machine (6 tests)
+│   │   ├── mcp-approval-view.ts # Type definitions and response parser for MCP approval state (panel)
+│   │   ├── mcp-approval-view.test.ts # Vitest tests for MCP approval view parser (11 tests)
+│   │   ├── resolver.ts         # Forge resolver: panel bridge functions (analyse, postReply, applyTriage, undoTriage, getMcpApproval, decideMcpApproval)
+│   │   ├── resolver.test.ts    # Vitest tests for resolver functions (13 tests)
 │   │   ├── sources.ts          # Grounding: KB articles, similar resolved requests, sample fallback
 │   │   └── util.ts             # Shared helpers: withTimeout, customerFirstName, escapeDelimiters
 │   ├── manifest.yml            # Forge app manifest: modules, functions, permissions, scopes
@@ -25,25 +30,18 @@ radio-reply-workspace/
 │   ├── tsconfig.test.json      # TypeScript config for Vitest
 │   ├── vitest.config.ts        # Vitest configuration
 │   ├── eslint.config.js        # ESLint config (flat config)
+│   ├── REVIEW_GUIDELINES.md    # Rules every change under forge/ must keep (human and CodeRabbit)
 │   └── README.md               # Forge-specific architecture and deployment docs
 │
 ├── src/                    # Separate web prototype (NOT connected to Jira; demo only)
 │   ├── components/
-│   │   ├── app/                # Shell, badges, logo, stat widgets
-│   │   ├── inbox/              # Conversation detail + copilot panel (demo UI)
+│   │   ├── mock/               # Mock/demo UI components
 │   │   └── ui/                 # shadcn/ui component library (Radix UI + Tailwind)
-│   ├── data/
-│   │   └── seed.ts             # Sample/mock data for the prototype
-│   ├── domain/
-│   │   └── types.ts            # Shared TypeScript types for the prototype
 │   ├── hooks/                  # React hooks (use-mobile)
 │   ├── lib/                    # Utilities: error capture, formatting, cn helper
+│   ├── mock/
+│   │   └── scenarios.ts        # Sample/mock data for the prototype
 │   ├── routes/                 # TanStack Router file-based routes
-│   ├── services/
-│   │   ├── ai.ts               # AI service stub (not connected)
-│   │   └── atlassian.ts        # Atlassian service stub (not connected)
-│   ├── store/
-│   │   └── workspace.tsx       # Global state store
 │   └── test/                   # Vitest + Testing Library tests
 │
 ├── docs/                   # Screenshots and judge/competitor docs
@@ -90,6 +88,24 @@ Rovo Agent
           ├── Step 1 (no token)   → confirm.ts issueToken() → return replyToConfirm + token
           └── Step 2 (with token) → confirm.ts verifyToken() → jira.ts postReply (asApp)
                                     KVS atomic claim (storage:app) prevents replay
+```
+
+### MCP Four-Step Approval
+
+```
+MCP Client
+    │
+    ├── actions.requestReplyApproval  → mcp-approval.ts createMcpApproval()
+    │                                   KVS stores pending reply (15 min TTL)
+    │                                   returns approvalId — never posts
+    │
+    ├── [JSM agent opens panel]       → resolver.getMcpApproval() → mcp-approval.ts
+    │   [agent approves/rejects]      → resolver.decideMcpApproval() → mcp-approval.ts decideMcpApproval()
+    │
+    └── actions.publishMcpApprovedReply
+          → mcp-approval.ts claimMcpPublication() (same-user + FAIL_IF_EXISTS)
+          → jira.ts postReply (asApp)
+          → mcp-approval.ts completeMcpPublication()
 ```
 
 ## Architectural Patterns

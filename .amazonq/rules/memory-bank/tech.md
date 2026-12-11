@@ -101,12 +101,13 @@ npm run format # prettier --write .
 - `llm` — Claude model registration
 - `jira:issuePanel` — the Copilot panel (UI Kit, `render: native`)
 - `rovo:agent` — SupportPilot Agent for Rovo chat
-- `action` — `analyse-issue` (GET) and `post-approved-reply` (CREATE)
-- `function` — `resolver`, `analyse-action`, `post-action`
+- `rovo:mcp` — SupportPilot MCP tools (`analyse-issue`, `request-reply-approval`, `publish-approved-reply`)
+- `action` — `analyse-issue` (GET), `post-approved-reply` (CREATE), `request-reply-approval` (CREATE), `publish-approved-reply` (CREATE)
+- `function` — `resolver`, `analyse-action`, `post-action`, `approval-action`, `publish-mcp-action`
 
 ## Permissions / Scopes
 Granular Jira scopes (no `write:jira-work`):
-`read:jira-work`, `write:comment:jira`, `write:comment.property:jira`, `write:issue:jira`,
+`read:jira-work`, `write:servicedesk-request`, `write:issue:jira`,
 `read:comment:jira`, `read:comment.property:jira`, `read:group:jira`, `read:project:jira`,
 `read:project-role:jira`, `read:user:jira`, `read:avatar:jira`,
 `read:servicedesk-request`, `read:knowledgebase:jira-service-management`, `storage:app`
