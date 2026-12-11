@@ -47,7 +47,7 @@ All screenshots come from a test Jira Service Management site with made-up reque
 | ![Internal note with a lock icon and an Approved by line](docs/video-v8-planning/v12/screenshots/05-internal-note.png) | ![Customer portal, seen by a customer-only account, showing the approved reply signed Approved by the agent](docs/video-v8-planning/v12/screenshots/06-portal-public-reply-v6.5.png) |
 | **5. Internal note:** only agents see it. "Approved by" records the agent who approved it. | **6. Customer portal:** seen from a customer account with no agent role. The customer gets the approved reply, signed "Approved by @agent"; internal notes are not shown. |
 | ![Security notice for a prompt-injection request](docs/video-v8-planning/v12/screenshots/07-injection-security-notice.png) | ![Safe draft that makes no refund commitment](docs/video-v8-planning/v12/screenshots/08-injection-safe-draft.png) |
-| **7. Prompt injection (IT-20):** instructions aimed at the assistant are flagged and treated as data. | **8. Safe draft:** the embedded instructions to promise a refund were disregarded. |
+| **7. Prompt injection (IT-6 / IT-24):** instructions aimed at the assistant are flagged and treated as data. | **8. Safe draft:** the embedded instructions to promise a refund were disregarded. |
 
 The approving agent's name is blurred in screenshots 5 and 6, and so are the email addresses in screenshot 6.
 
