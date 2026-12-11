@@ -65,18 +65,17 @@ There are three test paths. **Path A (Copilot panel) is the primary one** — co
 
 | Role | Account | Access needed |
 |---|---|---|
-| **Agent** | Your main account | Site admin + JSM agent access in the service space. On a new site the creator is usually an agent already. Being site admin alone is not enough. |
+| **Agent** | Your main account | Site admin + JSM agent access in the service space. On a new site the creator is usually an agent already. **Being site admin alone is not enough** — you also need the Service Desk Team role in the service space (see step 3 below). |
 | **Customer** | A second email address you can read | Portal access only — no agent licence needed. |
-
-If the panel shows *"Only a Jira Service Management agent with comment permission can do this"*, your account is missing agent access: go to your service space → **Project settings → People** and add yourself with the **Service Desk Team** role.
 
 Use a **separate browser profile or private window** for the customer account. One browser keeps only one Atlassian sign-in per site.
 
 **One-time setup (do this before any test path):**
 
 1. **Install.** Open the [installation link](#supportpilot-ai) (table at the top), choose your site and click **Install**. Nothing to configure.
-2. **Create a service space.** In Jira Service Management, create a space from the **Customer service** or **IT service** template.
-3. **Add the customer.** In your service space, open **Customers → Add customers**, enter the second email address and send the invitation. The customer sets a password from the invitation email.
+2. **Create a service space.** In Jira Service Management, create a space from the **Customer service** or **IT service** template. (Skip if you already have one.)
+3. **Confirm agent access.** In your service space, go to **Project settings → People** and verify your account has the **Service Desk Team** role. If it does not, add it now. Without this role the SupportPilot panel will show *"Only a Jira Service Management agent with comment permission can do this"* and you will not be able to post.
+4. **Add the customer.** In your service space, open **Customers → Add customers**, enter the second email address and send the invitation. The customer sets a password from the invitation email.
 
 ### Test requests
 
@@ -120,6 +119,8 @@ The first time, Atlassian asks you to **Allow access** in a pop-up. If nothing h
 
 ✔ Expected: the panel shows intent, urgency, sentiment, a summary, *Why this draft* with cited sources and their relevance, an editable draft, and the analysis mode at the bottom.
 
+> **Note on sources:** on a new site with no knowledge base articles and no resolved requests, all sources will be labelled **Sample**. This is expected — the app uses built-in sample articles as a fallback and always labels them as such. To see real sources cited, add a knowledge base article to your service space, or resolve one request and then analyse a similar one. The analysis and draft are fully functional with sample sources.
+
 **Step 4 — Agent: post an internal note**
 
 In the SupportPilot panel, click **Post as internal note** (do not click "Approve and reply to customer" yet).
@@ -131,6 +132,8 @@ In the SupportPilot panel, click **Post as internal note** (do not click "Approv
 In the customer browser profile, refresh the request page at `https://<your-site>.atlassian.net/servicedesk/customer/portals`.
 
 ✔ Expected: the internal note does **not** appear in the customer's conversation. The customer sees only the original request.
+
+> **Visibility check:** if the internal note *does* appear in the customer portal, stop the demonstration. Do not proceed to Step 6. Record the issue key, the comment text, and the browser profile you used, and contact the project owner via Devpost. This would indicate a visibility failure in the installed version and must be investigated before the demonstration continues.
 
 **Step 6 — Agent: approve a public reply**
 
@@ -168,9 +171,13 @@ In the agent browser, open the SupportPilot panel again.
 
 Requires Rovo access on your Atlassian site. Ask the SupportPilot Agent in Rovo to analyse a request and draft a reply. Posting from Rovo takes two steps: the agent first receives the exact reply text and a confirmation prompt, and only that exact text can be posted in the second call. The panel path (Path A) does not depend on this.
 
+✔ Minimum acceptance criterion: the Rovo agent returns an analysis and a draft reply for the request, and the first call to post does **not** post immediately — it returns the exact text to confirm and a prompt to proceed.
+
 ### Path C — MCP client (optional, advanced)
 
 Requires a third-party MCP client and admin enablement of the MCP tools on your site. See [Use SupportPilot from an MCP client](#use-supportpilot-from-an-mcp-client) above. The panel path (Path A) does not depend on this.
+
+✔ Minimum acceptance criterion: the MCP `analyse-issue` tool returns an analysis for the request; `request-reply-approval` stores a pending proposal without posting a comment; the JSM agent opens the SupportPilot panel and approves or rejects the exact text; and only after that approval does a call to `publish-approved-reply` post the comment. The comment does not appear automatically after panel approval — the MCP client must make the final `publish-approved-reply` call.
 
 ## How it works
 

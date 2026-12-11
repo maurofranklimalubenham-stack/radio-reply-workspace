@@ -208,13 +208,31 @@ Numeric literals use `_` separators for readability (`32_000`, `1_000_000`).
 
 ---
 
+## Credentials — ALWAYS read from `.env` first
+
+**Rule: never ask for credentials, never guess them. Read `.env` at `c:\Users\mauro\.copilot\repos\radio-reply-workspace\.env` before any operation that needs auth.**
+
+Key values (use without exposing in responses):
+- `GITHUB_TOKEN` — push, GitHub API calls (repo: `maurofranklimalubenham-stack/radio-reply-workspace`)
+- `ATLASSIAN_EMAIL` — Atlassian API basic-auth username
+- `ATLASSIAN_API_TOKEN` — Atlassian API basic-auth password (strip surrounding quotes before use)
+- `ATLASSIAN_TEST_USER_EMAIL` / `ATLASSIAN_TEST_USER_PASSWORD` — customer test account
+- `DEVPOST_TOKEN` — Devpost API
+- `HUGGINGFACE_TOKEN` — HuggingFace
+
+Atlassian sites under test:
+- Agent site: `supportpilot-mauro.atlassian.net`
+- Judge test site: `supportpilot-judge-test.atlassian.net`
+
+---
+
 ## Git & Pull Request Workflow
 
 ### Credentials
-- Windows Credential Manager stores `maurolima-sys` (wrong). Always bypass it with the token from `.env` (`GITHUB_TOKEN`).
+- Windows Credential Manager stores `maurolima-sys` (wrong). Always bypass it with `GITHUB_TOKEN` from `.env`.
 - Push and API calls use the token inline in the URL — never store or log it:
   ```
-  git -c credential.helper= push "https://maurofranklimalubenham-stack:<TOKEN>@github.com/maurofranklimalubenham-stack/radio-reply-workspace.git" <branch>
+  git -c credential.helper= push "https://maurofranklimalubenham-stack:<GITHUB_TOKEN>@github.com/maurofranklimalubenham-stack/radio-reply-workspace.git" <branch>
   ```
 
 ### Branch → PR → Merge flow

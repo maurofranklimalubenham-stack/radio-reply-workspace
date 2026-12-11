@@ -3,25 +3,32 @@
 This document provides Codegeist 2026 judges with the information needed to
 test SupportPilot AI on a dedicated Jira Service Management site.
 
+## Installation link
+
+**[Install SupportPilot AI on your Jira site](https://developer.atlassian.com/console/install/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7?signature=AYABeDAhfVOW7ZuK9dsQUpYTpjEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBYkCRlOCuPdqTCRE6xbvl6wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDIOrSso%2BGJvG2x377AIBEIA7oPxNWTuioCVZBqWCx5CgH4eBa5GKnhCF2qCCUy5OhjlI70IGN6wj%2Fpl6I4viWSP%2B%2Bd0EBGyMikEEBugAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgETLTEswSx90Q%2BarRGa2yHxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMxUy5RficEgdNCgF4AgEQgDskUbyD01F5A9DtqgGj5EMDl6VZTGHhmj0T5aFJFLyCcyTKAty2wMVgo4GUBJxP7TXyvrMLKoVR%2BctSMQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAQelBV%2FjzP9p5zjvXntg8BoAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAysFcD0S%2FgPg6wXNXgCARCAO6pBF7g0dTVwwjDyfPpAwLU3rL6NWkjYXa9OZBlsBn%2BRETCI%2BtZPkq3xhIzkZ1a1OH%2BdFl2STnuvVhKBAgAAAAAMAAAQAAAAAAAAAAAAAAAAAH2PJP0sXQdj4tvNWV1Dt07%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJDVKkcqx6O8DilML7sQUIRac%2BEubfEjwV4P7PeiG0jrNbQn50CSAYnJnDaMt%2BhAd8DGnNwQILV5YiUor4NFg%2BitoM%3D&product=jira)**
+
+You install it on **your own** Jira Service Management site. You do not need
+access to the developer's site. A Jira site admin clicks the link above, selects
+their site, and clicks **Install**. Nothing else to configure.
+
+For the full test guide, follow **Path A** in `README.md`.
+
+---
+
 > **Distribution status:** `Sharing with anyone` — confirmed in the Atlassian
 > Developer Console on 11 December 2026. Any Atlassian site admin can install
-> this app using the link below. No changes to distribution settings are needed.
+> this app using the link above. No changes to distribution settings are needed.
 >
 > **Forge deploy version:** 6 — Forge's installation/deployment revision,
 > confirmed via `forge install list -e production` on 11 December 2026.
 > Installed and up-to-date on both developer test sites. Last deployed to
 > production: 10 December 2026 16:21 UTC.
 >
-> **Functional app version:** 9.6.0 — the current application release, confirmed
-> by the newest release entry in `CHANGELOG.md`. This semantic version is
-> separate from Forge's deploy revision; Forge version 6 and app version 9.6.0
-> describe different versioning dimensions.
-
-**Installation link:**
-[Install SupportPilot AI](https://developer.atlassian.com/console/install/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7?signature=AYABeDAhfVOW7ZuK9dsQUpYTpjEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBYkCRlOCuPdqTCRE6xbvl6wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDIOrSso%2BGJvG2x377AIBEIA7oPxNWTuioCVZBqWCx5CgH4eBa5GKnhCF2qCCUy5OhjlI70IGN6wj%2Fpl6I4viWSP%2B%2Bd0EBGyMikEEBugAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgETLTEswSx90Q%2BarRGa2yHxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMxUy5RficEgdNCgF4AgEQgDskUbyD01F5A9DtqgGj5EMDl6VZTGHhmj0T5aFJFLyCcyTKAty2wMVgo4GUBJxP7TXyvrMLKoVR%2BctSMQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAQelBV%2FjzP9p5zjvXntg8BoAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAysFcD0S%2FgPg6wXNXgCARCAO6pBF7g0dTVwwjDyfPpAwLU3rL6NWkjYXa9OZBlsBn%2BRETCI%2BtZPkq3xhIzkZ1a1OH%2BdFl2STnuvVhKBAgAAAAAMAAAQAAAAAAAAAAAAAAAAAH2PJP0sXQdj4tvNWV1Dt07%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJDVKkcqx6O8DilML7sQUIRac%2BEubfEjwV4P7PeiG0jrNbQn50CSAYnJnDaMt%2BhAd8DGnNwQILV5YiUor4NFg%2BitoM%3D&product=jira)
-
-You install it on **your own** Jira Service Management site. You do not need
-access to the developer's site. See the full test guide in `README.md`.
+> **Functional app version:** 9.6.0 — the last documented release, as recorded
+> in `CHANGELOG.md`. This is the version the developer deployed to production;
+> independent verification of the currently installed build was not performed.
+> This semantic version is separate from Forge's deploy revision; Forge version 6
+> and app version 9.6.0 describe different versioning dimensions.
 
 ---
 
