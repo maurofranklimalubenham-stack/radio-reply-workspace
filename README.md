@@ -22,6 +22,8 @@ Built on Atlassian Forge for Codegeist 2026 (category: Apps for Business Teams; 
 2. **Open SupportPilot** from the row of buttons under the request title: either the Atlassian "A" icon (tooltip "SupportPilot Copilot") or **Apps → View app actions → SupportPilot Copilot**, depending on your site.
 3. **Review the analysis and the draft** (intent, urgency, sentiment, summary, why this draft, cited sources), edit the reply if you like, and choose **Approve and reply to customer** or **Post as internal note** (only agents see it). The comment ends with **"Approved by @you"**, so every reply records which agent approved it. Nothing is posted before you click.
 
+For the full customer → agent → customer loop, see [Path A in the judge test guide](#path-a--copilot-panel-primary-15-min) below.
+
 Optionally, click **Apply triage** to set the suggested priority and add a `supportpilot-<category>` label. It never lowers an existing higher priority, and **Undo** reverts it.
 
 You can also ask the **SupportPilot Agent** in Rovo to analyse a request. Posting from Rovo takes two steps: the agent first gets the exact reply to show you, and only that exact text can be posted afterwards. The code enforces this with an HMAC-signed token that binds the issue key, the exact reply text, the visibility and the approving Atlassian user to a short expiry window. Before posting, the app also checks that this user is a Jira Service Management agent with comment permission on the request. The token cannot be reused, cannot be forged without the server-side secret, and is claimed atomically in Forge KV storage so concurrent calls cannot both succeed. Details in [`forge/README.md`](forge/README.md).
