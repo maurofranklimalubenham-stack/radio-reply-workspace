@@ -25,7 +25,14 @@ export interface IssueResponse {
     labels?: string[];
     description: AdfNode | null;
     reporter: { accountId: string; displayName: string } | null;
-    comment?: { comments: { body: AdfNode; author: { accountId: string } }[] };
+    comment?: {
+      comments: {
+        body: AdfNode;
+        author: { accountId: string };
+        /** JSM: false for internal notes. Absent outside service projects. */
+        jsdPublic?: boolean;
+      }[];
+    };
   };
 }
 
