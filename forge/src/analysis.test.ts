@@ -38,7 +38,14 @@ import {
   INJECTION_FLAG,
   JIRA_READ_TIMEOUT_MS,
 } from "./analysis";
-import { analyseIssueFromData, buildReplyAdf, postReply, COMMENT_WRITE_TIMEOUT_MS } from "./jira";
+import {
+  adfToText,
+  analyseIssueFromData,
+  buildReplyAdf,
+  fetchIssue,
+  postReply,
+  COMMENT_WRITE_TIMEOUT_MS,
+} from "./jira";
 import { customerFirstName } from "./util";
 
 function fakeIssue(overrides: { summary?: string; description?: string } = {}) {
@@ -72,13 +79,28 @@ function jiraReturns(issue: ReturnType<typeof fakeIssue>) {
     if (String(url).startsWith("/rest/api/3/search/jql")) {
       return { ok: true, json: async () => ({ issues: site.past }) };
     }
+    if (String(url).includes("/comment?")) {
+      const comments = issue.fields.comment.comments;
+      return {
+        ok: true,
+        json: async () => ({
+          startAt: 0,
+          maxResults: 100,
+          total: comments.length,
+          comments,
+        }),
+      };
+    }
     return { ok: true, json: async () => issue };
   });
 }
 
 /** Reads of the request itself (not the knowledge base or search). */
 const issueReads = () =>
-  mocks.requestJira.mock.calls.filter(([u]) => String(u).startsWith("/rest/api/3/issue/")).length;
+  mocks.requestJira.mock.calls.filter(([u]) => {
+    const url = String(u);
+    return url.startsWith("/rest/api/3/issue/") && !url.includes("/comment?");
+  }).length;
 
 function userPromptSentToLlm(): string {
   const args = mocks.chat.mock.calls[0][0] as { messages: { role: string; content: string }[] };
@@ -173,6 +195,17 @@ describe("analyseRequest — sample-safe drafting instruction", () => {
       }
       if (String(url).startsWith("/rest/api/3/search/jql")) {
         return { ok: true, json: async () => ({ issues: [] }) };
+      }
+      if (String(url).includes("/comment?")) {
+        return {
+          ok: true,
+          json: async () => ({
+            startAt: 0,
+            maxResults: 100,
+            total: 0,
+            comments: [],
+          }),
+        };
       }
       return { ok: true, json: async () => fakeIssue() };
     });
@@ -604,6 +637,47 @@ describe("auth routing — writes always use asApp", () => {
   });
 });
 
+describe("fetchIssue comment history", () => {
+  it("retrieves every page and returns comments oldest-first", async () => {
+    const latest = note("latest", "u1", true);
+    const oldest = note("oldest", "u1", true);
+    const middle = note("middle", "u1", true);
+    Object.assign(latest, { created: "2026-03-03T00:00:00.000Z" });
+    Object.assign(oldest, { created: "2026-03-01T00:00:00.000Z" });
+    Object.assign(middle, { created: "2026-03-02T00:00:00.000Z" });
+    mocks.requestJira
+      .mockResolvedValueOnce({ ok: true, json: async () => fakeIssue() })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          startAt: 0,
+          maxResults: 2,
+          total: 3,
+          comments: [latest, oldest],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          startAt: 2,
+          maxResults: 2,
+          total: 3,
+          comments: [middle],
+        }),
+      });
+
+    const issue = await fetchIssue("IT-1");
+
+    expect(issue.fields.comment?.comments.map((c) => adfToText(c.body))).toEqual([
+      "oldest",
+      "middle",
+      "latest",
+    ]);
+    expect(String(mocks.requestJira.mock.calls[1][0])).toContain("startAt=0");
+    expect(String(mocks.requestJira.mock.calls[2][0])).toContain("startAt=2");
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Follow-ups: the model sees the public conversation, never internal notes
 // ---------------------------------------------------------------------------
@@ -635,6 +709,10 @@ describe("buildConversation", () => {
 
   it("drops non-customer comments whose visibility is unknown", () => {
     expect(buildConversation([note("note", "a2")], "u1")).toEqual([]);
+  });
+
+  it("drops reporter comments explicitly marked internal", () => {
+    expect(buildConversation([note("Agent-only customer detail", "u1", false)], "u1")).toEqual([]);
   });
 
   it("keeps only the latest six messages", () => {
