@@ -11,7 +11,13 @@
  */
 
 import { chat } from "@forge/llm";
-import { fetchIssue, analyseIssueFromData, adfToText, type AdfNode } from "./jira";
+import {
+  fetchIssue,
+  analyseIssueFromData,
+  adfToText,
+  stripApprovalLine,
+  type AdfNode,
+} from "./jira";
 import { type AnalysisResult, type Citation } from "./ai";
 import { retrieveSources, SOURCE_LABEL, type Source } from "./sources";
 import { customerFirstName, withTimeout, escapeDelimiters } from "./util";
@@ -121,9 +127,6 @@ export interface ConversationMessage {
 const MAX_CONVERSATION_MESSAGES = 6;
 const MAX_MESSAGE_CHARS = 1200;
 
-/** Approval line added under every posted reply (see jira.ts postReply and actions.ts). */
-const APPROVAL_LINE = /\s*Approved (?:in Rovo |through SupportPilot MCP )?by\b[^\n]*$/;
-
 /**
  * The public conversation after the original request, oldest first.
  * - Customer messages: comments written by the reporter.
@@ -138,10 +141,11 @@ export function buildConversation(
 ): ConversationMessage[] {
   return comments
     .map((c): ConversationMessage | null => {
+      if (c.jsdPublic === false) return null;
       const fromCustomer = !!reporterAccountId && c.author?.accountId === reporterAccountId;
       if (!fromCustomer && c.jsdPublic !== true) return null;
       const raw = adfToText(c.body);
-      const text = (fromCustomer ? raw : raw.replace(APPROVAL_LINE, "")).trim();
+      const text = (fromCustomer ? raw : stripApprovalLine(raw)).trim();
       if (!text) return null;
       return { from: fromCustomer ? "customer" : "support", text: clip(text, MAX_MESSAGE_CHARS) };
     })
@@ -169,7 +173,10 @@ export async function analyseRequest(
   // as "I tried those steps" can be understood and answered.
   const comments = issue.fields.comment?.comments ?? [];
   const reporterComments = comments
-    .filter((c) => reporterAccountId && c.author?.accountId === reporterAccountId)
+    .filter(
+      (c) =>
+        c.jsdPublic !== false && reporterAccountId && c.author?.accountId === reporterAccountId,
+    )
     .map((c) => adfToText(c.body))
     .join("\n");
 

@@ -5,6 +5,14 @@ import { withTimeout } from "./util";
 
 export type AdfNode = { type?: string; text?: string; content?: AdfNode[] };
 
+export interface IssueComment {
+  body: AdfNode;
+  author: { accountId: string };
+  /** JSM: false for internal notes. Absent outside service projects. */
+  jsdPublic?: boolean;
+  created?: string;
+}
+
 /** Flattens any Atlassian Document Format node into plain text. */
 export function adfToText(node: AdfNode | null | undefined): string {
   if (!node) return "";
@@ -26,12 +34,7 @@ export interface IssueResponse {
     description: AdfNode | null;
     reporter: { accountId: string; displayName: string } | null;
     comment?: {
-      comments: {
-        body: AdfNode;
-        author: { accountId: string };
-        /** JSM: false for internal notes. Absent outside service projects. */
-        jsdPublic?: boolean;
-      }[];
+      comments: IssueComment[];
     };
   };
 }
@@ -72,10 +75,49 @@ function writeAs() {
 export async function fetchIssue(issueKey: string): Promise<IssueResponse> {
   const requester = await readAs();
   const res = await requester.requestJira(
-    route`/rest/api/3/issue/${issueKey}?fields=summary,description,comment,reporter,priority,labels`,
+    route`/rest/api/3/issue/${issueKey}?fields=summary,description,reporter,priority,labels`,
   );
   if (!res.ok) throw new Error(`Could not read ${issueKey} (Jira API ${res.status}).`);
-  return (await res.json()) as IssueResponse;
+  const issue = (await res.json()) as IssueResponse;
+  const comments: IssueComment[] = [];
+  let startAt = 0;
+
+  while (true) {
+    const commentsRes = await requester.requestJira(
+      route`/rest/api/3/issue/${issueKey}/comment?startAt=${startAt}&maxResults=100&orderBy=created`,
+    );
+    if (!commentsRes.ok) {
+      throw new Error(
+        `Could not read the comments on ${issueKey} (Jira API ${commentsRes.status}).`,
+      );
+    }
+    const page = (await commentsRes.json()) as {
+      startAt?: number;
+      maxResults?: number;
+      total?: number;
+      isLast?: boolean;
+      comments?: IssueComment[];
+    };
+    const values = page.comments ?? [];
+    comments.push(...values);
+    const nextStart = (page.startAt ?? startAt) + values.length;
+    const totalReached = typeof page.total === "number" && nextStart >= page.total;
+    const unpaginatedShortPage =
+      page.total === undefined &&
+      page.isLast === undefined &&
+      values.length < (page.maxResults ?? 100);
+    if (page.isLast === true || values.length === 0 || totalReached || unpaginatedShortPage) {
+      break;
+    }
+    startAt = nextStart;
+  }
+
+  comments.sort((a, b) => {
+    if (!a.created || !b.created) return 0;
+    return Date.parse(a.created) - Date.parse(b.created);
+  });
+  issue.fields.comment = { comments };
+  return issue;
 }
 
 export async function analyseIssue(
@@ -94,7 +136,7 @@ export function analyseIssueFromData(
 ): AnalysisResult & { issueKey: string } {
   const reporter = issue.fields.reporter;
   const customerComments = (issue.fields.comment?.comments ?? [])
-    .filter((c) => reporter && c.author?.accountId === reporter.accountId)
+    .filter((c) => c.jsdPublic !== false && reporter && c.author?.accountId === reporter.accountId)
     .map((c) => adfToText(c.body))
     .join(" ");
   const text = `${adfToText(issue.fields.description)} ${customerComments}`.trim();
@@ -186,9 +228,9 @@ const comparable = (s: string) => s.replace(/\s+/g, " ").trim();
  * Both labels end with a space before the mention ("Approved by [~accountid:…]");
  * see postReply's approvalLabel and the MCP label in actions.ts.
  */
-function replyText(body: string): string {
+export function stripApprovalLine(body: string): string {
   return body.replace(
-    /\n\s*\nApproved (?:by |in Rovo by |through SupportPilot MCP by )\[[^\]]+\]\s*$/,
+    /\s+Approved (?:in Rovo |through SupportPilot MCP )?by(?:\s+\[[^\]]+\])?\s*$/,
     "",
   );
 }
@@ -219,7 +261,8 @@ export async function hasCommentWithText(
   const data = (await res.json()) as { values?: { body?: string; public?: boolean }[] };
   const wanted = comparable(text);
   return (data.values ?? []).some((c) => {
-    if (typeof c.body !== "string" || comparable(replyText(c.body)) !== wanted) return false;
+    if (typeof c.body !== "string" || comparable(stripApprovalLine(c.body)) !== wanted)
+      return false;
     if (!visibility) return true;
     // An internal note and a customer reply with the same text are different posts.
     return c.public === (visibility === "public");
