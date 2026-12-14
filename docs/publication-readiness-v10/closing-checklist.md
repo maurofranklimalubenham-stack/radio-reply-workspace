@@ -1,6 +1,6 @@
 # Checklist de encerramento com evidências — SupportPilot AI
 
-Data: 2026-12-14. `main` em `565570a` (PR #43). Produção: **6.9.0**, implantada desse `main` em 2026-12-14 (PR #42: após nota interna, "Send this text to the customer" devolve o mesmo rascunho revisto sem nova análise). Devpost atualizado em 2026-12-14.
+Data: 2026-12-14. `main` em `7f1c393` (PR #45). Produção: **6.9.0**, implantada a partir do `77bf7d5`; nenhuma mudança em `forge/` desde então (PRs #43–#45 só tocaram em documentação). Devpost atualizado em 2026-12-14.
 Development no site de teste: **10.3.0**.
 
 Cada item só conta como concluído quando há uma evidência que outra pessoa
@@ -10,13 +10,14 @@ os itens de validação real.
 
 ## Resultado medido
 
-**27 de 47 pontos (57%)** dos itens de validação e encerramento.
+**29 de 47 pontos (62%)** dos itens de validação e encerramento.
 
 Esse número mede **a prova final**, não o produto construído: as
 funcionalidades estão implementadas e testadas no código, e a submissão está
 publicada. O que falta é, sobretudo, validação que depende de ações fora do
-código (o formulário do Devpost, um site limpo, Rovo e MCP ativados, uma conta
-que não seja agente).
+código (Rovo e MCP ativados, uma conta que não seja agente).
+
+**Critério de saída atingido em 2026-12-14.** Todas as decisões pendentes foram tomadas (ver abaixo). O projeto está encerrado para o Codegeist 2026.
 
 ## Itens
 
@@ -62,7 +63,7 @@ plataforma, documentado (conta 0).
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
 | 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ✓ | 2026-12-14: a produção **6.9.0** é o `main`, e o Devpost foi alinhado com o README novo. *Testing instructions*: o bloco do cliente foi trocado pelos 6 passos do Path A (interruptor *Portal-only customers* quando *Add customers* é recusado, nota interna, **Send this text to the customer**, follow-up). *About the project*: aponta para "How to test (for judges)", Path A; ganhou o item *Keep the same reviewed text* e uma nota dizendo que o vídeo é de uma versão anterior. Página pública conferida (lida, nada salvo): as três mudanças aparecem e a referência antiga "End-to-end: customer and support agent" sumiu. Formulário conferido depois de salvar, numa leitura separada sem salvar nada: *Testing instructions* com o bloco de 6 passos idêntico ao texto proposto, as 7 frases-chave presentes, a frase antiga "Use a private window…" ausente, e os blocos *Requirements*, Rovo e MCP intactos; link de instalação com 1450 caracteres; vídeo `VdxwCPJgTeE`; status **SUBMITTED, 5/5**; categoria **Apps for Business Teams**; bônus **Best app with Atlassian MCP**. Antes: a produção 6.7.0 era o `main`; o README descreve a trava de agente e o token do Rovo como são (PRs #28 e #31); o link e o vídeo do Devpost são os mesmos do README. Em 2026-12-10 o Devpost recebeu o requisito de acesso de agente e o percurso cliente–agente, na página pública e nas instruções de teste do formulário (texto em `devpost-text-changes.md`). Conferido depois de salvar: a submissão continua SUBMITTED, com a mesma categoria e o mesmo bônus. |
-| 15 | Decisão formal sobre o onboarding | 2 | ◐ | A revisão (`docs/onboarding-design/review.md`, fora do repositório) recomenda PRs 2–4; o PR 2 está no `main`. Falta decidir se 3 e 4 ficam fora desta entrega. |
+| 15 | Decisão formal sobre o onboarding | 2 | ✓ | Decisão registrada em 2026-12-14: congelar o onboarding depois do PR 2; os PRs 3 e 4 ficam fora desta entrega. O PR 2 está no `main`; a decisão consta também em **Decisões de encerramento** abaixo. |
 
 ## Percurso cliente → agente → cliente no site de teste (não conta pontos)
 
@@ -94,7 +95,6 @@ ajuste de prompt, não defeito de leitura, e não bloqueia a submissão.
 |---|---|---|
 | Você + eu | KB real: um artigo de base de conhecimento ou um pedido resolvido no site limpo, e analisar um pedido parecido (o item 3 já foi feito em 2026-12-14) | 8 |
 | Você | Ativar Rovo e o MCP no site de teste (tem custo de uso) | 12, 13 |
-| Decisão | Congelar o onboarding depois do PR 2 | 15 |
 
 ## Critério de saída proposto
 
@@ -105,5 +105,17 @@ ser fechado pela interface.)
 Rovo e MCP (12, 13) só entram se você decidir concorrer com prova de ponta a
 ponta; a KB real (8) entra se o site limpo tiver artigos.
 
-Estado em 2026-12-14: **critério revisto atingido** (27/47). A partir de agora,
-só correções de defeito, de requisito oficial ou de segurança.
+Estado em 2026-12-14: **critério revisto atingido** (29/47 medidos; limiar de
+27/47). A partir de agora, só correções de defeito, de requisito oficial ou de
+segurança.
+
+## Decisões de encerramento (2026-12-14)
+
+**A7 — Dependências (`npm audit --omit=dev` em `forge/`):** 0 críticas, 9 altas, 7 moderadas. Todas indiretas, vindas de `@forge/react`, `@forge/bridge` e `@forge/manifest` (pacotes da Atlassian). A única advisory com CVE diretamente identificável é GHSA-c8x8-7fp4-3x9w (XSS em paste do ProseMirror) — **não alcançável** no painel SupportPilot (o UI Kit não expõe paste de HTML arbitrário). Fix requer major bump em pacotes da Atlassian (`isSemVerMajor: true`), fora do controlo do app. **Risco aceite** (INFERIDO: a não-alcançabilidade é inferida, não verificada por auditoria de código). Ação pós-Codegeist: actualizar `@forge/react` e `@forge/bridge` quando a Atlassian publicar versões sem a vulnerabilidade.
+
+**B4b — "Approved by @agente" visível para o cliente:** mantido. O README e o Devpost descrevem este comportamento explicitamente. Mudar agora exigiria alterações coordenadas em código, README e Devpost durante o período de julgamento. Decisão: manter o comportamento actual.
+
+**Onboarding — PRs 3 e 4:** adiar para depois desta entrega. Evidência: o PR 2
+já está no `main`; a revisão em `docs/onboarding-design/review.md` documenta o
+plano original de PRs 2–4; e a decisão de encerramento é congelar o onboarding
+após o PR 2. Os PRs 3 e 4 não fazem parte da submissão do Codegeist 2026.
