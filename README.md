@@ -141,7 +141,7 @@ The first time, Atlassian asks you to **Allow access** in a pop-up. If nothing h
 
 In the SupportPilot panel, click **Post as internal note** (do not click "Approve and reply to customer" yet).
 
-✔ Expected: a comment appears in the request's activity feed with a lock icon. It ends with *Approved by @you*. The panel now shows *Internal note added* and an **Analyse again** button instead of the draft.
+✔ Expected: a comment appears in the request's activity feed with a lock icon. It ends with *Approved by @you*. The panel now shows *Internal note added*, with **Send this text to the customer** and **Analyse again**.
 <!-- evidence: item 3 capture 18 -->
 
 **Step 5 — Customer: confirm the internal note is hidden**
@@ -155,9 +155,8 @@ In the customer browser profile, open **Requests** at the top of the help centre
 
 **Step 6 — Agent: approve a public reply**
 
-Back in the agent browser, scroll to the SupportPilot panel and click **Analyse again**. Wait for the new draft, **read it**, edit it if you like, then click **Approve and reply to customer**.
-
-> **Known limitation:** after an internal note is posted, the panel does not keep the draft. *Analyse again* runs a new analysis, so the public reply draft can be worded differently from the internal note. Always review the new draft before approving it.
+Back in the agent browser, scroll to the SupportPilot panel and click **Send this text to the customer**. The panel returns to the same draft you reviewed in Step 4, with no new analysis. Edit it if you like, then click **Approve and reply to customer**. (*Analyse again* runs a fresh analysis instead; read its new draft before approving.)
+<!-- evidence: item 3 captures 25, 26 (production 6.9.0) -->
 
 ✔ Expected: a public comment appears in the request's activity feed. It ends with *Approved by @you*.
 
