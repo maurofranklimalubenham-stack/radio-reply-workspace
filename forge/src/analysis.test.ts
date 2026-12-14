@@ -32,6 +32,7 @@ const authMocks = vi.hoisted(() => ({
 
 import {
   analyseRequest,
+  buildConversation,
   extractJson,
   escapeDelimiters,
   INJECTION_FLAG,
@@ -590,5 +591,84 @@ describe("auth routing — writes always use asApp", () => {
     // Must not throw even though asUser would throw.
     await expect(pr("IT-1", "Hello.")).resolves.toBeUndefined();
     expect(mocks.requestJira).toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Follow-ups: the model sees the public conversation, never internal notes
+// ---------------------------------------------------------------------------
+const adf = (text: string) => ({
+  type: "doc",
+  content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+});
+const note = (text: string, accountId: string, jsdPublic?: boolean) => ({
+  body: adf(text),
+  author: { accountId },
+  jsdPublic,
+});
+
+describe("buildConversation", () => {
+  it("keeps customer comments and public support replies, in order, and drops internal notes", () => {
+    const out = buildConversation(
+      [
+        note("Internal: customer is a VIP, refund quietly.", "app", false),
+        note("Please reply with both invoice numbers. Approved by", "app", true),
+        note("I tried those steps and it still happens.", "u1", true),
+      ],
+      "u1",
+    );
+    expect(out).toEqual([
+      { from: "support", text: "Please reply with both invoice numbers." },
+      { from: "customer", text: "I tried those steps and it still happens." },
+    ]);
+  });
+
+  it("drops non-customer comments whose visibility is unknown", () => {
+    expect(buildConversation([note("note", "a2")], "u1")).toEqual([]);
+  });
+
+  it("keeps only the latest six messages", () => {
+    const many = Array.from({ length: 9 }, (_, n) => ({
+      body: adf(`message ${n}`),
+      author: { accountId: "u1" },
+    }));
+    const out = buildConversation(many, "u1");
+    expect(out).toHaveLength(6);
+    expect(out[0].text).toBe("message 3");
+    expect(out[5].text).toBe("message 8");
+  });
+});
+
+describe("analyseRequest with a customer follow-up", () => {
+  it("sends the support reply and the follow-up, labelled, and asks to answer the latest message", async () => {
+    const issue = fakeIssue({ summary: "Charged twice", description: "I was charged twice." });
+    (issue.fields.comment.comments as unknown[]).push(
+      note("Secret internal note", "app", false),
+      note("Please send both invoice numbers. Approved by", "app", true),
+      note("I tried those steps and it still happens.", "u1", true),
+    );
+    jiraReturns(issue);
+    llmReturns(GOOD);
+
+    await analyseRequest("IT-1");
+    const prompt = userPromptSentToLlm();
+
+    expect(prompt).toContain("Original request:\nI was charged twice.");
+    expect(prompt).toContain("[Support team reply]\nPlease send both invoice numbers.");
+    expect(prompt).toContain("[Customer follow-up]\nI tried those steps and it still happens.");
+    const replyAt = prompt.indexOf("[Support team reply]");
+    expect(replyAt).toBeLessThan(prompt.indexOf("[Customer follow-up]"));
+    expect(prompt).toContain("answer the customer's LATEST follow-up");
+    expect(prompt).not.toContain("Secret internal note");
+    expect(prompt).not.toContain("Approved by");
+  });
+
+  it("adds no follow-up instruction when the customer has not written again", async () => {
+    jiraReturns(fakeIssue({ description: "First message only." }));
+    llmReturns(GOOD);
+    await analyseRequest("IT-1");
+    const prompt = userPromptSentToLlm();
+    expect(prompt).not.toContain("Conversation since then");
+    expect(prompt).not.toContain("LATEST follow-up");
   });
 });
