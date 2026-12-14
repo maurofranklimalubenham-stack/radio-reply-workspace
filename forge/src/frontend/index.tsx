@@ -19,6 +19,8 @@ import { invoke } from "@forge/bridge";
 import { parseMcpApprovalResponse } from "../mcp-approval-view";
 import type { McpApprovalView } from "../mcp-approval";
 import { publicationError } from "../publication-error";
+import { backToReviewedDraft, canReuseReviewedDraft } from "../panel-phase";
+import type { PostedPhase } from "../panel-phase";
 import type { PublicationError } from "../publication-error";
 
 type Priority = "low" | "medium" | "high" | "urgent";
@@ -69,7 +71,7 @@ type Phase =
   | { name: "no-agent"; issueKey: string }
   | { name: "ready"; result: Analysis; postError?: PublicationError }
   | { name: "posting"; result: Analysis; visibility: Visibility }
-  | { name: "posted"; issueKey: string; alreadyPosted: boolean; visibility: Visibility }
+  | PostedPhase<Analysis>
   | { name: "error"; message: string };
 
 type Triage =
@@ -177,6 +179,7 @@ const App = () => {
       };
       setPhase({
         name: "posted",
+        result,
         issueKey: result.issueKey,
         alreadyPosted: !!res?.alreadyPosted,
         visibility,
@@ -347,7 +350,20 @@ const App = () => {
               ? `This text was already on ${phase.issueKey} as ${WHERE[phase.visibility]}, so it was not posted again.`
               : `Your approved text was added to ${phase.issueKey} as ${WHERE[phase.visibility]}.`}
           </Text>
-          <Button onClick={load}>Analyse again</Button>
+          <ButtonGroup>
+            {canReuseReviewedDraft(phase) && (
+              <Button appearance="primary" onClick={() => setPhase(backToReviewedDraft(phase))}>
+                Send this text to the customer
+              </Button>
+            )}
+            <Button onClick={load}>Analyse again</Button>
+          </ButtonGroup>
+          {canReuseReviewedDraft(phase) && (
+            <Text>
+              Opens the same draft you just reviewed, so you can approve it as the customer reply.
+              Nothing is sent until you click Approve.
+            </Text>
+          )}
         </SectionMessage>
       </Stack>
     );
