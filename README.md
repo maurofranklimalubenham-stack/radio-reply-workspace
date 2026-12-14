@@ -129,7 +129,7 @@ In the SupportPilot panel, click **Post as internal note** (do not click "Approv
 
 **Step 5 — Customer: confirm the internal note is hidden**
 
-In the customer browser profile, refresh the request page at `https://<your-site>.atlassian.net/servicedesk/customer/portals`.
+In the customer browser profile, open **Requests** at the top of the help centre (`https://<your-site>.atlassian.net/servicedesk/customer/user/requests`) and open the request raised in Step 1. If it is already open, refresh the page.
 
 ✔ Expected: the internal note does **not** appear in the customer's conversation. The customer sees only the original request.
 
