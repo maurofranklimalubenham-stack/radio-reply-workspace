@@ -254,10 +254,7 @@ export async function analyseRequest(
     });
     let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
     const timeoutPromise = new Promise<never>((_, reject) => {
-      timeoutHandle = setTimeout(
-        () => reject(new LlmOutputError("LLM timeout")),
-        llmTimeoutMs,
-      );
+      timeoutHandle = setTimeout(() => reject(new LlmOutputError("LLM timeout")), llmTimeoutMs);
     });
     let response: Awaited<typeof llmPromise>;
     try {

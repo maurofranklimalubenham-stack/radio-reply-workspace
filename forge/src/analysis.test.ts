@@ -259,12 +259,22 @@ describe("analyseRequest — LLM timeout fits the handler budget", () => {
   it("clears the timeout timer when the LLM responds before the deadline", async () => {
     vi.useFakeTimers();
     mocks.chat.mockResolvedValue({
-      choices: [{ finish_reason: "stop", message: { content: JSON.stringify({
-        intent: "Billing", urgency: "high", sentiment: "negative",
-        summary: "Charged twice.", reasoning: "Billing article matched.",
-        draft: "Hi Alice, we will refund the duplicate charge.",
-        citations: [],
-      }) } }],
+      choices: [
+        {
+          finish_reason: "stop",
+          message: {
+            content: JSON.stringify({
+              intent: "Billing",
+              urgency: "high",
+              sentiment: "negative",
+              summary: "Charged twice.",
+              reasoning: "Billing article matched.",
+              draft: "Hi Alice, we will refund the duplicate charge.",
+              citations: [],
+            }),
+          },
+        },
+      ],
     });
 
     await analyseRequest("IT-1");
