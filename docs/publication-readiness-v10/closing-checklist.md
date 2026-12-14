@@ -21,7 +21,8 @@ que não seja agente).
 ## Itens
 
 Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parcial
-(conta 0); ✗ = pendente ou bloqueado (conta 0).
+(conta 0); ✗ = pendente ou bloqueado (conta 0); ⊘ = aceito como limitação da
+plataforma, documentado (conta 0).
 
 ### Submissão
 
@@ -46,7 +47,7 @@ Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parci
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
 | 9 | Agente autorizado publica e faz a triagem | 3 | ✓ | Com a trava (PR #26): publicação `10069` e triagem em development 10.2.0; triagem e Undo em produção 6.6.0. |
-| 10 | Não agente não consegue escrever | 4 | ◐ | Teste manual **bloqueado pela plataforma** (2026-12-14). Conta de teste com só `jira-software`, sem `jira-servicedesk`, papel *Member* no IT; no IT-21 a API deu `SERVICEDESK_AGENT: false` e `ADD_COMMENTS`/`EDIT_ISSUES: true`. A conta abre o IT-21, mas o Jira não mostra o SupportPilot: sem ícone sob o título, sem entrada em *Mais ações*, nada na paleta (Ctrl+K). Não há como chegar às ações de escrita do app pela interface; a recusa do servidor (*"Only a Jira Service Management agent…"*) não foi alcançada e segue só nos testes automáticos (`resolver.test.ts`, `actions.test.ts`). Que o JSM oculta painéis de apps para não agentes é inferência, sem documentação conferida. IT-21 inalterado (6 comentários, Medium, sem etiquetas). Capturas locais, fora do repositório. |
+| 10 | Não agente não consegue escrever | 4 | ⊘ | **Aceito sem pontuação como limitação da plataforma** (decisão de 2026-12-14): para quem não é agente do JSM, o Jira não mostra o painel do SupportPilot, então não há caminho pela interface até as ações de escrita. A defesa no servidor existe e é coberta por testes automáticos, mas não foi exercida ao vivo. Teste manual **bloqueado pela plataforma** (2026-12-14). Conta de teste com só `jira-software`, sem `jira-servicedesk`, papel *Member* no IT; no IT-21 a API deu `SERVICEDESK_AGENT: false` e `ADD_COMMENTS`/`EDIT_ISSUES: true`. A conta abre o IT-21, mas o Jira não mostra o SupportPilot: sem ícone sob o título, sem entrada em *Mais ações*, nada na paleta (Ctrl+K). Não há como chegar às ações de escrita do app pela interface; a recusa do servidor (*"Only a Jira Service Management agent…"*) não foi alcançada e segue só nos testes automáticos (`resolver.test.ts`, `actions.test.ts`). Que o JSM oculta painéis de apps para não agentes é inferência, sem documentação conferida. IT-21 inalterado (6 comentários, Medium, sem etiquetas). Capturas locais, fora do repositório. |
 | 11 | Injeção de prompt e fallback sem publicação automática | 3 | ◐ | Injeção: PASS no IT-24 (aviso de segurança, rascunho sem promessa, nada publicado). Fallback com a IA indisponível ou saída inválida: só testes automáticos. |
 
 ### Bônus e demonstração
@@ -92,18 +93,17 @@ ajuste de prompt, não defeito de leitura, e não bloqueia a submissão.
 | Quem | Ação | Itens |
 |---|---|---|
 | Você + eu | KB real: um artigo de base de conhecimento ou um pedido resolvido no site limpo, e analisar um pedido parecido (o item 3 já foi feito em 2026-12-14) | 8 |
-| — | Usuário Jira sem acesso de agente: feito em 2026-12-14; o painel não aparece para ele, então o item 10 não fecha pela interface. Não dar acesso de agente à conta para forçar o painel: isso desfaz a condição do teste | 10 |
 | Você | Ativar Rovo e o MCP no site de teste (tem custo de uso) | 12, 13 |
 | Decisão | Congelar o onboarding depois do PR 2 | 15 |
 
 ## Critério de saída proposto
 
-Pronto quando os itens **1–7, 9, 10 e 14** estiverem ✓ (31 de 47 pontos).
+Pronto quando os itens **1–7, 9 e 14** estiverem ✓ (27 de 47 pontos) e o
+item 10 estiver documentado como limitação da plataforma. (Critério original:
+1–7, 9, 10 e 14, 31 pontos; revisto em 2026-12-14 porque o item 10 não pode
+ser fechado pela interface.)
 Rovo e MCP (12, 13) só entram se você decidir concorrer com prova de ponta a
 ponta; a KB real (8) entra se o site limpo tiver artigos.
 
-Estado em 2026-12-14: dentro do critério, só falta o **item 10** (4 pontos),
-que está bloqueado pela plataforma (o painel não aparece para quem não é
-agente). Sem ele, o critério não chega a 31; é preciso decidir se a recusa no
-servidor, coberta só por testes automáticos, basta para este item. A partir de agora,
+Estado em 2026-12-14: **critério revisto atingido** (27/47). A partir de agora,
 só correções de defeito, de requisito oficial ou de segurança.
