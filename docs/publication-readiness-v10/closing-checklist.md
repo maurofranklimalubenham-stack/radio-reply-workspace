@@ -1,6 +1,6 @@
 # Checklist de encerramento com evidências — SupportPilot AI
 
-Data: 2026-12-14. `main` em `96aafaf` (PR #40). Produção: **6.8.0**, implantada desse `main` em 2026-12-14 (PRs #38 e #40: a análise responde ao follow-up do cliente). Devpost atualizado em 2026-12-10.
+Data: 2026-12-14. `main` em `565570a` (PR #43). Produção: **6.9.0**, implantada desse `main` em 2026-12-14 (PR #42: após nota interna, "Send this text to the customer" devolve o mesmo rascunho revisto sem nova análise). Devpost atualizado em 2026-12-10.
 Development no site de teste: **10.3.0**.
 
 Cada item só conta como concluído quando há uma evidência que outra pessoa

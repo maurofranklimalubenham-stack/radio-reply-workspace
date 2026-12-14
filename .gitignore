@@ -37,6 +37,13 @@ public/materials/
 Claude outputs/
 knowledge-base-simulator/
 
+# Amazon Q session files (local only)
+claude/
+.amazonq/rules/memory-bank/resume-prompt.md
+
+# Local screenshot captures (local only)
+docs/screenshots/*-local/
+
 # Local tooling / generated files
 .mcp.json
 dotenv_guard.py
