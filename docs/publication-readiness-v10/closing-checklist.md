@@ -46,7 +46,7 @@ Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parci
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
 | 9 | Agente autorizado publica e faz a triagem | 3 | ✓ | Com a trava (PR #26): publicação `10069` e triagem em development 10.2.0; triagem e Undo em produção 6.6.0. |
-| 10 | Não agente não consegue escrever | 4 | ◐ | Só testes automáticos (`resolver.test.ts`, `actions.test.ts`). O site não tem um usuário Jira licenciado que não seja agente para abrir o painel. |
+| 10 | Não agente não consegue escrever | 4 | ◐ | Teste manual **bloqueado pela plataforma** (2026-12-14). Conta de teste com só `jira-software`, sem `jira-servicedesk`, papel *Member* no IT; no IT-21 a API deu `SERVICEDESK_AGENT: false` e `ADD_COMMENTS`/`EDIT_ISSUES: true`. A conta abre o IT-21, mas o Jira não mostra o SupportPilot: sem ícone sob o título, sem entrada em *Mais ações*, nada na paleta (Ctrl+K). Não há como chegar às ações de escrita do app pela interface; a recusa do servidor (*"Only a Jira Service Management agent…"*) não foi alcançada e segue só nos testes automáticos (`resolver.test.ts`, `actions.test.ts`). Que o JSM oculta painéis de apps para não agentes é inferência, sem documentação conferida. IT-21 inalterado (6 comentários, Medium, sem etiquetas). Capturas locais, fora do repositório. |
 | 11 | Injeção de prompt e fallback sem publicação automática | 3 | ◐ | Injeção: PASS no IT-24 (aviso de segurança, rascunho sem promessa, nada publicado). Fallback com a IA indisponível ou saída inválida: só testes automáticos. |
 
 ### Bônus e demonstração
@@ -92,7 +92,7 @@ ajuste de prompt, não defeito de leitura, e não bloqueia a submissão.
 | Quem | Ação | Itens |
 |---|---|---|
 | Você + eu | Site limpo: instalar pelo link público e seguir só o README | 3, 8 (se o site tiver KB) |
-| Você | Criar ou emprestar um usuário Jira licenciado **sem** acesso de agente JSM | 10 |
+| — | Usuário Jira sem acesso de agente: feito em 2026-12-14; o painel não aparece para ele, então o item 10 não fecha pela interface. Não dar acesso de agente à conta para forçar o painel: isso desfaz a condição do teste | 10 |
 | Você | Ativar Rovo e o MCP no site de teste (tem custo de uso) | 12, 13 |
 | Decisão | Congelar o onboarding depois do PR 2 | 15 |
 
