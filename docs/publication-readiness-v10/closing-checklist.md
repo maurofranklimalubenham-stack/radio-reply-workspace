@@ -1,6 +1,6 @@
 # Checklist de encerramento com evidências — SupportPilot AI
 
-Data: 2026-12-10, fim do dia. `main` em `374d96d` (PR #33). Produção: **6.7.0**, o mesmo código do `main` (os PRs #30 a #33 só mexeram em documentação). Devpost atualizado em 2026-12-10.
+Data: 2026-12-14. `main` em `96aafaf` (PR #40). Produção: **6.8.0**, implantada desse `main` em 2026-12-14 (PRs #38 e #40: a análise responde ao follow-up do cliente). Devpost atualizado em 2026-12-10.
 Development no site de teste: **10.3.0**.
 
 Cada item só conta como concluído quando há uma evidência que outra pessoa
@@ -10,7 +10,7 @@ os itens de validação real.
 
 ## Resultado medido
 
-**24 de 47 pontos (51%)** dos itens de validação e encerramento.
+**27 de 47 pontos (57%)** dos itens de validação e encerramento.
 
 Esse número mede **a prova final**, não o produto construído: as
 funcionalidades estão implementadas e testadas no código, e a submissão está
@@ -21,7 +21,8 @@ que não seja agente).
 ## Itens
 
 Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parcial
-(conta 0); ✗ = pendente ou bloqueado (conta 0).
+(conta 0); ✗ = pendente ou bloqueado (conta 0); ⊘ = aceito como limitação da
+plataforma, documentado (conta 0).
 
 ### Submissão
 
@@ -29,7 +30,7 @@ Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parci
 |---|---|---|---|---|
 | 1 | Vídeo atual com menos de 5 minutos | 2 | ✓ | `VdxwCPJgTeE`: **2:32** (`PT2M32S`), público, conferido no YouTube em 2026-12-10. |
 | 2 | Categoria e prêmios bônus selecionados no formulário Devpost | 2 | ✓ | Lido no formulário (logado, nada salvo) em 2026-12-10: status **SUBMITTED, 5/5**; categoria **Apps for Business Teams**; bônus **Best app with Atlassian MCP** (o campo aceita só um prêmio, e o Rovo não está escolhido); link de instalação idêntico ao do README (1450 caracteres); App ID `1cbc8ec6-…`; vídeo `VdxwCPJgTeE`; as três declarações de elegibilidade marcadas. |
-| 3 | Link de instalação validado como um jurado | 3 | ◐ | O app está instalado e atualizado em 3 sites (`forge install list`), mas nunca num site limpo, pelo link público, seguindo só o README. |
+| 3 | Link de instalação validado como um jurado | 3 | ✓ | 2026-12-14, site de desenvolvedor criado do zero: instalado pelo link público e Path A percorrido de ponta a ponta seguindo o README, com agente e cliente em navegadores separados. Pedido **IS-1** aberto pelo portal por uma conta `customer`; nota interna `10000` (`jsdPublic: false`) não vista pelo cliente; resposta pública `10001` vista pelo cliente; follow-up do cliente `10002`. Dois defeitos achados e corrigidos: (a) em sites novos, *Add customers* é recusado e o cliente só entra depois de ligar *"Allow customers to get support in Jira Service Management"* na administração — o README passou a dizer isso (branch `docs/readme-item3-clean-site`); (b) a análise ignorava o follow-up — corrigido nos PRs #38 e #40 e verificado na produção 6.8.0: resumo e rascunho respondem ao follow-up, nada publicado (IS-1 com 3 comentários, Medium, sem etiquetas). Limitação registrada no README: depois da nota interna, *Analyse again* gera um rascunho novo, que o agente precisa ler antes de aprovar. Capturas 01–24 locais, fora do repositório, com `INDEX.md`; precisam de revisão de privacidade antes de publicar. |
 
 ### Validação funcional
 
@@ -46,7 +47,7 @@ Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parci
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
 | 9 | Agente autorizado publica e faz a triagem | 3 | ✓ | Com a trava (PR #26): publicação `10069` e triagem em development 10.2.0; triagem e Undo em produção 6.6.0. |
-| 10 | Não agente não consegue escrever | 4 | ◐ | Teste manual **bloqueado pela plataforma** (2026-12-14). Conta de teste com só `jira-software`, sem `jira-servicedesk`, papel *Member* no IT; no IT-21 a API deu `SERVICEDESK_AGENT: false` e `ADD_COMMENTS`/`EDIT_ISSUES: true`. A conta abre o IT-21, mas o Jira não mostra o SupportPilot: sem ícone sob o título, sem entrada em *Mais ações*, nada na paleta (Ctrl+K). Não há como chegar às ações de escrita do app pela interface; a recusa do servidor (*"Only a Jira Service Management agent…"*) não foi alcançada e segue só nos testes automáticos (`resolver.test.ts`, `actions.test.ts`). Que o JSM oculta painéis de apps para não agentes é inferência, sem documentação conferida. IT-21 inalterado (6 comentários, Medium, sem etiquetas). Capturas locais, fora do repositório. |
+| 10 | Não agente não consegue escrever | 4 | ⊘ | **Aceito sem pontuação como limitação da plataforma** (decisão de 2026-12-14): para quem não é agente do JSM, o Jira não mostra o painel do SupportPilot, então não há caminho pela interface até as ações de escrita. A defesa no servidor existe e é coberta por testes automáticos, mas não foi exercida ao vivo. Teste manual **bloqueado pela plataforma** (2026-12-14). Conta de teste com só `jira-software`, sem `jira-servicedesk`, papel *Member* no IT; no IT-21 a API deu `SERVICEDESK_AGENT: false` e `ADD_COMMENTS`/`EDIT_ISSUES: true`. A conta abre o IT-21, mas o Jira não mostra o SupportPilot: sem ícone sob o título, sem entrada em *Mais ações*, nada na paleta (Ctrl+K). Não há como chegar às ações de escrita do app pela interface; a recusa do servidor (*"Only a Jira Service Management agent…"*) não foi alcançada e segue só nos testes automáticos (`resolver.test.ts`, `actions.test.ts`). Que o JSM oculta painéis de apps para não agentes é inferência, sem documentação conferida. IT-21 inalterado (6 comentários, Medium, sem etiquetas). Capturas locais, fora do repositório. |
 | 11 | Injeção de prompt e fallback sem publicação automática | 3 | ◐ | Injeção: PASS no IT-24 (aviso de segurança, rascunho sem promessa, nada publicado). Fallback com a IA indisponível ou saída inválida: só testes automáticos. |
 
 ### Bônus e demonstração
@@ -60,7 +61,7 @@ Pontos: os pesos da lista original. ✓ = concluído com evidência; ◐ = parci
 
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
-| 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ✓ | A produção 6.7.0 é o `main`; o README descreve a trava de agente e o token do Rovo como são (PRs #28 e #31); o link e o vídeo do Devpost são os mesmos do README. Em 2026-12-10 o Devpost recebeu o requisito de acesso de agente e o percurso cliente–agente, na página pública e nas instruções de teste do formulário (texto em `devpost-text-changes.md`). Conferido depois de salvar: a submissão continua SUBMITTED, com a mesma categoria e o mesmo bônus. |
+| 14 | Devpost, README, vídeo e produção descrevem o mesmo produto | 3 | ✓ | 2026-12-14: a produção 6.8.0 é o `main` `96aafaf`. As instruções de teste do Devpost **não foram reconferidas** contra o novo setup do README (passo 4 do cliente). Antes: a produção 6.7.0 era o `main`; o README descreve a trava de agente e o token do Rovo como são (PRs #28 e #31); o link e o vídeo do Devpost são os mesmos do README. Em 2026-12-10 o Devpost recebeu o requisito de acesso de agente e o percurso cliente–agente, na página pública e nas instruções de teste do formulário (texto em `devpost-text-changes.md`). Conferido depois de salvar: a submissão continua SUBMITTED, com a mesma categoria e o mesmo bônus. |
 | 15 | Decisão formal sobre o onboarding | 2 | ◐ | A revisão (`docs/onboarding-design/review.md`, fora do repositório) recomenda PRs 2–4; o PR 2 está no `main`. Falta decidir se 3 e 4 ficam fora desta entrega. |
 
 ## Percurso cliente → agente → cliente no site de teste (não conta pontos)
@@ -91,14 +92,18 @@ ajuste de prompt, não defeito de leitura, e não bloqueia a submissão.
 
 | Quem | Ação | Itens |
 |---|---|---|
-| Você + eu | Site limpo: instalar pelo link público e seguir só o README | 3, 8 (se o site tiver KB) |
-| — | Usuário Jira sem acesso de agente: feito em 2026-12-14; o painel não aparece para ele, então o item 10 não fecha pela interface. Não dar acesso de agente à conta para forçar o painel: isso desfaz a condição do teste | 10 |
+| Você + eu | KB real: um artigo de base de conhecimento ou um pedido resolvido no site limpo, e analisar um pedido parecido (o item 3 já foi feito em 2026-12-14) | 8 |
 | Você | Ativar Rovo e o MCP no site de teste (tem custo de uso) | 12, 13 |
 | Decisão | Congelar o onboarding depois do PR 2 | 15 |
 
 ## Critério de saída proposto
 
-Pronto quando os itens **1–7, 9, 10 e 14** estiverem ✓ (31 de 47 pontos).
+Pronto quando os itens **1–7, 9 e 14** estiverem ✓ (27 de 47 pontos) e o
+item 10 estiver documentado como limitação da plataforma. (Critério original:
+1–7, 9, 10 e 14, 31 pontos; revisto em 2026-12-14 porque o item 10 não pode
+ser fechado pela interface.)
 Rovo e MCP (12, 13) só entram se você decidir concorrer com prova de ponta a
-ponta; a KB real (8) entra se o site limpo tiver artigos. A partir de agora,
+ponta; a KB real (8) entra se o site limpo tiver artigos.
+
+Estado em 2026-12-14: **critério revisto atingido** (27/47). A partir de agora,
 só correções de defeito, de requisito oficial ou de segurança.

@@ -66,16 +66,30 @@ There are three test paths. **Path A (Copilot panel) is the primary one** — co
 | Role | Account | Access needed |
 |---|---|---|
 | **Agent** | Your main account | Site admin + JSM agent access in the service space. On a new site the creator is usually an agent already. **Being site admin alone is not enough** — you also need the Service Desk Team role in the service space (see step 3 below). |
-| **Customer** | A second email address you can read | Portal access only — no agent licence needed. |
+| **Customer** | A second email address you can read (your own) | Portal access only — no agent licence needed. |
 
-Use a **separate browser profile or private window** for the customer account. One browser keeps only one Atlassian sign-in per site.
+**Use two different browsers or browser profiles** — one for the agent, one for the customer — and keep them apart for the whole test. One browser keeps only one Atlassian sign-in per site: if you sign in as the customer in the agent's browser, the agent session is replaced.
+<!-- evidence: item 3 test, 2026-12-14 — customer sign-in in the agent's browser replaced the agent session -->
 
 **One-time setup (do this before any test path):**
 
-1. **Install.** Open the [installation link](#supportpilot-ai) (table at the top), choose your site and click **Install**. Nothing to configure.
+1. **Install.** Open the [installation link](#supportpilot-ai) (table at the top), click **Get app**, choose your site and click **Install**. Nothing to configure. When you see *Installation successful*, the dialog does not take you back to your site: open `https://<your-site>.atlassian.net/jira` yourself.
 2. **Create a service space.** In Jira Service Management, create a space from the **Customer service** or **IT service** template. (Skip if you already have one.)
+   - On a brand-new site, Jira may first ask *"What kind of work do you do?"* and make you create a first space from Kanban, Scrum or Business only. Answer it (any choice works, e.g. *IT support*), then use **Spaces → + (Create space)** to find the service templates. Extra spaces do not affect the test.
+   - On newer sites Jira Service Management may appear as **Service Collection** or simply as *service space*. It is the same product.
+   <!-- evidence: item 3 captures 04, 05, 06 -->
 3. **Confirm agent access.** In your service space, go to **Project settings → People** and verify your account has the **Service Desk Team** role. If it does not, add it now. Without this role the SupportPilot panel will show *"Only a Jira Service Management agent with comment permission can do this"* and you will not be able to post.
-4. **Add the customer.** In your service space, open **Customers → Add customers**, enter the second email address and send the invitation. The customer sets a password from the invitation email.
+4. **Let the customer into the portal.** Which way works depends on how your site was created:
+   - **Try first:** in your service space, open **Customers → Add customers**, enter the second email address and send the invitation. The customer sets a password from the invitation email.
+   - **If that is refused** with *"this site only allows customer accounts in Customer Service Management"* (common on sites created recently), do this instead:
+     1. As site admin, open **Atlassian Administration → (your site) → Portal-only customers** (listed under *Jira Service Management* or *Service collection*, depending on your site). The address `https://<your-site>.atlassian.net/admin/jira-service-management/portal-only-customers` redirects there.
+     2. Turn on **"Allow customers to get support in Jira Service Management"**. This applies to every service space on the site, so prefer a test site.
+     3. In the customer browser, open `https://<your-site>.atlassian.net/servicedesk/customer/portals`, enter the customer email and click **Next**, then **Sign up**. Without step 2 the portal answers *"The email isn't approved for access"*.
+     4. Open the *Set your password for Help Center* email, click **Set password** and sign in to the portal.
+   - Check: your service space's **Customer permissions → Channel access** should be **Open** (the default for new spaces).
+   <!-- evidence: item 3 captures 07 (add refused), 08 (portal refused, toggle off), 09 (channel Open), 11 (toggle off), 13/13b (toggle on), 14 (sign-up accepted after toggle) -->
+
+> **Tip:** the first time an account opens Jira in a browser, Jira may show a short onboarding survey (*"What kind of work do you do?"*). Answer it and continue.
 
 ### Test requests
 
@@ -104,6 +118,7 @@ This is the complete customer → agent → customer loop. Complete this path be
 In the customer browser profile, open `https://<your-site>.atlassian.net/servicedesk/customer/portals`, choose your service space and raise a request using test request 1 or 2 above.
 
 ✔ Expected: the request appears in the portal with a reference number (e.g. IT-5).
+<!-- evidence: item 3 capture 15 -->
 
 **Step 2 — Agent: open the same request**
 
@@ -120,24 +135,29 @@ The first time, Atlassian asks you to **Allow access** in a pop-up. If nothing h
 ✔ Expected: the panel shows intent, urgency, sentiment, a summary, *Why this draft* with cited sources and their relevance, an editable draft, and the analysis mode at the bottom.
 
 > **Note on sources:** on a new site with no knowledge base articles and no resolved requests, all sources will be labelled **Sample**. This is expected — the app uses built-in sample articles as a fallback and always labels them as such. To see real sources cited, add a knowledge base article to your service space, or resolve one request and then analyse a similar one. The analysis and draft are fully functional with sample sources.
+<!-- evidence: item 3 captures 16, 17 -->
 
 **Step 4 — Agent: post an internal note**
 
 In the SupportPilot panel, click **Post as internal note** (do not click "Approve and reply to customer" yet).
 
-✔ Expected: a comment appears in the request's activity feed with a lock icon. It ends with *Approved by @you*.
+✔ Expected: a comment appears in the request's activity feed with a lock icon. It ends with *Approved by @you*. The panel now shows *Internal note added* and an **Analyse again** button instead of the draft.
+<!-- evidence: item 3 capture 18 -->
 
 **Step 5 — Customer: confirm the internal note is hidden**
 
 In the customer browser profile, open **Requests** at the top of the help centre (`https://<your-site>.atlassian.net/servicedesk/customer/user/requests`) and open the request raised in Step 1. If it is already open, refresh the page.
 
 ✔ Expected: the internal note does **not** appear in the customer's conversation. The customer sees only the original request.
+<!-- evidence: item 3 capture 19 -->
 
 > **Visibility check:** if the internal note *does* appear in the customer portal, stop the demonstration. Do not proceed to Step 6. Record the issue key, the comment text, and the browser profile you used, and contact the project owner via Devpost. This would indicate a visibility failure in the installed version and must be investigated before the demonstration continues.
 
 **Step 6 — Agent: approve a public reply**
 
-Back in the agent browser, open the SupportPilot panel again (or scroll to it if still open). Edit the draft if you like, then click **Approve and reply to customer**.
+Back in the agent browser, scroll to the SupportPilot panel and click **Analyse again**. Wait for the new draft, **read it**, edit it if you like, then click **Approve and reply to customer**.
+
+> **Known limitation:** after an internal note is posted, the panel does not keep the draft. *Analyse again* runs a new analysis, so the public reply draft can be worded differently from the internal note. Always review the new draft before approving it.
 
 ✔ Expected: a public comment appears in the request's activity feed. It ends with *Approved by @you*.
 
@@ -145,13 +165,16 @@ Back in the agent browser, open the SupportPilot panel again (or scroll to it if
 
 In the customer browser profile, refresh the request page.
 
-✔ Expected: the public reply is visible, ending with *Approved by @[agent name]*. Add a follow-up comment, for example: `I tried those steps and it still happens.`
+✔ Expected: the public reply is visible, ending with *Approved by @[agent name]*.
+<!-- evidence: item 3 captures 20, 21 -->
+Add a follow-up comment, for example: `I tried those steps and it still happens.`
 
 **Step 8 — Agent: analyse the follow-up**
 
 In the agent browser, open the SupportPilot panel again.
 
-✔ Expected: the new analysis includes the customer's follow-up comment in its context. A new draft is proposed.
+✔ Expected: the new summary reflects the follow-up (the problem persists after the earlier steps), and the new draft answers it directly instead of repeating the first reply. Internal notes are never used to build the draft.
+<!-- evidence: item 3 capture 24 (production 6.8.0) -->
 
 **Acceptance checklist for Path A:**
 
@@ -165,7 +188,7 @@ In the agent browser, open the SupportPilot panel again.
 | Agent posts public reply | Appears as public comment with *Approved by* line |
 | Customer refreshes portal | Public reply visible, signed *Approved by @agent* |
 | Customer adds follow-up | Comment recorded on the request |
-| Agent re-analyses | Follow-up included in new analysis context |
+| Agent re-analyses | Summary and new draft respond to the follow-up |
 
 ### Path B — Rovo Agent (optional)
 
