@@ -1,6 +1,6 @@
 # Checklist de encerramento com evidências — SupportPilot AI
 
-Data: 2026-12-14. `main` em `565570a` (PR #43). Produção: **6.9.0**, implantada desse `main` em 2026-12-14 (PR #42: após nota interna, "Send this text to the customer" devolve o mesmo rascunho revisto sem nova análise). Devpost atualizado em 2026-12-14.
+Data: 2026-12-14. `main` em `7f1c393` (PR #45). Produção: **6.9.0**, implantada a partir do `77bf7d5`; nenhuma mudança em `forge/` desde então (PRs #43–#45 só tocaram em documentação). Devpost atualizado em 2026-12-14.
 Development no site de teste: **10.3.0**.
 
 Cada item só conta como concluído quando há uma evidência que outra pessoa
@@ -15,8 +15,9 @@ os itens de validação real.
 Esse número mede **a prova final**, não o produto construído: as
 funcionalidades estão implementadas e testadas no código, e a submissão está
 publicada. O que falta é, sobretudo, validação que depende de ações fora do
-código (o formulário do Devpost, um site limpo, Rovo e MCP ativados, uma conta
-que não seja agente).
+código (Rovo e MCP ativados, uma conta que não seja agente).
+
+**Critério de saída atingido em 2026-12-14.** Todas as decisões pendentes foram tomadas (ver abaixo). O projeto está encerrado para o Codegeist 2026.
 
 ## Itens
 
@@ -107,3 +108,9 @@ ponta; a KB real (8) entra se o site limpo tiver artigos.
 
 Estado em 2026-12-14: **critério revisto atingido** (27/47). A partir de agora,
 só correções de defeito, de requisito oficial ou de segurança.
+
+## Decisões de encerramento (2026-12-14)
+
+**A7 — Dependências (`npm audit --omit=dev` em `forge/`):** 0 críticas, 9 altas, 7 moderadas. Todas indiretas, vindas de `@forge/react`, `@forge/bridge` e `@forge/manifest` (pacotes da Atlassian). A única advisory com CVE diretamente identificável é GHSA-c8x8-7fp4-3x9w (XSS em paste do ProseMirror) — **não alcançável** no painel SupportPilot (o UI Kit não expõe paste de HTML arbitrário). Fix requer major bump em pacotes da Atlassian (`isSemVerMajor: true`), fora do controlo do app. **Risco aceite** (INFERIDO: a não-alcançabilidade é inferida, não verificada por auditoria de código). Ação pós-Codegeist: actualizar `@forge/react` e `@forge/bridge` quando a Atlassian publicar versões sem a vulnerabilidade.
+
+**B4b — "Approved by @agente" visível para o cliente:** mantido. O README e o Devpost descrevem este comportamento explicitamente. Mudar agora exigiria alterações coordenadas em código, README e Devpost durante o período de julgamento. Decisão: manter o comportamento actual.
