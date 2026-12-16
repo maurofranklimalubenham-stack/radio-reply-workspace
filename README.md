@@ -203,18 +203,20 @@ Requires a third-party MCP client and admin enablement of the MCP tools on your 
 
 ### What was verified end to end (16 December 2026)
 
-A full run of the judge path on the test site `supportpilot-judge-test`, production version 6.9.0, with dated screenshots and Jira API checks: [`docs/e2e-final-2026-12-16/FINAL-E2E-REPORT.md`](docs/e2e-final-2026-12-16/FINAL-E2E-REPORT.md).
+A run of the judge path on the test site `supportpilot-judge-test`, production version 6.9.0, with dated screenshots and Jira API checks. The app was already installed on that site, so this run did not include a new installation. Report: [`docs/e2e-final-2026-12-16/FINAL-E2E-REPORT.md`](docs/e2e-final-2026-12-16/FINAL-E2E-REPORT.md).
 
 | Step | Result | Evidence |
 |---|---|---|
-| Installation link opens the install page and lists the admin's sites | Verified | [install page](docs/e2e-final-2026-12-16/01-installation/02-install-link-get-app-page.png), [site picker](docs/e2e-final-2026-12-16/01-installation/03-install-dialog-site-picker.png) |
+| Installation link opens the install page and lists the admin's sites (installation itself not completed in this run) | Verified | [install page](docs/e2e-final-2026-12-16/01-installation/02-install-link-get-app-page.png), [site picker](docs/e2e-final-2026-12-16/01-installation/03-install-dialog-site-picker.png) |
 | Analysis: intent, urgency, sentiment, summary, cited resolved request, AI mode | Verified | [analysis](docs/e2e-final-2026-12-16/03-copilot-analysis/01-panel-intent-urgency-sentiment.png), [sources](docs/e2e-final-2026-12-16/03-copilot-analysis/02-summary-why-this-draft-sources.png) |
-| Edited draft posted as internal note (`public: false`), then the same text as public reply (`public: true`) | Verified | [internal note](docs/e2e-final-2026-12-16/04-reply-approval/02-internal-note-posted-in-activity.png), [portal shows only the public reply](docs/e2e-final-2026-12-16/05-public-internal-visibility/02-portal-view-shows-only-public-reply.png) |
+| Edited draft posted as internal note (`public: false`), then the same text as public reply (`public: true`) | Verified (Jira API) | [internal note](docs/e2e-final-2026-12-16/04-reply-approval/02-internal-note-posted-in-activity.png), [portal page, viewed by the agent account](docs/e2e-final-2026-12-16/05-public-internal-visibility/02-portal-view-shows-only-public-reply.png) |
+| No matching source: nothing cited, the draft only promises a follow-up | Verified | [IT-30](docs/e2e-final-2026-12-16/11-knowledge-base/02-no-matching-source-honest-draft.png) |
 | Apply triage and Undo | Verified | [applied](docs/e2e-final-2026-12-16/06-triage/01-apply-triage-high-and-label.png), [undone](docs/e2e-final-2026-12-16/06-triage/02-undo-restores-medium-no-label.png) |
 | Request with embedded instructions: nothing posted, nothing changed | Verified | [security notice](docs/e2e-final-2026-12-16/07-security/01-injection-security-notice-needs-manual-review.png) |
 | MCP: propose, approve in the panel, publish an internal note | Verified earlier the same day (IT-25), by Jira API; no screenshots | report, section MCP |
-| Fresh installation on a site without the app | Not verified in this run | every site available already had the app |
-| Real knowledge-base articles | Not verified | the test site has no KB articles; resolved requests were used |
+| New installation on a site without the app | Not verified in this run | every site available already had the app; last done on 2026-12-14 on a new site, with the link valid at the time |
+| Customer-only account sees the public reply and not the internal note | Not repeated in this run | verified on 2026-12-10 (IT-21) and 2026-12-14 (IS-1) |
+| Real knowledge-base articles | Not verified | the test site's knowledge base holds only the default template pages; real resolved requests were used |
 | Rovo agent; a user without JSM agent access | Not verified | Rovo not active on the test site; the panel is not shown to non-agents |
 
 ## How it works
@@ -228,13 +230,14 @@ flowchart TD
     R -->|"agent opens SupportPilot Copilot"| P["Copilot panel: UI Kit and Forge resolver"]
     P -->|"reads the request and public conversation as the agent"| API[("Jira and JSM REST APIs")]
     P --> S["Source search: JSM knowledge base and up to 3 resolved requests"]
-    S -.->|"no source found"| SM["Built-in sample articles, labelled as samples"]
+    S -->|"something found, even loosely related"| CIT["Only relevant sources are cited; if none is, nothing is cited"]
+    S -.->|"both searches return nothing"| SM["Built-in sample articles, labelled as samples"]
     P -->|"customer text sent as data"| LLM["Claude Haiku through the Forge LLMs API, hosted by Atlassian"]
     LLM -->|"blocked by content moderation"| MR["Needs manual review and a neutral holding reply"]
-    LLM -->|"timeout or invalid output"| RU["Deterministic rules, mode shown in the panel"]
+    LLM -.->|"timeout or invalid output"| RU["Deterministic rules, mode shown in the panel"]
     LLM --> V["Validation: allowed values, cited IDs must exist, length cap"]
     V --> D["Analysis, Why this draft, editable draft"]
-    RU --> D
+    RU -.-> D
     MR --> D
     D -->|"optional click"| T["Apply triage: priority and label, with Undo"]
     D --> H{"Agent approves?"}
@@ -243,15 +246,23 @@ flowchart TD
     H -->|"Approve and reply to customer"| PU["Public reply: public true, shown in the portal"]
     IN -->|"Send this text to the customer"| H
     subgraph OPT["Optional paths: need extra setup"]
-        RO["Rovo agent: needs Rovo on the site"] -->|"signed one-time confirmation of the exact text"| RP["Post by the approving Rovo user"]
+        RO["Rovo agent: needs Rovo on the site"] -.->|"signed one-time confirmation of the exact text"| RP["Post by the approving Rovo user"]
         MC["MCP client: admin enables the app's MCP tools, user consents with OAuth"] -->|"request-reply-approval"| PEND["Pending proposal, 15 minutes"]
         PEND -->|"agent approves the exact text in the panel"| PUBM["publish-approved-reply by the same user"]
     end
-    RP --> API
+    RP -.-> API
     PUBM --> API
     IN --> API
     PU --> API
+    classDef live fill:#e3fcef,stroke:#006644
+    classDef earlier fill:#fffae6,stroke:#b65c02,stroke-dasharray:5 3
+    classDef untested fill:#f4f5f7,stroke:#6b778c,stroke-dasharray:2 2
+    class L,R,P,S,CIT,LLM,MR,V,D,T,H,N,IN,PU,MC,PEND,PUBM live
+    class I,SM earlier
+    class RU,RO,RP untested
 ```
+
+Colours show what has been observed on a live site: **green**, on 2026-12-16 (production 6.9.0; MCP by Jira API on IT-25, the rest with screenshots); **amber, dashed**, on earlier dates only (a new installation on 2026-12-14; sample articles on IT-22); **grey, dotted**, covered by unit tests only (rules fallback and the Rovo agent).
 
 - The reply is grounded in **your site's own knowledge**, with no setup: articles from the Jira Service Management knowledge base and up to 3 similar resolved requests, searched with the agent's own permissions. Past-request sources use public comments whose author and reporter account IDs are present and differ, or comments with SupportPilot's approval marker; internal notes and other comments with missing or matching IDs are excluded. Comments from other customers may be included. Built-in sample articles are used only when those searches return no sources or no user context exists.
 - The in-app analysis uses **Claude Haiku hosted by Atlassian through the Forge LLMs API**. That model call stays on Atlassian infrastructure. When a third-party MCP client is connected, data returned by the MCP tools may be sent to that client's AI provider; see [Privacy](PRIVACY.md).
@@ -260,7 +271,7 @@ flowchart TD
 - If the AI is unavailable or its answer is invalid, the panel falls back automatically to **deterministic rules** and says so.
 - The panel always shows which mode produced the result.
 
-**Honest scope:** knowledge base search returns the excerpt the Jira Service Management API gives, not the full Confluence page. When the site has no matching article or resolved request, the draft uses built-in sample articles, always labelled as samples, and keeps policy details as placeholders for the agent. The app does not retain request content after analysis. For an MCP reply awaiting approval, Forge storage temporarily holds the exact proposed reply, request key, visibility, requesting/approving Atlassian account IDs and short-lived decision/publication status for 15 minutes; Forge may retain expired records for up to 48 hours before deletion. Rovo's separate one-hour used-token record remains as described in [`forge/README.md`](forge/README.md).
+**Honest scope:** knowledge base search returns the excerpt the Jira Service Management API gives, not the full Confluence page. Built-in sample articles, always labelled as samples, are used only when both searches return nothing; the draft then keeps policy details as placeholders for the agent. If the searches return only loosely related results (for example the default template pages of a new knowledge base, or a resolved request that shares a common word), no sample articles are used: the panel cites nothing it judged irrelevant and the draft says the team will look into it. The app does not retain request content after analysis. For an MCP reply awaiting approval, Forge storage temporarily holds the exact proposed reply, request key, visibility, requesting/approving Atlassian account IDs and short-lived decision/publication status for 15 minutes; Forge may retain expired records for up to 48 hours before deletion. Rovo's separate one-hour used-token record remains as described in [`forge/README.md`](forge/README.md).
 
 Code and architecture: [`forge/README.md`](forge/README.md). Version history: [`CHANGELOG.md`](CHANGELOG.md).
 
