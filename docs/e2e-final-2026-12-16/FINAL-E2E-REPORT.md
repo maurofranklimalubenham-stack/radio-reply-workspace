@@ -16,6 +16,8 @@ Classification used: **VERIFIED** (direct evidence), **TESTED** (executed in an 
 
 Privacy: before each capture, e-mail addresses on the page were replaced with `[email hidden]` in the browser view (a text replacement, nothing else on the page was changed). Agent names are visible. No tokens or passwords appear.
 
+Privacy re-check (2026-12-16, after merge of PR #49): all 20 PNG files were opened one by one. Visible personal data is limited to the developer's public name ("Mauro Frank", also on the Devpost page and the install page), the site names in the site picker (including `maurofranklimalubenham.atlassian.net`), and the demo account "Demo Customer". E-mail addresses show as `[email hidden]`; the install URL is cut by the browser after `signature=AY…`. `11-knowledge-base/01-…` is a byte-identical copy of `03-copilot-analysis/02-…`. `api-evidence.txt` contains no e-mail address or token.
+
 Jira API checks were run from the agent's signed-in browser session; each one is logged with its time in [`api-evidence.txt`](api-evidence.txt).
 
 ## 2. Prerequisites a judge needs
@@ -71,7 +73,8 @@ Note: this site has both the production app and a development install, so two "S
 | Post as internal note → comment `10078`, `public: false`, author SupportPilot AI, contains the edit and "Approved by" | **VERIFIED** | API 19:59:07; `04-reply-approval/02-…`, `03-…` |
 | "Send this text to the customer" brings back the same edited text | **VERIFIED** | `04-reply-approval/04-same-reviewed-text-back-for-customer.png` |
 | Approve and reply to customer → comment `10079`, `public: true`, same text, "Approved by" | **VERIFIED** | API 20:00:34; `05-public-internal-visibility/01-…` |
-| Only the public reply is customer-facing | **VERIFIED** (API) / **TESTED** (portal) | API `…/comment?internal=false` lists only `10079`. The portal page shows one reply (`05-…/02-portal-view-shows-only-public-reply.png`), but it was viewed by the agent account, not a customer-only account. The customer-only check was done on 2026-12-10 (IT-21) and 2026-12-14 (IS-1). |
+| Only the public reply is customer-facing | **VERIFIED** by Jira API in this run | API `…/comment?internal=false` lists only `10079`. The portal screenshot (`05-…/02-portal-view-shows-only-public-reply.png`) was taken with the **agent** account, so it is supporting material, not a customer-view check. |
+| A customer-only account sees the public reply and not the internal note | **Not repeated in this run**; historical evidence | Verified on 2026-12-10 (IT-21, customer-only account) and 2026-12-14 (IS-1, new site, customer account). |
 
 ### C5 — Triage (IT-28)
 
@@ -114,9 +117,22 @@ Note: this site has both the production app and a development install, so two "S
 | Source | Status | Evidence |
 |---|---|---|
 | Real resolved request (IT-13) cited | **VERIFIED** | `11-knowledge-base/01-real-resolved-request-IT-13-cited.png` |
-| Real JSM knowledge-base articles | **BLOCKED** | `GET /rest/servicedeskapi/knowledgebase/article?query=vpn` → 0 articles: the site has none. |
+| Real JSM knowledge-base articles | **BLOCKED** | The site's knowledge base holds only the default pages of the JSM template ("Template - How-to guide", "IT Service Project"). A query for "vpn" or "password" returns 0 articles. No real article could be tested. |
 | No matching source (IT-30, password-reminder question) | **VERIFIED** | The panel says no article or past request covers it, cites nothing, and drafts only a follow-up promise. `11-knowledge-base/02-no-matching-source-honest-draft.png` |
-| Built-in sample articles, labelled as samples | **NOT VERIFIED in this run** | IT-30 showed no sample articles. README says samples are used "only when those searches return no sources or no user context exists"; on IT-30 the panel cited nothing and showed no samples. See finding F2. |
+| Built-in sample articles, labelled as samples | **NOT VERIFIED in this run**; historical evidence | Not triggered on IT-30, as designed (see section 4.1). Used and labelled as samples on IT-22 (closing checklist, item 8). |
+
+### 4.1 Why IT-30 showed no sample articles
+
+Code (`forge/src/sources.ts`, `retrieveSources`): the knowledge-base search and the resolved-request search run first; the sample articles are returned **only if both return nothing** (`real.length > 0 ? real : SAMPLE_SOURCES`), or when there is no user context (Rovo). The panel shows the sample notice only when the result's grounding is "sample".
+
+Production log for the IT-30 analysis (`forge logs -e production`, 2026-12-16T20:05:31Z):
+
+- Resolved-request query: `project = "IT" AND statusCategory in (Done) AND key != "IT-30" AND (text ~ "e2e" OR text ~ "thanks" OR text ~ "grounding" OR text ~ "change")`
+- Result: `Sources: 2 KB, 2 past requests.`
+
+Checked by API: the 2 KB results are the JSM template pages "Template - How-to guide" and "IT Service Project"; the 2 resolved requests are IT-13 (VPN) and IT-9 (Outlook password). So real sources existed, the samples were correctly skipped, and the model cited none because none answered the question. The behaviour follows the code; the README wording did not.
+
+Side observation: the search terms come from words in the request ("e2e" from the test title, "thanks", "change"). Common words can match unrelated resolved requests. This only affects which sources the model sees; nothing is cited unless the model and the validation accept it.
 
 ## 5. Automated tests
 
@@ -127,7 +143,7 @@ Note: this site has both the production app and a development install, so two "S
 | # | Finding | Severity | Action |
 |---|---|---|---|
 | F1 | Two documents had the unsigned install link, which answers "Invalid link". | High for a judge who clicks it | Fixed on this branch. |
-| F2 | On IT-30 (no matching source) the panel cited nothing and showed no sample articles, while still printing "Sources come from this site's knowledge base and resolved requests." The README says sample articles are used when no source is found. | Low: the draft is honest, but the footer line and the README wording do not match what was shown | Decide after the judging period whether to change the footer or the README wording. Not changed now. |
+| F2 | On IT-30 no sample articles appeared. Cause found (section 4.1): the code uses samples only when both searches return nothing; here they returned 2 template pages and 2 unrelated resolved requests, which the model did not cite. The README line "When the site has no matching article or resolved request, the draft uses built-in sample articles" was inaccurate. Remaining nit: the panel footer still says "Sources come from this site's knowledge base and resolved requests" when nothing was cited. | Low | README wording and the Mermaid diagram corrected (follow-up PR). Footer text left unchanged: no code change during judging. |
 | F3 | The judge-test site has two SupportPilot panels (production and DEV), which can confuse a reviewer of this site. Judges install only production. | Low | None needed for judges. |
 | F4 | Earlier review notes cite 142 automated tests; the suite now has 183. The README gives no number. | Low | Quote 183 from now on. |
 
@@ -150,8 +166,8 @@ IT-28 (VPN), IT-29 (injection), IT-30 (no source); comments `10078` (internal) a
 
 ## 10. Conclusion on the judge experience
 
-A judge with a JSM site, agent access and the signed link can install the app and complete the core flow: analysis with sources, edit, internal note, public reply with correct visibility, and triage with Undo. Nothing is posted before the agent clicks. That flow was verified today on production 6.9.0 with screenshots and Jira API checks.
+Expected, not shown end to end in this run: a judge with a JSM site, agent access and the signed link can install the app (the link and the site picker were verified; installation itself was last completed on 2026-12-14 on a new site, with the link valid at the time). Verified in this run: the core flow on an installed app, analysis with sources, edit, internal note, public reply with correct visibility, and triage with Undo. Nothing is posted before the agent clicks. That flow was verified today on production 6.9.0 with screenshots and Jira API checks.
 
-Not proven in this run: a brand-new installation (blocked: every available site already has the app), real knowledge-base articles (none on the site), Rovo (not active), and a non-agent user (the platform hides the panel). MCP works, verified by API today, but its screenshots are missing.
+Not proven in this run: a brand-new installation (blocked: every available site already has the app), real knowledge-base articles (only template pages on the site), Rovo (not active), and a non-agent user (the platform hides the panel). MCP works, verified by API today, but its screenshots are missing.
 
 This report does not close the project. The decision rests with the coordinator's review and the project owner.
