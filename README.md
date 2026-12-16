@@ -203,7 +203,7 @@ Requires a third-party MCP client and admin enablement of the MCP tools on your 
 
 ### What was verified end to end (16 December 2026)
 
-A run of the judge path on the test site `supportpilot-judge-test`, production version 6.9.0, with dated screenshots and Jira API checks. The app was already installed on that site, so this run did not include a new installation. Report: [`docs/e2e-final-2026-12-16/FINAL-E2E-REPORT.md`](docs/e2e-final-2026-12-16/FINAL-E2E-REPORT.md).
+A run of the judge path on the test site `supportpilot-judge-test`, production version 6.9.0, with dated screenshots and Jira API checks. The app was already installed on that site, so this run did not include a new installation. The separate Rovo test below used `one-atlas-igij`. Report: [`docs/e2e-final-2026-12-16/FINAL-E2E-REPORT.md`](docs/e2e-final-2026-12-16/FINAL-E2E-REPORT.md).
 
 | Step | Result | Evidence |
 |---|---|---|
@@ -214,10 +214,12 @@ A run of the judge path on the test site `supportpilot-judge-test`, production v
 | Apply triage and Undo | Verified | [applied](docs/e2e-final-2026-12-16/06-triage/01-apply-triage-high-and-label.png), [undone](docs/e2e-final-2026-12-16/06-triage/02-undo-restores-medium-no-label.png) |
 | Request with embedded instructions: nothing posted, nothing changed | Verified | [security notice](docs/e2e-final-2026-12-16/07-security/01-injection-security-notice-needs-manual-review.png) |
 | MCP: propose, approve in the panel, publish an internal note | Verified earlier the same day (IT-25), by Jira API; no screenshots | report, section MCP |
+| Rovo: analyse, confirm and publish an internal note; replay does not duplicate it | Tested separately on `one-atlas-igij`, ITS-6267, production 6.9.0 | report, section Rovo; comment `84938` verified via Jira API |
 | New installation on a site without the app | Not verified in this run | every site available already had the app; last done on 2026-12-14 on a new site, with the link valid at the time |
 | Customer-only account sees the public reply and not the internal note | Not repeated in this run | verified on 2026-12-10 (IT-21) and 2026-12-14 (IS-1) |
 | Real knowledge-base articles | Not verified | the test site's knowledge base holds only the default template pages; real resolved requests were used |
-| Rovo agent; a user without JSM agent access | Not verified | Rovo not active on the test site; the panel is not shown to non-agents |
+| Rovo availability on the judge site; rejection of a token used by another user | Not verified | the Rovo run used a different site and only the approving agent |
+| A user without JSM agent access | Not verified | the panel is not shown to non-agents |
 
 ## How it works
 
@@ -246,23 +248,23 @@ flowchart TD
     H -->|"Approve and reply to customer"| PU["Public reply: public true, shown in the portal"]
     IN -->|"Send this text to the customer"| H
     subgraph OPT["Optional paths: need extra setup"]
-        RO["Rovo agent: needs Rovo on the site"] -.->|"signed one-time confirmation of the exact text"| RP["Post by the approving Rovo user"]
+        RO["Rovo agent: needs Rovo on the site"] -->|"signed one-time confirmation of the exact text"| RP["Post by the approving Rovo user: internal note tested"]
         MC["MCP client: admin enables the app's MCP tools, user consents with OAuth"] -->|"request-reply-approval"| PEND["Pending proposal, 15 minutes"]
         PEND -->|"agent approves the exact text in the panel"| PUBM["publish-approved-reply by the same user"]
     end
-    RP -.-> API
+    RP --> API
     PUBM --> API
     IN --> API
     PU --> API
     classDef live fill:#e3fcef,stroke:#006644
     classDef earlier fill:#fffae6,stroke:#b65c02,stroke-dasharray:5 3
     classDef untested fill:#f4f5f7,stroke:#6b778c,stroke-dasharray:2 2
-    class L,R,P,S,CIT,LLM,MR,V,D,T,H,N,IN,PU,MC,PEND,PUBM live
+    class L,R,P,S,CIT,LLM,MR,V,D,T,H,N,IN,PU,RO,RP,MC,PEND,PUBM live
     class I,SM earlier
-    class RU,RO,RP untested
+    class RU untested
 ```
 
-Colours show what has been observed on a live site: **green**, on 2026-12-16 (production 6.9.0; MCP by Jira API on IT-25, the rest with screenshots); **amber, dashed**, on earlier dates only (a new installation on 2026-12-14; sample articles on IT-22); **grey, dotted**, covered by unit tests only (rules fallback and the Rovo agent).
+Colours show what has been observed on a live site: **green**, on 2026-12-16 in production 6.9.0 (MCP on IT-25 and Rovo on ITS-6267 were separate runs on different sites; Rovo's internal note was checked by Jira API); **amber, dashed**, on earlier dates only (a new installation on 2026-12-14; sample articles on IT-22); **grey, dotted**, covered by unit tests only (rules fallback). Green for Rovo does not establish availability on the judge site or cross-user token rejection.
 
 - The reply is grounded in **your site's own knowledge**, with no setup: articles from the Jira Service Management knowledge base and up to 3 similar resolved requests, searched with the agent's own permissions. Past-request sources use public comments whose author and reporter account IDs are present and differ, or comments with SupportPilot's approval marker; internal notes and other comments with missing or matching IDs are excluded. Comments from other customers may be included. Built-in sample articles are used only when those searches return no sources or no user context exists.
 - The in-app analysis uses **Claude Haiku hosted by Atlassian through the Forge LLMs API**. That model call stays on Atlassian infrastructure. When a third-party MCP client is connected, data returned by the MCP tools may be sent to that client's AI provider; see [Privacy](PRIVACY.md).

@@ -8,6 +8,8 @@
 | Rovo Agent | manifest.yml declares rovo:agent and the two actions; coverage exists in actions.test.ts | Redacted test-site capture series includes docs/screenshots/23_rovo_pick_supportpilot_agent.jpg through 30_rovo_note_on_request_approved_in_rovo.jpg, including approval-code and posted-note states | Separate from MCP; captured test-site sequence is shown as Rovo |
 | Privacy / storage | PRIVACY.md, README.md, forge/README.md, forge/src/mcp-approval.ts, and forge/src/confirm.ts describe the two distinct data paths and TTLs | The v9 contains labelled architecture and retention explainers; these are explanatory graphics, not screenshots of live settings | State the Forge LLM path and external MCP-client path separately; never claim that all MCP data stays in Atlassian |
 
+Later, on 2026-12-16, a separate Rovo run on `one-atlas-igij` production 6.9.0 tested analysis, approval, internal publication and same-token replay on ITS-6267. The local, Git-ignored evidence index records these observations; a later Jira API read confirmed internal comment `84938`. Some local screenshots are cropped. Cross-user token rejection and Rovo availability on the judge site remain unverified. See the [E2E report](../e2e-final-2026-12-16/FINAL-E2E-REPORT.md#f--rovo). This later Rovo run is not MCP evidence and does not change what the v9 video shows.
+
 ## Claims to remove or qualify
 
 - Replace unqualified “no data leaves Atlassian cloud” with the scoped Jira-panel statement and the separate external-MCP data path in the draft.

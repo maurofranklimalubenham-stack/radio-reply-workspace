@@ -110,7 +110,17 @@ Note: this site has both the production app and a development install, so two "S
 
 ### F — Rovo
 
-**BLOCKED / NOT VERIFIED.** Rovo is not active for SupportPilot on the test site (last checked 2026-12-10: "No agents found"). Implemented and covered by unit tests only. Do not present Rovo as validated end to end.
+This was a separate run on 2026-12-16 at `one-atlas-igij.atlassian.net`, production 6.9.0, not the judge-site run or the MCP flow. The local evidence index is `docs/screenshots/rovo-mcp-2026-12-16-local/INDEX.md`; it and its screenshots are ignored by Git and are not included in the public repository. Some screenshots are cropped and do not independently show the complete action results; the index records the original observations.
+
+| Step | Status | Evidence |
+|---|---|---|
+| Analysis and draft, exact-text and internal-audience review, token issued before posting | **TESTED** | Local index: ITS-6267, captures 12–15; recorded comments API count was zero before posting. |
+| Approved internal note published | **TESTED / VERIFIED** | Local index records comment `84938` with a Rovo approver line. A later read-only JSM API check returned one comment, `84938`, `public: false`, authored by SupportPilot AI and containing a Rovo approval marker. This is not a public customer reply. |
+| Replay of the same token | **TESTED** | Local index records `already_posted` and one remaining comment; the later API check also found one comment. The replay response itself is not visible in the cropped capture. |
+| Token presented by a different user | **NOT VERIFIED** | Only the approving agent was used. |
+| Rovo enabled and available on the judge site | **NOT VERIFIED** | The successful test was on a different site; the earlier judge-site check reported no agent. |
+
+Earlier redacted Rovo captures are catalogued in the [v9 evidence matrix](../publication-readiness-v9/evidence-matrix.md); they are a separate historical test-site sequence. The valid ITS-6267 result does not establish that every Rovo security scenario or another site's configuration works. The local index also records a misleading `already_posted` result for ITS-6265, an invalid test request lacking a JSM request type.
 
 ### G — Knowledge and grounding
 
@@ -168,6 +178,6 @@ IT-28 (VPN), IT-29 (injection), IT-30 (no source); comments `10078` (internal) a
 
 Expected, not shown end to end in this run: a judge with a JSM site, agent access and the signed link can install the app (the link and the site picker were verified; installation itself was last completed on 2026-12-14 on a new site, with the link valid at the time). Verified in this run: the core flow on an installed app, analysis with sources, edit, internal note, public reply with correct visibility, and triage with Undo. Nothing is posted before the agent clicks. That flow was verified today on production 6.9.0 with screenshots and Jira API checks.
 
-Not proven in this run: a brand-new installation (blocked: every available site already has the app), real knowledge-base articles (only template pages on the site), Rovo (not active), and a non-agent user (the platform hides the panel). MCP works, verified by API today, but its screenshots are missing.
+Not proven in the judge-site run: a brand-new installation (blocked: every available site already has the app), real knowledge-base articles (only template pages on the site), Rovo availability there, and a non-agent user (the platform hides the panel). MCP was tested separately on that site and verified by API, but its screenshots are missing. Rovo analysis, approval, internal publication and same-token replay were tested separately on `one-atlas-igij`; cross-user token rejection remains untested.
 
 This report does not close the project. The decision rests with the coordinator's review and the project owner.
