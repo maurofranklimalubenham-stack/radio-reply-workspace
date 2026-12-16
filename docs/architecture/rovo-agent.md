@@ -1,8 +1,10 @@
 # SupportPilot AI — Rovo Agent
 
-**Status:** Current (INSPECTED; end-to-end NOT VERIFIED)  
-**Last updated:** 2026-12-11  
-**Evidence:** `forge/src/actions.ts`, `forge/src/confirm.ts`, `forge/manifest.yml`
+**Status:** INSPECTED; live validation PARTIAL
+
+**Last updated:** 2026-12-16
+
+**Evidence:** `forge/src/actions.ts`, `forge/src/confirm.ts`, `forge/manifest.yml`, [E2E report](../e2e-final-2026-12-16/FINAL-E2E-REPORT.md#f--rovo)
 
 ---
 
@@ -10,7 +12,7 @@
 
 The SupportPilot Agent is a Rovo agent that allows JSM agents to analyse requests and post approved replies from Rovo chat. It uses the same analysis pipeline as the issue panel but enforces a mandatory two-step confirmation before posting.
 
-**Important:** The Rovo Agent is implemented and unit-tested. End-to-end operation on a real Atlassian site has not been verified — Rovo was not active on the test site as of 2026-12-10. See [closing-checklist.md](../publication-readiness-v10/closing-checklist.md), item 12.
+**Live test:** On 2026-12-16, the Rovo flow was tested on ITS-6267 at `one-atlas-igij`, production 6.9.0: analysis, approval and publication of an internal note, followed by a same-token replay returning `already_posted` without a duplicate. The [E2E report](../e2e-final-2026-12-16/FINAL-E2E-REPORT.md#f--rovo) records the evidence and its limits. This is separate from MCP; item 12 of the [closing checklist](../publication-readiness-v10/closing-checklist.md) remains partial.
 
 ---
 
@@ -144,7 +146,7 @@ This check uses `asUser()` and never falls back to `asApp()`. If the Rovo user i
 |---|---|
 | `confirmation_required` | Step 1 complete; show text to user and ask for approval |
 | `posted` | Reply posted successfully |
-| `already_posted` | Token was already used; reply exists on the request |
+| `already_posted` | The token was already claimed or a matching reply was found; check the request if publication is uncertain |
 | `refused` | Invalid input, expired token, wrong user, or permission denied |
 | `approval_status_unknown` | KVS error; check the request before retrying |
 
@@ -152,7 +154,7 @@ This check uses `asUser()` and never falls back to `asApp()`. If the Rovo user i
 
 ## Tests (TESTED)
 
-The two-step flow is covered by 34 tests in `forge/src/actions.test.ts`:
+The two-step flow has automated coverage in `forge/src/actions.test.ts`:
 
 - Step 1 never posts and returns token
 - Step 2 posts with valid token
@@ -176,9 +178,10 @@ The two-step flow is covered by 34 tests in `forge/src/actions.test.ts`:
 
 ## Known limitations
 
-- **End-to-end NOT VERIFIED** on a real Atlassian site. Rovo was not active on the test site as of 2026-12-10. (BLOCKED — requires Rovo activation)
+- **NOT VERIFIED:** rejection of a token presented by another user; the live test used only the approving agent.
+- **NOT VERIFIED:** Rovo availability on the judge site; the successful live test used `one-atlas-igij`.
 - KB and past-request searches return empty on the Rovo path (no user context). Sample articles are used and labelled as such.
-- The agent prompt in `resources/agent-prompt.txt` instructs the agent on the two-step flow, but the agent's behaviour depends on the Rovo runtime interpreting those instructions correctly. (NOT VERIFIED)
+- The agent prompt in `resources/agent-prompt.txt` instructs the agent on the two-step flow. One successful live run does not establish that the Rovo runtime will behave identically in all cases.
 
 ---
 

@@ -2,6 +2,8 @@
 
 **An AI copilot for Jira Service Management agents.** It reads a customer request, drafts a reply grounded in help articles, and posts nothing until a human approves it.
 
+**Submitted app:** `forge/` contains the Atlassian Forge app installed and judged in Jira Service Management. The root `src/` and `public/` contain a separate web prototype with simulated data: it is not connected to Jira and is not part of the submission.
+
 Built on Atlassian Forge for Codegeist 2026 (category: Apps for Business Teams; Rovo MCP tools are also available for the Atlassian MCP prize).
 
 | | |
@@ -9,6 +11,12 @@ Built on Atlassian Forge for Codegeist 2026 (category: Apps for Business Teams; 
 | **Install on your Jira site** | [Installation link](https://developer.atlassian.com/console/install/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7?signature=AYABeKrH6ak%2BioKrn7%2FBZNmjWsQAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBF%2BZf3KsvDnjEy2dkfldCagAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDHgfgnFGJ6OTf0QY%2FQIBEIA718Hf8GYA5ifMeyF4t3zoTnpVWtH9Re1%2FKU6wrD8WhushXWOinIsjvwZ62b851xgADHq6PwZQngtkOzkAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEKQqC%2ByQrz%2FkJ4nQAPV9KEAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMwj1YKrqgWx3d77%2BLAgEQgDtO87lJVEmHAdrNv%2FYl3v7d0SQbOYJwwf5NfAzKg4nwAPzY2q3Jhs4jr8gXTHZoORKxkQ95xG9eNXscXgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAQF5CkKzuq7BuVAtoCppP9sAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzSywD%2FgYkIilE8omgCARCAO7IFteCczmhkw%2Bn9o8nHXgJXfgdQlZoSdVhLPylQNq%2FQFP3FTxOb3GynTho0blE1rJWG0Qfb0I3u%2BMonAgAAAAAMAAAQAAAAAAAAAAAAAAAAAGA%2F%2FWzGy7MPmZj2fAWkXmb%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJwftDWKEXeDK7%2FG3%2BEI2gGpF%2FUajhPddR7gmt6ADTRhNpZP4ljMMZclEWgmD389GFPPHcUz%2FqKGo7nFFgCwK%2FGkZI%3D&product=jira) (a Jira site admin installs it once) |
 | **Project page** | [Devpost: SupportPilot AI](https://devpost.com/software/supportpilot-ai-w4mz2d) |
 | **Video** | [Demo: live recording in Jira Service Management](https://youtu.be/VdxwCPJgTeE) |
+
+### Start here
+
+- **Judges:** [access and installation guide](JUDGE_ACCESS.md), then [test Path A](#path-a--copilot-panel-primary-15-min).
+- **Developers:** [Forge architecture and tests](forge/README.md) and [test strategy](docs/testing/test-strategy.md).
+- **Users and admins:** [how to use SupportPilot](#how-to-use-it-3-steps) and [prerequisites](#prerequisites).
 
 ## Who it's for
 
@@ -78,7 +86,7 @@ There are three test paths. **Path A (Copilot panel) is the primary one** — co
    - On a brand-new site, Jira may first ask *"What kind of work do you do?"* and make you create a first space from Kanban, Scrum or Business only. Answer it (any choice works, e.g. *IT support*), then use **Spaces → + (Create space)** to find the service templates. Extra spaces do not affect the test.
    - On newer sites Jira Service Management may appear as **Service Collection** or simply as *service space*. It is the same product.
    <!-- evidence: item 3 captures 04, 05, 06 -->
-3. **Confirm agent access.** In your service space, go to **Project settings → People** and verify your account has the **Service Desk Team** role. If it does not, add it now. Without this role the SupportPilot panel will show *"Only a Jira Service Management agent with comment permission can do this"* and you will not be able to post.
+3. **Confirm agent access.** In your service space, go to **Project settings → People** and verify your account has the **Service Desk Team** role. If it does not, add it now. The server requires JSM agent access and comment permission to post; in the recorded non-agent test, Jira did not show the panel at all.
 4. **Let the customer into the portal.** Which way works depends on how your site was created:
    - **Try first:** in your service space, open **Customers → Add customers**, enter the second email address and send the invitation. The customer sets a password from the invitation email.
    - **If that is refused** with *"this site only allows customer accounts in Customer Service Management"* (common on sites created recently), do this instead:
@@ -93,7 +101,7 @@ There are three test paths. **Path A (Copilot panel) is the primary one** — co
 
 ### Test requests
 
-These are made-up examples with no real customer data. On a new site with no knowledge base articles and no resolved requests, the draft uses the built-in sample articles and the panel labels them as samples. Add a knowledge base article, or resolve one request and analyse a similar one, to see real sources cited.
+These are made-up examples with no real customer data. When both the knowledge-base and resolved-request searches return no sources, the app uses built-in sample articles and labels them as samples. A source may be returned but not cited if it is not relevant; in that case samples are not substituted. Add a knowledge base article, or resolve one request and analyse a similar one, to see real sources cited.
 
 **1. Duplicate charge** (billing, refund article)
 - Summary: `Charged twice for annual renewal`
@@ -134,7 +142,7 @@ The first time, Atlassian asks you to **Allow access** in a pop-up. If nothing h
 
 ✔ Expected: the panel shows intent, urgency, sentiment, a summary, *Why this draft* with cited sources and their relevance, an editable draft, and the analysis mode at the bottom.
 
-> **Note on sources:** on a new site with no knowledge base articles and no resolved requests, all sources will be labelled **Sample**. This is expected — the app uses built-in sample articles as a fallback and always labels them as such. To see real sources cited, add a knowledge base article to your service space, or resolve one request and then analyse a similar one. The analysis and draft are fully functional with sample sources.
+> **Note on sources:** if both searches return no sources, the app falls back to built-in articles labelled **Sample**. If either search returns a source, samples are not substituted even when no returned source is relevant enough to cite. To see real sources cited, add a knowledge base article to your service space, or resolve one request and then analyse a similar one.
 <!-- evidence: item 3 captures 16, 17 -->
 
 **Step 4 — Agent: post an internal note**

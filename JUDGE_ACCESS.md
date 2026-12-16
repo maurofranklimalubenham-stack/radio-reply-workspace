@@ -9,9 +9,10 @@ test SupportPilot AI on a dedicated Jira Service Management site.
 
 You install it on **your own** Jira Service Management site. You do not need
 access to the developer's site. A Jira site admin clicks the link above, selects
-their site, and clicks **Install**. Nothing else to configure.
+their site, and clicks **Install**. Testing also requires JSM agent access;
+the full customer-view path requires a separate portal-only account.
 
-For the full test guide, follow **Path A** in `README.md`.
+For the full test guide, follow [Path A in the main README](README.md#path-a--copilot-panel-primary-15-min).
 
 ---
 
@@ -19,16 +20,13 @@ For the full test guide, follow **Path A** in `README.md`.
 > Developer Console on 11 December 2026. Any Atlassian site admin can install
 > this app using the link above. No changes to distribution settings are needed.
 >
-> **Forge deploy version:** 6 — Forge's installation/deployment revision,
-> confirmed via `forge install list -e production` on 11 December 2026.
-> Installed and up-to-date on both developer test sites. Last deployed to
-> production: 10 December 2026 16:21 UTC.
+> **Production test:** the [16 December E2E report](docs/e2e-final-2026-12-16/FINAL-E2E-REPORT.md)
+> records Forge production version **6.9.0** on the judge test site. It did
+> not complete a new installation on a site without the app.
 >
-> **Functional app version:** 9.6.0 — the last documented release, as recorded
-> in `CHANGELOG.md`. This is the version the developer deployed to production;
-> independent verification of the currently installed build was not performed.
-> This semantic version is separate from Forge's deploy revision; Forge version 6
-> and app version 9.6.0 describe different versioning dimensions.
+> **Historical release label:** `9.6.0` appears in the
+> [changelog](CHANGELOG.md) as a documented release label. It is not evidence
+> of the currently installed Forge version.
 
 ---
 
@@ -38,7 +36,7 @@ You need a Jira Service Management Cloud site where you are a site admin.
 If you don't have one, create a free one at
 [Atlassian Cloud for developers](https://go.atlassian.com/cloud-dev).
 
-Follow **Path A** in `README.md` (the primary test path, ~15 minutes).
+Follow [Path A in the main README](README.md#path-a--copilot-panel-primary-15-min) (the primary test path, ~15 minutes).
 
 No credentials from this file are needed for Option A.
 
