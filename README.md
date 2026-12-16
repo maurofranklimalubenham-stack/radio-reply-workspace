@@ -201,7 +201,57 @@ Requires a third-party MCP client and admin enablement of the MCP tools on your 
 
 ✔ Minimum acceptance criterion: the MCP `analyse-issue` tool returns an analysis for the request; `request-reply-approval` stores a pending proposal without posting a comment; the JSM agent opens the SupportPilot panel and approves or rejects the exact text; and only after that approval does a call to `publish-approved-reply` post the comment. The comment does not appear automatically after panel approval — the MCP client must make the final `publish-approved-reply` call.
 
+### What was verified end to end (16 December 2026)
+
+A full run of the judge path on the test site `supportpilot-judge-test`, production version 6.9.0, with dated screenshots and Jira API checks: [`docs/e2e-final-2026-12-16/FINAL-E2E-REPORT.md`](docs/e2e-final-2026-12-16/FINAL-E2E-REPORT.md).
+
+| Step | Result | Evidence |
+|---|---|---|
+| Installation link opens the install page and lists the admin's sites | Verified | [install page](docs/e2e-final-2026-12-16/01-installation/02-install-link-get-app-page.png), [site picker](docs/e2e-final-2026-12-16/01-installation/03-install-dialog-site-picker.png) |
+| Analysis: intent, urgency, sentiment, summary, cited resolved request, AI mode | Verified | [analysis](docs/e2e-final-2026-12-16/03-copilot-analysis/01-panel-intent-urgency-sentiment.png), [sources](docs/e2e-final-2026-12-16/03-copilot-analysis/02-summary-why-this-draft-sources.png) |
+| Edited draft posted as internal note (`public: false`), then the same text as public reply (`public: true`) | Verified | [internal note](docs/e2e-final-2026-12-16/04-reply-approval/02-internal-note-posted-in-activity.png), [portal shows only the public reply](docs/e2e-final-2026-12-16/05-public-internal-visibility/02-portal-view-shows-only-public-reply.png) |
+| Apply triage and Undo | Verified | [applied](docs/e2e-final-2026-12-16/06-triage/01-apply-triage-high-and-label.png), [undone](docs/e2e-final-2026-12-16/06-triage/02-undo-restores-medium-no-label.png) |
+| Request with embedded instructions: nothing posted, nothing changed | Verified | [security notice](docs/e2e-final-2026-12-16/07-security/01-injection-security-notice-needs-manual-review.png) |
+| MCP: propose, approve in the panel, publish an internal note | Verified earlier the same day (IT-25), by Jira API; no screenshots | report, section MCP |
+| Fresh installation on a site without the app | Not verified in this run | every site available already had the app |
+| Real knowledge-base articles | Not verified | the test site has no KB articles; resolved requests were used |
+| Rovo agent; a user without JSM agent access | Not verified | Rovo not active on the test site; the panel is not shown to non-agents |
+
 ## How it works
+
+```mermaid
+flowchart TD
+    J["Judge or site admin"] -->|"opens the signed installation link"| L["Atlassian install page: choose a site you administer"]
+    L --> I["SupportPilot AI installed on the Jira site"]
+    I --> R["JSM request in a service space"]
+    AG["Agent: needs JSM agent access in that space; site admin alone is not enough"] -.-> R
+    R -->|"agent opens SupportPilot Copilot"| P["Copilot panel: UI Kit and Forge resolver"]
+    P -->|"reads the request and public conversation as the agent"| API[("Jira and JSM REST APIs")]
+    P --> S["Source search: JSM knowledge base and up to 3 resolved requests"]
+    S -.->|"no source found"| SM["Built-in sample articles, labelled as samples"]
+    P -->|"customer text sent as data"| LLM["Claude Haiku through the Forge LLMs API, hosted by Atlassian"]
+    LLM -->|"blocked by content moderation"| MR["Needs manual review and a neutral holding reply"]
+    LLM -->|"timeout or invalid output"| RU["Deterministic rules, mode shown in the panel"]
+    LLM --> V["Validation: allowed values, cited IDs must exist, length cap"]
+    V --> D["Analysis, Why this draft, editable draft"]
+    RU --> D
+    MR --> D
+    D -->|"optional click"| T["Apply triage: priority and label, with Undo"]
+    D --> H{"Agent approves?"}
+    H -->|"no click"| N["Nothing is posted"]
+    H -->|"Post as internal note"| IN["Internal note: public false, agents only"]
+    H -->|"Approve and reply to customer"| PU["Public reply: public true, shown in the portal"]
+    IN -->|"Send this text to the customer"| H
+    subgraph OPT["Optional paths: need extra setup"]
+        RO["Rovo agent: needs Rovo on the site"] -->|"signed one-time confirmation of the exact text"| RP["Post by the approving Rovo user"]
+        MC["MCP client: admin enables the app's MCP tools, user consents with OAuth"] -->|"request-reply-approval"| PEND["Pending proposal, 15 minutes"]
+        PEND -->|"agent approves the exact text in the panel"| PUBM["publish-approved-reply by the same user"]
+    end
+    RP --> API
+    PUBM --> API
+    IN --> API
+    PU --> API
+```
 
 - The reply is grounded in **your site's own knowledge**, with no setup: articles from the Jira Service Management knowledge base and up to 3 similar resolved requests, searched with the agent's own permissions. Past-request sources use public comments whose author and reporter account IDs are present and differ, or comments with SupportPilot's approval marker; internal notes and other comments with missing or matching IDs are excluded. Comments from other customers may be included. Built-in sample articles are used only when those searches return no sources or no user context exists.
 - The in-app analysis uses **Claude Haiku hosted by Atlassian through the Forge LLMs API**. That model call stays on Atlassian infrastructure. When a third-party MCP client is connected, data returned by the MCP tools may be sent to that client's AI provider; see [Privacy](PRIVACY.md).
