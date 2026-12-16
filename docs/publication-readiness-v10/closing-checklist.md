@@ -10,12 +10,12 @@ os itens de validação real.
 
 ## Resultado medido
 
-**29 de 47 pontos (62%)** dos itens de validação e encerramento.
+**33 de 47 pontos (70%)** dos itens de validação e encerramento (29/47 em 2026-12-14; +4 com o item 13, MCP, verificado ao vivo em 2026-12-16).
 
 Esse número mede **a prova final**, não o produto construído: as
 funcionalidades estão implementadas e testadas no código, e a submissão está
 publicada. O que falta é, sobretudo, validação que depende de ações fora do
-código (Rovo e MCP ativados, uma conta que não seja agente).
+código (Rovo ativado, uma conta que não seja agente, uma KB real).
 
 **Critério de saída atingido em 2026-12-14.** Todas as decisões pendentes foram tomadas (ver abaixo). O projeto está encerrado para o Codegeist 2026.
 
@@ -56,7 +56,7 @@ plataforma, documentado (conta 0).
 | # | Item | Pts | Estado | Evidência / o que falta |
 |---|---|---|---|---|
 | 12 | Rovo: análise, confirmação, publicação, recusa de token | 4 | ✗ | **Bloqueado**: o Rovo não está ativo para o SupportPilot no site de teste (Fase 4). A central de ajuda já mostra a aba *Rovo agent*, mas a lista de agentes responde "No agents found" (conferido em 2026-12-10; nada foi salvo). Implementado e testado no código. |
-| 13 | MCP: proposta, aprovação no painel, publicação | 4 | ✗ | **Bloqueado**: o Rovo e o MCP não estão ativos no site de teste (Fase 5). Implementado e testado no código. **Atenção:** é o único prêmio bônus escolhido no formulário, então sem essa prova a candidatura ao bônus se apoia só no código e no texto. |
+| 13 | MCP: proposta, aprovação no painel, publicação | 4 | ✓ | **Verificado ao vivo em 2026-12-16** na produção **6.9.0**, site de teste `supportpilot-judge-test`, sem mudança de código. Cliente MCP: VS Code (Copilot) ligado ao servidor `https://mcp.atlassian.com/forge/1cbc8ec6-…` com OAuth. Pedido **IT-25** (tipo de pedido *Get IT help*). (1) `analyse-issue` devolveu a análise (modo LLM, fonte IT-13). (2) `request-reply-approval` com audiência `internal` devolveu `approval_required`; nada foi publicado. (3) No painel SupportPilot de **produção** apareceu *"MCP reply needs your review"* com o texto exato e a audiência; aprovado com *Approve exact text* (o painel DEV do mesmo pedido não mostra a proposta, porque ela fica no armazenamento da produção). (4) `publish-approved-reply` devolveu `{"status":"posted","visibility":"internal"}`. Conferido pela API (`/rest/servicedeskapi/request/IT-25/comment`): uma única nota nova, `public: false`, criada às 19:06:08 UTC, com o texto aprovado e a linha *"Approved through SupportPilot MCP by …"*. O console de desenvolvedor mostrou as chamadas MCP no `supportpilot-judge-test`, ambiente Production. Notas: (a) o OAuth do cliente MCP fica ligado ao site escolhido no primeiro consentimento; ao reconectar, o VS Code não voltou a perguntar o site, e pedidos de outro site deram `Jira API 404`; (b) durante o teste entraram no IT-25 duas respostas **públicas** pelo painel (19:04:41 e 19:04:49 UTC), por cliques em *Approve and reply to customer*: não vieram do MCP. Capturas: não foram feitas. |
 
 ### Fecho
 
@@ -94,7 +94,7 @@ ajuste de prompt, não defeito de leitura, e não bloqueia a submissão.
 | Quem | Ação | Itens |
 |---|---|---|
 | Você + eu | KB real: um artigo de base de conhecimento ou um pedido resolvido no site limpo, e analisar um pedido parecido (o item 3 já foi feito em 2026-12-14) | 8 |
-| Você | Ativar Rovo e o MCP no site de teste (tem custo de uso) | 12, 13 |
+| Você | Ativar o Rovo no site de teste e percorrer o fluxo do agente (o MCP, item 13, foi verificado em 2026-12-16) | 12 |
 
 ## Critério de saída proposto
 
@@ -108,6 +108,10 @@ ponta; a KB real (8) entra se o site limpo tiver artigos.
 Estado em 2026-12-14: **critério revisto atingido** (29/47 medidos; limiar de
 27/47). A partir de agora, só correções de defeito, de requisito oficial ou de
 segurança.
+
+Atualização em 2026-12-16: o item 13 (MCP) passou a ✓ com prova de ponta a
+ponta na produção 6.9.0, sem mudança de código: **33/47**. O item 12 (Rovo)
+continua ✗.
 
 ## Decisões de encerramento (2026-12-14)
 
