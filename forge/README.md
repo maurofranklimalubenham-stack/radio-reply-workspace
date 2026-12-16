@@ -13,12 +13,12 @@ The panel opens below the description and the analysis starts at once.
 
 ## What it does
 
-1. **Reads the request** with `api.asUser()` so the agent only sees what they have permission to see. Falls back to `api.asApp()` only when there is no user context (Rovo actions). Reads: summary, description, reporter, and the reporter's own comments (replies posted by the app are never fed back in).
+1. **Reads the request** with `api.asUser()` so the agent only sees what they have permission to see. Falls back to `api.asApp()` only when there is no user context (Rovo actions). Source retrieval uses the description and reporter's comments; analysis also includes up to six recent conversation messages, including explicitly public support replies such as those posted by the app. Internal notes are excluded and approval lines are stripped from support replies.
 
 2. **Finds grounding sources** with no setup (`src/sources.ts`), in this order, both searches running in parallel with a 4-second limit each:
    1. **Knowledge base** articles from the site's own Jira Service Management knowledge base, searched with the request's summary and key terms (`GET /rest/servicedeskapi/servicedesk/projectKey:{key}/knowledgebase/article`). Runs as the agent (`asUser()`), so only articles the agent can see are returned.
    2. Up to 3 **similar resolved requests** in the same project (`statusCategory in (Done)` and a text search via `POST /rest/api/3/search/jql`). Public comments qualify when their author and reporter account IDs are present and differ, or they have SupportPilot's approval marker. Internal notes and other comments with missing or matching IDs are excluded, but comments from other customers may be included. Runs as the agent (`asUser()`).
-   3. The built-in **sample articles**, only if the site returned nothing, and always labelled as samples.
+   3. The built-in **sample articles**, when both searches return no sources or there is no user context, and always labelled as samples.
 
    Key terms are validated before the JQL is built: only letters, digits and hyphens are allowed (max 30 chars each, max 6 terms), so customer text cannot inject JQL. The KB query is capped at 200 characters. A source that fails or is too slow is skipped; the next one is used.
 
@@ -53,7 +53,7 @@ Atlassian classifies connections from third-party MCP clients as a Preview featu
 | Situation | What the panel shows |
 |---|---|
 | Normal | "Analysed by Atlassian-hosted AI (Claude Haiku)", sources with their type and % relevance |
-| No knowledge base article or similar request found | Sample articles, with a notice that they are samples to check against your own policies |
+| Both knowledge-base and past-request searches return no sources | Sample articles, with a notice that they are samples to check against your own policies |
 | No user context (Rovo path) | Sample articles, with a notice that site sources are unavailable in this context |
 | Customer text contains instructions aimed at the assistant | A **Security notice** with fixed wording (the model's own words are never shown); the text is treated as data, never as instructions. All untrusted text is kept inside data blocks and delimiter look-alikes are escaped |
 | The AI service refuses the request (e.g. Atlassian's content moderation) or fails with an unrecognised error | **Needs manual review** (fail closed), neutral holding reply, no automated analysis of the content |
@@ -65,7 +65,7 @@ In every case nothing is posted without the agent's approval.
 
 - Knowledge base search is per service desk: the endpoint is `servicedesk/projectKey:{key}/knowledgebase/article`. Article text is the excerpt the API returns, not the full Confluence page.
 - Past requests use public comments whose author and reporter account IDs are present and differ, or comments with SupportPilot's approval marker. Comments from other customers, bots or app accounts may be included; internal notes and other comments with missing or matching IDs are excluded.
-- If the site has no knowledge base articles or similar resolved requests, the bundled sample articles in `src/ai.ts` are used and labelled as samples.
+- If both searches return no sources, or there is no user context, the bundled sample articles in `src/ai.ts` are used and labelled as samples. Sources returned but judged irrelevant do not trigger this fallback.
 - Reads use `asUser()` (agent's own permissions); writes use `asApp()` (SupportPilot AI authorship). The `asUser()` fallback to `asApp()` is only for the Rovo path where there is no user context; HTTP 401/403 from `asUser()` propagates as an error.
 - The in-app Forge LLM call is hosted by Atlassian. If a third-party MCP client is connected, request-derived analysis and proposed replies are returned to that client and may be processed under the provider's separate terms.
 - MCP approvals temporarily store the proposed reply, request key, visibility, requester/approver account IDs and decision/publication status in Forge KVS for 15 minutes; Forge may retain expired records for up to 48 hours before deletion. Rovo's used-token record contains the token signature, request key and time for one hour, with the same Forge deletion retention window.
@@ -103,7 +103,7 @@ In every case nothing is posted without the agent's approval.
 | `src/confirm.ts` | Signed confirmation token for Rovo posting: issue and verify |
 | `src/jira.ts` | Jira REST calls: read the request (`asUser()`), post the approved comment (`asApp()`), apply and undo triage (`asApp()`) |
 | `src/util.ts` | Shared helpers: `withTimeout`, `customerFirstName`, `escapeDelimiters` |
-| `src/*.test.ts` | Vitest suite (6 files, 142 tests), run in CI (`npm test`) |
+| `src/*.test.ts` | Vitest suite, run in CI (`npm test`); the [E2E report](../docs/e2e-final-2026-12-16/FINAL-E2E-REPORT.md#5-automated-tests) records 183 passing tests on 2026-12-16 |
 
 ## Develop and deploy
 

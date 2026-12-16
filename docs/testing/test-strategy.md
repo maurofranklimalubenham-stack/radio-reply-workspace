@@ -1,24 +1,29 @@
 # SupportPilot AI — Test Strategy
 
-**Status:** Current (VERIFIED)  
-**Last updated:** 2026-12-11  
-**Evidence:** `forge/src/*.test.ts`, `npm test` output (142 tests pass)
+**Status:** INSPECTED; historical automated and live results linked below
+
+**Last updated:** 2026-12-16
+
+**Evidence:** `forge/src/*.test.ts` and the [16 December E2E report](../e2e-final-2026-12-16/FINAL-E2E-REPORT.md)
 
 ---
 
 ## Test suite summary
 
-| File | Tests | Coverage area |
-|---|---|---|
-| `actions.test.ts` | 34 | Rovo two-step posting, MCP approval workflow, token security |
-| `analysis.test.ts` | 40 | LLM pipeline, output validation, fallback, prompt injection |
-| `grounding.test.ts` | 38 | Source retrieval, KB search, past-request filtering, privacy |
-| `resolver.test.ts` | 13 | Panel resolver functions, permission checks |
-| `mcp-approval.test.ts` | 6 | MCP approval state machine, concurrent claims |
-| `mcp-approval-view.test.ts` | 11 | MCP approval response parser |
-| **Total** | **142** | |
+| File | Coverage area |
+|---|---|
+| `actions.test.ts` | Rovo two-step posting, MCP approval workflow, token security |
+| `analysis.test.ts` | LLM pipeline, output validation, fallback, prompt injection |
+| `grounding.test.ts` | Source retrieval, KB search, past-request filtering, privacy |
+| `resolver.test.ts` | Panel resolver functions, permission checks |
+| `mcp-approval.test.ts` | MCP approval state machine, concurrent claims |
+| `mcp-approval-view.test.ts` | MCP approval response parser |
+| `panel-phase.test.ts` | Panel state transitions |
+| `publication-error.test.ts` | Publication error handling |
 
-All 142 tests pass. Run with `cd forge && npm test`.
+The [E2E report](../e2e-final-2026-12-16/FINAL-E2E-REPORT.md#5-automated-tests) records **183 passing tests in 8 files** on 2026-12-16. This is a historical run, not a result of this documentation update. The earlier 142-test result was recorded on 2026-12-11.
+
+Automated tests exercise mocked components and logic. Manual checks use real site interactions; an end-to-end run connects multiple steps on a real site. Neither category establishes that every scenario or installation has been tested.
 
 ---
 
@@ -40,9 +45,9 @@ All 142 tests pass. Run with `cd forge && npm test`.
 | Issue fetch (Jira API) | Mocked | — | Real API not called in tests |
 | KB article search | Mocked | — | |
 | Past-request search | Mocked | — | |
-| Source filtering (public/internal, author/reporter) | ✓ (38 tests) | — | |
+| Source filtering (public/internal, author/reporter) | ✓ | — | |
 | LLM call | Mocked | — | |
-| LLM output validation | ✓ (40 tests) | — | |
+| LLM output validation | ✓ | — | |
 | Deterministic fallback | ✓ | — | |
 | Moderation/refusal path | ✓ | — | |
 | Prompt injection detection | ✓ | ✓ (IT-24) | Panel shows security notice |
@@ -55,14 +60,14 @@ All 142 tests pass. Run with `cd forge && npm test`.
 | "Approved by" line | — | ✓ (IT-23) | Portal screenshot |
 | Apply triage | — | ✓ (IT-22, production 6.6.0) | Priority + label confirmed |
 | Undo triage | — | ✓ (IT-22) | Reverted via API |
-| Agent permission check (panel) | ✓ (13 tests) | — | Non-agent path: only automated |
+| Agent permission check (panel) | ✓ | — | Non-agent path: only automated |
 | Agent permission check (Rovo) | ✓ | — | |
 | Agent permission check (MCP) | ✓ | — | |
-| Rovo two-step posting | ✓ (34 tests) | — | End-to-end NOT VERIFIED |
+| Rovo two-step posting | ✓ | ✓ | ITS-6267: analysis, confirmation and internal publication; replay returned `already_posted`. Cross-user rejection and judge-site availability NOT VERIFIED. |
 | Rovo token expiry | ✓ | — | |
 | Rovo token user binding | ✓ | — | |
 | Rovo atomic claim | ✓ | — | |
-| MCP request-reply-approval | ✓ | — | End-to-end NOT VERIFIED |
+| MCP request-reply-approval | ✓ | ✓ | IT-25: separate live MCP approval and internal publication; see the E2E report. |
 | MCP panel approval | ✓ (resolver tests) | — | |
 | MCP publish-approved-reply | ✓ | — | |
 | MCP same-user enforcement | ✓ | — | |
@@ -82,8 +87,8 @@ All 142 tests pass. Run with `cd forge && npm test`.
 | Real Jira API responses | Medium | All Jira calls are mocked |
 | Real LLM responses | Medium | LLM is mocked |
 | Real Forge KVS behaviour | Low | KVS is mocked with a Map |
-| Rovo end-to-end | High (for bonus) | BLOCKED — Rovo not active on test site |
-| MCP end-to-end | High (for bonus) | BLOCKED — no MCP client connected |
+| Rovo cross-user rejection and judge-site availability | Medium | NOT VERIFIED; the ITS-6267 live test used one agent on a different site. |
+| MCP client and pending-approval screenshots | Low | BLOCKED / not captured in the IT-25 run; the separate MCP workflow was tested live. |
 | Non-agent user (Jira licensed, not JSM agent) | Medium | Item 10 in closing-checklist.md |
 | Real KB article retrieval | Medium | Item 8 in closing-checklist.md |
 | Forge consent flow | Low | Manual only |
@@ -111,7 +116,7 @@ Evidence is in `docs/publication-readiness-v10/`:
 ```bash
 cd forge
 npm test
-# Expected: 142 passed, 0 failed
+# Compare the result with the dated historical run above.
 ```
 
 For verbose output:
@@ -127,7 +132,7 @@ npx vitest run --reporter=verbose
 Before any deployment:
 1. `npm run build` — type-check must pass
 2. `npm run lint` — 0 errors
-3. `npm test` — 142 tests pass
+3. `npm test` — all current tests pass
 4. Manual smoke test on development site (panel loads, analysis runs, posting works)
 
 ---
