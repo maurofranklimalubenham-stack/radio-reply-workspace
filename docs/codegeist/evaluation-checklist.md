@@ -120,7 +120,7 @@ This document summarises the state of each evaluation criterion for Codegeist 20
 See [README.md](../../README.md) — "How to test" section.
 
 **Quick start:**
-1. Open the [installation link](https://developer.atlassian.com/console/install/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7?product=jira)
+1. Open the installation link at the top of the [README](../../README.md) (the signed link; the bare `?product=jira` form answers "Invalid link")
 2. Choose your JSM site and click Install
 3. Create a service space and a request
 4. Open the request and click the "A" icon (tooltip "SupportPilot Copilot")

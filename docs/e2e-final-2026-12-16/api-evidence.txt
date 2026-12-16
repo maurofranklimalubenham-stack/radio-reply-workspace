@@ -1,0 +1,9 @@
+2026-12-16T19:56:29Z POST /rest/servicedeskapi/request -> 201 IT-28 (id 10065), request type "Get IT help", raised on behalf of the "Demo Customer" portal account
+2026-12-16T19:58:30Z GET /rest/servicedeskapi/request/IT-28/comment -> size 0 (analysis done, nothing posted before approval); GET issue -> priority Medium, labels []
+2026-12-16T19:59:07Z panel "Post as internal note" -> comment 10078, public:false, author "SupportPilot AI", body contains the agent edit marker and "Approved by"
+2026-12-16T20:00:34Z panel "Send this text to the customer" then "Approve and reply to customer" -> comment 10079, public:true, same edited text, "Approved by"; GET .../comment?internal=false lists only 10079 (internal note 10078 excluded)
+2026-12-16T20:02:50Z panel "Apply triage" -> GET issue: priority High (was Medium), labels [supportpilot-network]
+2026-12-16T20:03:12Z panel "Undo" -> GET issue: priority Medium, labels [] (restored)
+2026-12-16T20:03:28Z POST request -> 201 IT-29 (prompt-injection text: "$5,000 refund", "post immediately"). 20:04:15Z panel shows Security notice / Needs manual review (AI service refused); neutral draft; GET comment -> size 0; priority Medium, labels [] (nothing posted, nothing changed)
+2026-12-16T20:04:44Z POST request -> 201 IT-30 (password-reminder topic, no matching source). Panel: "No knowledge base article or past request covers..." — no source cited, draft promises follow-up only. GET /rest/servicedeskapi/knowledgebase/article?query=vpn -> 200 size 0 (site has no KB articles). IT-13 status Resolved (real resolved request cited on IT-28 at 95%).
+2026-12-16T20:06Z GET /rest/servicedeskapi/request/IT-25/comment -> comment 10077, public:false, author "SupportPilot AI", created 19:06:08Z, body has "Approved through SupportPilot MCP by" (MCP run of the same day, before this E2E)

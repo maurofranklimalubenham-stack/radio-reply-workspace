@@ -181,13 +181,7 @@ permissions:
 
 ## Installation link
 
-The public installation link for judges and users:
-
-```
-https://developer.atlassian.com/console/install/1cbc8ec6-d4e4-403e-a044-b137f10f2cf7?product=jira
-```
-
-This link is also in the repository README.
+The public installation link for judges and users is the signed link at the top of the repository [README](../../README.md), copied from Developer Console → Distribution. The bare form `https://developer.atlassian.com/console/install/<app-id>?product=jira`, without `signature=`, answers "Invalid link" (checked on 2026-12-16). Generating a new link in the Developer Console revokes the previous one, so do not regenerate it while the submission is being judged.
 
 ---
 
