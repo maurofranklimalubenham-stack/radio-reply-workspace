@@ -37,6 +37,8 @@ import {
   escapeDelimiters,
   INJECTION_FLAG,
   JIRA_READ_TIMEOUT_MS,
+  describeOutputShape,
+  MIN_RETRY_BUDGET_MS,
 } from "./analysis";
 import {
   adfToText,
@@ -758,5 +760,133 @@ describe("analyseRequest with a customer follow-up", () => {
     const prompt = userPromptSentToLlm();
     expect(prompt).not.toContain("Conversation since then");
     expect(prompt).not.toContain("LATEST follow-up");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// One retry when the model answers without usable JSON
+// ---------------------------------------------------------------------------
+const goodAnswer = {
+  choices: [
+    {
+      finish_reason: "stop",
+      message: {
+        content: JSON.stringify({
+          intent: "VPN connectivity",
+          urgency: "high",
+          sentiment: "negative",
+          summary: "VPN drops at home.",
+          reasoning: "A past request matched.",
+          draft: "Hi Alice, please restart your router.",
+          citations: [],
+        }),
+      },
+    },
+  ],
+};
+const proseAnswer = {
+  choices: [
+    { finish_reason: "stop", message: { content: "Sorry, here is my analysis in words." } },
+  ],
+};
+
+describe("analyseRequest — retry on a badly formatted answer", () => {
+  it("asks once more when the first answer has no JSON, and uses the second", async () => {
+    mocks.chat.mockResolvedValueOnce(proseAnswer).mockResolvedValueOnce(goodAnswer);
+
+    const result = await analyseRequest("IT-1");
+
+    expect(mocks.chat).toHaveBeenCalledTimes(2);
+    expect(result.mode).toBe("llm");
+    expect(result.intent).toBe("VPN connectivity");
+    expect(issueReads()).toBe(1); // the retry does not read the request again
+  });
+
+  it("retries when the JSON does not parse", async () => {
+    mocks.chat
+      .mockResolvedValueOnce({
+        choices: [{ finish_reason: "stop", message: { content: '{"intent": "x", draft: }' } }],
+      })
+      .mockResolvedValueOnce(goodAnswer);
+
+    const result = await analyseRequest("IT-1");
+
+    expect(mocks.chat).toHaveBeenCalledTimes(2);
+    expect(result.mode).toBe("llm");
+  });
+
+  it("falls back to the rules after a second badly formatted answer, without a third call", async () => {
+    mocks.chat.mockResolvedValue(proseAnswer);
+
+    const result = await analyseRequest("IT-1");
+
+    expect(mocks.chat).toHaveBeenCalledTimes(2);
+    expect(result.mode).toBe("fallback");
+  });
+
+  it("does not retry a timeout, a truncated answer or a refusal", async () => {
+    mocks.chat.mockResolvedValueOnce({
+      choices: [{ finish_reason: "length", message: { content: '{"intent":' } }],
+    });
+    expect((await analyseRequest("IT-1")).mode).toBe("fallback");
+    expect(mocks.chat).toHaveBeenCalledTimes(1);
+
+    mocks.chat.mockReset();
+    mocks.chat.mockRejectedValueOnce(new Error("Forge LLM model prompt disallowed: Jailbreak"));
+    expect((await analyseRequest("IT-1")).intent).toBe("Needs manual review");
+    expect(mocks.chat).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not retry when too little budget is left", async () => {
+    vi.useFakeTimers();
+    // The first call takes so long that less than MIN_RETRY_BUDGET_MS remains.
+    mocks.chat.mockImplementationOnce(
+      () =>
+        new Promise((resolve) =>
+          setTimeout(() => resolve(proseAnswer), 22_000 - MIN_RETRY_BUDGET_MS + 1),
+        ),
+    );
+
+    const pending = analyseRequest("IT-1");
+    await vi.advanceTimersByTimeAsync(22_000);
+    const result = await pending;
+
+    expect(mocks.chat).toHaveBeenCalledTimes(1);
+    expect(result.mode).toBe("fallback");
+  });
+
+  it("logs the shape of a bad answer, never its text", async () => {
+    const warn = vi.mocked(console.warn);
+    mocks.chat.mockResolvedValue(proseAnswer);
+
+    await analyseRequest("IT-1");
+
+    const logged = warn.mock.calls.map((args) => args.join(" ")).join("\n");
+    expect(logged).toContain("LLM output shape:");
+    expect(logged).toContain('"hasBrace":false');
+    expect(logged).not.toContain("analysis in words");
+  });
+});
+
+describe("describeOutputShape", () => {
+  it("reports part types and length without any text", () => {
+    const shape = describeOutputShape({
+      finish_reason: "stop",
+      message: { content: [{ type: "thinking" }, { type: "text", text: "secret customer text" }] },
+    });
+    expect(JSON.parse(shape)).toEqual({
+      finish_reason: "stop",
+      content: "parts[thinking,text]",
+      textLength: 20,
+      hasBrace: false,
+    });
+    expect(shape).not.toContain("secret");
+  });
+
+  it("handles a missing choice", () => {
+    expect(JSON.parse(describeOutputShape(undefined))).toMatchObject({
+      content: "undefined",
+      textLength: 0,
+    });
   });
 });
