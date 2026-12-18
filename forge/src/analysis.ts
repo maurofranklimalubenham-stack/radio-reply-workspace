@@ -23,7 +23,15 @@ import { retrieveSources, SOURCE_LABEL, type Source } from "./sources";
 import { customerFirstName, withTimeout, escapeDelimiters } from "./util";
 
 const MODEL = "claude-haiku-5-5";
-const MAX_TOKENS = 1500;
+/**
+ * Output cap. The production logs on 2026-12-18 showed answers cut at the cap
+ * (finish_reason "max_tokens") with only about 1,100 characters of text, so
+ * part of the cap goes to tokens that never reach the text. The draft itself
+ * stays limited by MAX_DRAFT_CHARS and the 100-word instruction.
+ */
+const MAX_TOKENS = 4000;
+/** finish_reason values that mean the answer was cut at the output cap. */
+const TRUNCATED = new Set(["length", "max_tokens"]);
 /** Total wall-clock budget for the whole handler, in ms. */
 const HANDLER_BUDGET_MS = 25_000;
 /** Safety margin reserved for the fallback path after the LLM call. */
@@ -66,7 +74,9 @@ export class LlmOutputError extends Error {}
  * The model answered in time but not in the JSON shape we asked for (no
  * object, or one that does not parse). Production logs show this on roughly
  * one call in eight, and a second call usually succeeds, so it is retried once
- * when the budget allows. Timeouts, truncation and refusals are not retried.
+ * when the budget allows. An answer cut at the output cap counts too: how much
+ * of the cap the model uses varies from call to call. Timeouts and refusals are
+ * not retried.
  */
 export class LlmFormatError extends LlmOutputError {}
 
@@ -309,9 +319,11 @@ export async function analyseRequest(
       `LLM response time: ${Date.now() - t0}ms (budget used: ${Date.now() - handlerStart}ms)`,
     );
 
-    // Bloqueador 3: if truncated, fall back
-    if (response.choices[0]?.finish_reason === "length") {
-      throw new LlmOutputError("LLM response truncated (finish_reason: length)");
+    // Bloqueador 3: an answer cut at the output cap is never used as it is.
+    const finishReason = String(response.choices[0]?.finish_reason ?? "");
+    if (TRUNCATED.has(finishReason)) {
+      console.warn("LLM output shape:", describeOutputShape(response.choices[0]));
+      throw new LlmFormatError(`LLM response truncated (finish_reason: ${finishReason})`);
     }
 
     try {

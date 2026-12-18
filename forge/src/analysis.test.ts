@@ -824,16 +824,45 @@ describe("analyseRequest — retry on a badly formatted answer", () => {
     expect(result.mode).toBe("fallback");
   });
 
-  it("does not retry a timeout, a truncated answer or a refusal", async () => {
-    mocks.chat.mockResolvedValueOnce({
-      choices: [{ finish_reason: "length", message: { content: '{"intent":' } }],
-    });
-    expect((await analyseRequest("IT-1")).mode).toBe("fallback");
-    expect(mocks.chat).toHaveBeenCalledTimes(1);
+  it("retries an answer cut at the output cap (finish_reason max_tokens or length)", async () => {
+    for (const reason of ["max_tokens", "length"]) {
+      mocks.chat.mockReset();
+      mocks.chat
+        .mockResolvedValueOnce({
+          choices: [{ finish_reason: reason, message: { content: '{"intent":' } }],
+        })
+        .mockResolvedValueOnce(goodAnswer);
 
-    mocks.chat.mockReset();
+      const result = await analyseRequest("IT-1");
+
+      expect(mocks.chat).toHaveBeenCalledTimes(2);
+      expect(result.mode).toBe("llm");
+    }
+  });
+
+  it("never uses a cut answer, even when its JSON happens to parse", async () => {
+    mocks.chat.mockResolvedValue({
+      choices: [{ finish_reason: "max_tokens", message: goodAnswer.choices[0].message }],
+    });
+
+    const result = await analyseRequest("IT-1");
+
+    expect(mocks.chat).toHaveBeenCalledTimes(2);
+    expect(result.mode).toBe("fallback");
+  });
+
+  it("does not retry a refusal", async () => {
     mocks.chat.mockRejectedValueOnce(new Error("Forge LLM model prompt disallowed: Jailbreak"));
     expect((await analyseRequest("IT-1")).intent).toBe("Needs manual review");
+    expect(mocks.chat).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not retry a timeout", async () => {
+    vi.useFakeTimers();
+    mocks.chat.mockImplementation(() => new Promise(() => {})); // never resolves
+    const pending = analyseRequest("IT-1");
+    await vi.advanceTimersByTimeAsync(22_000);
+    expect((await pending).mode).toBe("fallback");
     expect(mocks.chat).toHaveBeenCalledTimes(1);
   });
 
