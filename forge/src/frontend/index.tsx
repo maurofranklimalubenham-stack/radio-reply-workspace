@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import ForgeReconciler, {
   Box,
   Button,
@@ -19,7 +19,7 @@ import { invoke } from "@forge/bridge";
 import { parseMcpApprovalResponse } from "../mcp-approval-view";
 import type { McpApprovalView } from "../mcp-approval";
 import { publicationError } from "../publication-error";
-import { backToReviewedDraft, canReuseReviewedDraft } from "../panel-phase";
+import { backToReviewedDraft, canReuseReviewedDraft, createLatestGate } from "../panel-phase";
 import type { PostedPhase } from "../panel-phase";
 import type { PublicationError } from "../publication-error";
 
@@ -111,12 +111,17 @@ const App = () => {
   const [approvalBusy, setApprovalBusy] = useState(false);
   const [approvalError, setApprovalError] = useState("");
 
+  const analyses = useRef(createLatestGate()).current;
+
   const load = async () => {
+    const ticket = analyses.start();
     setPhase({ name: "loading" });
     setTriage({ status: "idle" });
     try {
       const result = (await invoke("analyse")) as
         Analysis | { access: "no-agent"; issueKey: string };
+      // A newer analysis has started since: its result, not this one, is shown.
+      if (!analyses.isLatest(ticket)) return;
       // Decided on the server from Jira permissions; the panel never decides access.
       if ("access" in result && result.access === "no-agent") {
         setPhase({ name: "no-agent", issueKey: result.issueKey });
@@ -126,6 +131,7 @@ const App = () => {
       setDraft(analysis.draft);
       setPhase({ name: "ready", result: analysis });
     } catch (e) {
+      if (!analyses.isLatest(ticket)) return;
       setPhase({ name: "error", message: message(e) });
     }
   };

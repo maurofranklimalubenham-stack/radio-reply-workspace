@@ -24,3 +24,19 @@ export const backToReviewedDraft = <R>(phase: PostedPhase<R>): { name: "ready"; 
   name: "ready",
   result: phase.result,
 });
+
+/**
+ * Keeps only the latest analysis. When two analyses overlap (the panel loads
+ * twice, or the agent presses Re-analyse before the first one finishes), the
+ * one that finishes last must not replace the newer one: a slower, older call
+ * could otherwise put a rules-based fallback over a good AI result.
+ */
+export function createLatestGate() {
+  let latest = 0;
+  return {
+    /** Call when an analysis starts; keep the returned ticket. */
+    start: (): number => ++latest,
+    /** True only for the ticket of the most recently started analysis. */
+    isLatest: (ticket: number): boolean => ticket === latest,
+  };
+}
