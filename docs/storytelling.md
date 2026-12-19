@@ -2,7 +2,7 @@
 
 This document tells the story of SupportPilot AI for readers who have never heard of it and have no technical background. It also keeps technical precision where it matters. For installation and testing, the [README](../README.md) remains the operational reference.
 
-Reference state: `main` at `62175ed` (2026-12-19). Forge production **6.11.0**: this version is reported in the description of PR #53 and was not independently confirmed by querying the installation [INSPECTED].
+Reference state: `main` at `62175ed` (2026-12-19). Forge production **6.11.0**, confirmed on 2026-12-19 in the test site's Connected apps page ("Up to date", 6.11.0) [VERIFIED].
 
 **Evidence labels**
 
@@ -187,7 +187,7 @@ The personas below are **types of user**, not real people. The README defines th
 
 ## 5. A realistic usage story
 
-_This is an illustrative story. The people are fictional. Each step represents an implemented feature; the test evidence and the known limits are in sections 7 and 11 (the full loop was tested on 6.9.0 and has not been repeated on 6.11.0). The request text is test request 1 from the README._
+_This is an illustrative story. The people are fictional. Each step represents an implemented feature; the test evidence and the known limits are in sections 7 and 11 (the full loop was tested on 6.9.0 and repeated on 6.11.0 on 2026-12-19). The request text is test request 1 from the README._
 
 **Monday, 9:12.** Carlos sees on his invoice that he was charged **twice** for his annual renewal. He opens the support portal and writes: _"Hi, I was charged twice for my annual plan renewal today. Can you refund the duplicate charge as soon as possible? This is really frustrating."_
 
@@ -296,7 +296,7 @@ _Based on the README, Path A. Estimated time: 15 to 20 minutes._
 
 ### Path A — Forge panel
 
-This is the main product. It was tested end to end in production 6.9.0 [TESTED: 2026-12-14 and 2026-12-16]. On the current version, 6.11.0, the analysis was confirmed in 8 out of 8 attempts [INSPECTED: description of PR #53]. The full path has not been repeated on 6.11.0 [NOT VERIFIED].
+This is the main product. It was tested end to end in production 6.9.0 [TESTED: 2026-12-14 and 2026-12-16]. On the current version, 6.11.0, the analysis was confirmed in 8 out of 8 attempts [INSPECTED: description of PR #53], and the full path was repeated on IT-32 [TESTED: 2026-12-19, Jira API comments 10081–10084]. The follow-up analysis also noticed that the customer mentioned "steps" the first reply never gave, and told the agent to check.
 
 ### Path B — Rovo agent
 
@@ -382,7 +382,7 @@ The original prototype imagined a complete support product, with an inbox, custo
 | Feature                                                  | Status                                                                                                                |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Installation by link on a new site                       | TESTED on 2026-12-14. Not repeated on 2026-12-16, because every available site already had the app [BLOCKED that day] |
-| Analysis, sources and draft                              | TESTED on 6.9.0. Analysis confirmed on 6.11.0 [INSPECTED: PR #53]                                                     |
+| Analysis, sources and draft                              | TESTED on 6.9.0 and 6.11.0                                                                                            |
 | Internal note hidden from the customer                   | TESTED (2026-12-10 IT-21, 2026-12-14 IS-1)                                                                            |
 | Public reply visible to the customer                     | TESTED                                                                                                                |
 | "Send this text to the customer"                         | TESTED on 6.9.0 (captures 25 and 26)                                                                                  |
@@ -392,7 +392,7 @@ The original prototype imagined a complete support product, with an inbox, custo
 | No relevant sources → nothing cited                      | TESTED (IT-30)                                                                                                        |
 | MCP: propose, approve in the panel, publish              | TESTED (2026-12-16, IT-25, via the API)                                                                               |
 | Rovo: analyse, confirm, publish, no duplicate            | TESTED on another site (2026-12-16, ITS-6267)                                                                         |
-| Full Path A on 6.11.0                                    | **NOT VERIFIED**                                                                                                      |
+| Full Path A on 6.11.0                                    | TESTED (2026-12-19, IT-32)                                                                                            |
 | Rovo on a judge's site; rejection of another user's code | **NOT VERIFIED**                                                                                                      |
 | Real knowledge-base articles                             | **NOT VERIFIED.** The test site only had the template pages; real resolved requests were used                         |
 | Server-side defence against non-agents                   | Covered by automated tests. Live, Jira does not even show the panel [platform limitation]                             |
@@ -428,9 +428,7 @@ Items deferred by a recorded decision [VERIFIED: closing checklist]:
 >
 > The Forge app and its panel AI run on Atlassian's infrastructure: an admin installs it from one link, with no keys or servers. When external AI assistants connect through MCP, data returned by the tools may be processed by the external AI provider.
 >
-> We tested the full customer-to-agent-to-customer loop in production on Forge 6.9.0. The analysis flow was separately confirmed on 6.11.0, but the full loop has not yet been repeated on that version. The AI does the slow work. A person decides what the customer receives.
-
-_If the full loop is tested on 6.11.0, the caveat in the second-to-last sentence can be removed._
+> We tested the full customer-to-agent-to-customer loop in production, on Forge 6.9.0 and again on the current 6.11.0. The AI does the slow work. A person decides what the customer receives.
 
 ---
 
@@ -439,5 +437,5 @@ _If the full loop is tested on 6.11.0, the caveat in the second-to-last sentence
 1. **The author's personal motivation** is not documented beyond the "Inspiration" section on Devpost.
 2. **The CHANGELOG dates** for 9.0.0 to 9.5.0 are planned, not actual. This document uses the Git history.
 3. **The "Support team lead" persona** is hypothetical: the submitted app has no features specific to it.
-4. **Version 6.11.0** is confirmed only by the description of PR #53. The production installation was not queried.
+4. **The 6.11.0 run (IT-32)** was a single run. The request was created through the JSM API on behalf of the portal customer, as on 2026-12-16; the follow-up was typed in the Demo Customer portal session.
 5. **The times in the section 5 story** are fictional. The features and results correspond to real tests.
