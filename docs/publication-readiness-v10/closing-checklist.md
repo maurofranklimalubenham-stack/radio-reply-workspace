@@ -3,6 +3,8 @@
 Data: 2026-12-14. `main` em `7f1c393` (PR #45). Produção: **6.9.0**, implantada a partir do `77bf7d5`; nenhuma mudança em `forge/` desde então (PRs #43–#45 só tocaram em documentação). Devpost atualizado em 2026-12-14.
 Development no site de teste: **10.3.0**.
 
+**Atualização 2026-12-19:** a produção passou para **6.11.0** (development 10.5.0), com a correção do PR #53 (nova tentativa quando a resposta do modelo vem cortada ou sem JSON). Com o merge do PR #53, o `main` (`30dab4e`) volta a ser o que a produção executa. Manifesto e escopos sem mudança. Os testes ao vivo citados abaixo como "produção 6.9.0" foram feitos nessa versão e continuam válidos como registro. Fonte: descrição do PR #53 [INSPECIONADO; a versão em produção não foi consultada nesta revisão].
+
 Cada item só conta como concluído quando há uma evidência que outra pessoa
 consegue conferir: um comentário no Jira, uma resposta da API, um commit, uma
 execução de CI ou uma captura. "Os testes automáticos passam" não conta para
