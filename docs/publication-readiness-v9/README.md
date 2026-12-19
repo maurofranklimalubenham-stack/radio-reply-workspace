@@ -23,14 +23,12 @@ See:
 - [Revised Devpost description](devpost-description.md)
 - [Feature and evidence matrix](evidence-matrix.md)
 - [v9 objective review](v9-review.md)
-- [Eligibility clarification email](eligibility-email.md)
 
 ## User actions still required
 
-1. Send the eligibility question in eligibility-email.md to Devpost support. Do not attach the tax or identity document.
-2. Listen to the complete v9 mix and review the full video, captions, and every frame for sensitive data. Confirm that the selected instrumental is original or licensed for public use. The current render is a review candidate, not audio-approved.
-3. If eligible and satisfied with the review, publish the approved video publicly on YouTube, then update the Devpost video field and paste the prepared description. The current public page still has the older video.
-4. Optionally ask an Atlassian site admin outside the owner's organization to exercise the installation link on a disposable JSM Cloud site. This would verify an independent installation; no such test was performed here.
+1. Listen to the complete v9 mix and review the full video, captions, and every frame for sensitive data. Confirm that the selected instrumental is original or licensed for public use. The current render is a review candidate, not audio-approved.
+2. If satisfied with the review, publish the approved video publicly on YouTube, then update the Devpost video field and paste the prepared description. The current public page still has the older video.
+3. Optionally ask an Atlassian site admin outside the owner's organization to exercise the installation link on a disposable JSM Cloud site. This would verify an independent installation; no such test was performed here.
 
 ## Change and preservation record
 
