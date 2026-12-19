@@ -3,6 +3,8 @@
 Data: 2026-12-14. `main` em `7f1c393` (PR #45). Produção: **6.9.0**, implantada a partir do `77bf7d5`; nenhuma mudança em `forge/` desde então (PRs #43–#45 só tocaram em documentação). Devpost atualizado em 2026-12-14.
 Development no site de teste: **10.3.0**.
 
+**Atualização 2026-12-19:** a produção passou para **6.11.0** (development 10.5.0), com a correção do PR #53 (nova tentativa quando a resposta do modelo vem cortada ou sem JSON). Com o merge do PR #53, o `main` (`30dab4e`) volta a ser o que a produção executa. Manifesto e escopos sem mudança. Os testes ao vivo citados abaixo como "produção 6.9.0" foram feitos nessa versão e continuam válidos como registro. Fonte: descrição do PR #53 [INSPECIONADO; a versão em produção não foi consultada nesta revisão].
+
 Cada item só conta como concluído quando há uma evidência que outra pessoa
 consegue conferir: um comentário no Jira, uma resposta da API, um commit, uma
 execução de CI ou uma captura. "Os testes automáticos passam" não conta para
@@ -124,3 +126,12 @@ os dois cenários pendentes não forem verificados.
 já está no `main`; a revisão em `docs/onboarding-design/review.md` documenta o
 plano original de PRs 2–4; e a decisão de encerramento é congelar o onboarding
 após o PR 2. Os PRs 3 e 4 não fazem parte da submissão do Codegeist 2026.
+
+**Credenciais do `.env` local lidas por um agente (decisão de 2026-12-19):** em
+2026-12-18, durante a sessão E2E conjunta, um agente leu o `.env` local e o
+conteúdo apareceu na saída da ferramenta e no histórico daquela conversa. O
+arquivo nunca foi rastreado pelo git: está no `.gitignore` e não aparece em
+nenhum commit, então nada foi publicado no repositório. O proprietário avaliou
+o risco e decidiu **aceitá-lo sem trocar as credenciais**. Regra mantida: nenhum
+agente lê ou mostra o `.env`; quando precisam dos valores, eles entram só no
+ambiente do processo.
