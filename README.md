@@ -17,6 +17,7 @@ Built on Atlassian Forge for Codegeist 2026 (category: Apps for Business Teams; 
 - **Judges:** [access and installation guide](JUDGE_ACCESS.md), then [test Path A](#path-a--copilot-panel-primary-15-min).
 - **Developers:** [Forge architecture and tests](forge/README.md) and [test strategy](docs/testing/test-strategy.md).
 - **Users and admins:** [how to use SupportPilot](#how-to-use-it-3-steps) and [prerequisites](#prerequisites).
+- **Project story:** [how SupportPilot came about, who it is for, a beginner's tutorial and what has been tested](docs/storytelling.md).
 
 ## Who it's for
 
