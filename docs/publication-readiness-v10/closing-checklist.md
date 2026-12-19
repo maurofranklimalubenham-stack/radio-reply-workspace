@@ -126,3 +126,12 @@ os dois cenários pendentes não forem verificados.
 já está no `main`; a revisão em `docs/onboarding-design/review.md` documenta o
 plano original de PRs 2–4; e a decisão de encerramento é congelar o onboarding
 após o PR 2. Os PRs 3 e 4 não fazem parte da submissão do Codegeist 2026.
+
+**Credenciais do `.env` local lidas por um agente (decisão de 2026-12-19):** em
+2026-12-18, durante a sessão E2E conjunta, um agente leu o `.env` local e o
+conteúdo apareceu na saída da ferramenta e no histórico daquela conversa. O
+arquivo nunca foi rastreado pelo git: está no `.gitignore` e não aparece em
+nenhum commit, então nada foi publicado no repositório. O proprietário avaliou
+o risco e decidiu **aceitá-lo sem trocar as credenciais**. Regra mantida: nenhum
+agente lê ou mostra o `.env`; quando precisam dos valores, eles entram só no
+ambiente do processo.
